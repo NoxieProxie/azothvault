@@ -18,7 +18,7 @@
    being edited, see gear.js), LS (localStorage helper), CFG (site-config.json: worker address etc.).
    ===================================================================================================== */
 
-const BUILD_AT = '2026-11-29 20:14';
+const BUILD_AT = '2026-11-29 21:04';
 let DATA = {},
   META = {},
   NAMES = {},
@@ -1573,6 +1573,7 @@ window.addEventListener('popstate', e => {
 });
 // Show a vault page.
 function openNote(name, push = true) {
+  document.querySelectorAll('body > .gmodal').forEach(x => x.remove()); // close the builder's slot popup when leaving
   const p = NAMES[name];
   if (!p) return;
   if (push && current && current.kind === 'note' && current.name === name) push = false; // clicking the page you're on isn't a new step
@@ -1688,6 +1689,7 @@ function openSec(sec, o) {
 }
 // Show one of the site's own pages (builder, calculator, admin ...).
 function openView(v, push = true) {
+  document.querySelectorAll('body > .gmodal').forEach(x => x.remove()); // close the builder's slot popup when leaving
   if (v === 'review') v = 'admin';
   // editors (not the owner) get an Admin page with one section: suggesting changes in their area
   if (
@@ -3421,7 +3423,7 @@ function resolveBis(txt) {
     11. My loadouts + webhooks . viewMyLo, hookApi, postToMyDiscord
    Data: G = the loadout being edited (saved to localStorage as nw_gear), PERKS = gear_perks.json,
          POOLS = perk_pools.json, ITEMDB = items.json, TREES = trees.json.
-   Last edited: 29 Nov 2026 - skill tree lines from the game data (nodeReq); attributes in steps of 1; jewellery gems without runeglass; any skill charm on armour and jewellery; World drop 2 or 3 fixed perks; word search in the picker; 5-slot rule, Season 10 vs pre-Nighthaven gear, no duplicate perks, per-item perk lists (perk_pools.json); tidied and commented.
+   Last edited: 29 Nov 2026 - skill tree lines from the game data (nodeReq); attributes in steps of 1; jewellery gems without runeglass; any skill charm on armour and jewellery; World drop 2 or 3 fixed perks; word search in the picker; simpler builder (tabs, slot cards, slot editor popup); 5-slot rule, Season 10 vs pre-Nighthaven gear, no duplicate perks, per-item perk lists (perk_pools.json); tidied and commented.
    ===================================================================================================== */
 
 let PERKS = null,
@@ -4527,9 +4529,51 @@ function parseLoadout(name) {
   }
   return { slots, abil: ab, attrs };
 }
+// Put a slot's perks and charms where its item really has room: drop what the item already comes with, charms go
+// into sockets of their type, other perks into the fixed-perk lines (used when a build or shared loadout is loaded).
+function fitSlot(kind, id) {
+  const S = slotRef(kind, id),
+    o = S.o,
+    it = itemByName(o[S.item]),
+    L = itemLayout(it, o[S.item]);
+  if (!L.known) return;
+  const flex = !!(L.generic && L.generic.flex);
+  const built = new Set([L.inf, ...L.fx, ...L.kp].filter(Boolean).map(perkBase));
+  const seen = new Set();
+  const names = [...S.perks.map(p => o[p]), ...S.charms.map(c => o[c])]
+    .filter(n => n && !built.has(perkBase(n)))
+    .filter(n => !seen.has(perkBase(n)) && seen.add(perkBase(n)));
+  const charms = names.filter(n => charmType(n)),
+    perks = names.filter(n => !charmType(n));
+  S.perks.forEach(p => (o[p] = ''));
+  S.charms.forEach(c => (o[c] = ''));
+  if (L.ng) o[S.gem] = '';
+  else if (L.gp) o[S.gem] = L.gp;
+  if (flex) {
+    // world drop: up to 3 fixed perks and 3 sockets, 5 lines in all with the gem
+    perks.slice(0, 3).forEach((n, i) => (o[S.perks[i]] = n));
+    charms.slice(0, 3).forEach((n, i) => (o[S.charms[i]] = n));
+    return;
+  }
+  perks.slice(0, L.r).forEach((n, i) => (o[S.perks[i]] = n));
+  const k = L.k.split('');
+  if (L.gi && o[S.gem]) {
+    const j = k.lastIndexOf('A');
+    if (j >= 0) k[j] = ''; // the gem takes an any-type socket
+  }
+  k.forEach((t, i) => {
+    if (L.kp[i]) o[S.charms[i]] = L.kp[i];
+  });
+  charms.forEach(n => {
+    const t = charmType(n);
+    let j = k.findIndex((sk, x) => sk === t && !o[S.charms[x]]);
+    if (j < 0) j = k.findIndex((sk, x) => sk === 'A' && !o[S.charms[x]]);
+    if (j >= 0) o[S.charms[j]] = n;
+  });
+}
 // Fill the builder from a parsed build note.
 function applyLoadout(name, L) {
-  const real = n => (!n || /^crafted/i.test(n) ? '' : n);
+  const real = n => (!n || (/^crafted/i.test(n) && !genericGear(n)) ? '' : n); // plain-gear choices (Crafted gear (730 GS) ...) are kept
   const wlist = CALC ? Object.keys(CALC.abilities) : [];
   ['1', '2'].forEach(n => {
     const r = L.slots['Weapon ' + n];
@@ -4633,17 +4677,120 @@ function applyLoadout(name, L) {
     });
     syncAbil(n, want);
   });
+  SLOT_ORDER().forEach(([k, id]) => fitSlot(k, id)); // perks and charms go where each item really has room
   const named = [G.w1item, G.shield, G.w2item]
     .concat(
       ARMOR_SLOTS.map(s => G.armor[s].item),
       JEW_SLOTS.map(s => G.jew[s].item)
     )
-    .filter(Boolean);
+    .filter(n => n && !genericGear(n));
   const miss = named.filter(n => !itemByName(n));
   G.note =
     `Loaded “${name}” from its Full loadout table: every slot, gem, perk, charm, abilities and attributes. Named items: ${named.length ? named.join(', ') : 'none (all crafted)'}.` +
     (miss.length ? ` Not in the item list: ${miss.join(', ')}.` : '') +
     ' Edit the table in the note to change this preset.';
+}
+/* ---------- simpler builder: tabs (Gear / Skill trees / Attributes), slot cards and a slot editor popup ----------
+   Like NW Buddy's gear sets: every slot is a card showing the item and its lines; clicking it opens one popup with
+   that slot's item, gem, perks and charms. The popup reuses sockHTML, so all the rules (5 slots, no duplicates,
+   per-item perk lists) still apply. */
+let GTAB = LS.get('nw_gtab', 'gear'),
+  SLOTEDIT = null; // {k: 'w' | 'a' | 'j', id} while the popup is open
+const SLOT_ORDER = () => [['w', 1], ['w', 2]].concat(ARMOR_SLOTS.map(s => ['a', s]), JEW_SLOTS.map(s => ['j', s]));
+// The three tabs above the builder.
+function gtabsHTML() {
+  const pts = [1, 2].reduce((n, w) => n + ((G.trees && G.trees[w]) || []).length, 0);
+  return `<div class="gtabs" role="tablist">${[
+    ['gear', '&#9876; Gear'],
+    ['trees', `&#127795; Skill trees <span class="dimtx">${pts}</span>`],
+    ['attrs', `&#128202; Attributes <span class="dimtx">${attrTotal()}/500</span>`]
+  ]
+    .map(([k, l]) => `<button type="button" role="tab" class="gtab ${GTAB === k ? 'on' : ''}" aria-selected="${GTAB === k}" data-gtab="${k}">${l}</button>`)
+    .join('')}</div>`;
+}
+// One slot card: item picture and name, then each line the item has (filled or empty), the slot count and any problems.
+function gcard(kind, id, label, lists, sub) {
+  const S = slotRef(kind, id),
+    o = S.o,
+    nm = o[S.item],
+    it = itemByName(nm),
+    L = itemLayout(it, nm),
+    flex = !!(L.generic && L.generic.flex);
+  const html = sockHTML(kind, id, lists),
+    cnt = html.match(/(\d+) of (\d+) slots/),
+    bad = (html.match(/class="misfitmsg"/g) || []).length;
+  const rows = [];
+  const row = (v, ph, cls = '') =>
+    rows.push(
+      `<li class="${v ? '' : 'ph'} ${cls}">${v && icoFor(v) ? `<img class="ico" src="${icoFor(v)}" alt="">` : '<span class="ico none"></span>'}<span>${esc(v || ph)}</span></li>`
+    );
+  if (L.known && L.inf) row(L.inf, '', 'fxr');
+  if (L.known) L.fx.forEach(f => row(f, '', 'fxr'));
+  if (!L.ng) row(o[S.gem], 'Gem');
+  S.perks.forEach((p, i) => {
+    if (o[p] || (L.known && !flex && i < L.r)) row(o[p], 'Fixed perk');
+  });
+  const gemSock = L.gi && !L.ng && o[S.gem] ? L.k.lastIndexOf('A') : -1; // the any-type socket the gem is using
+  S.charms.forEach((c, i) => {
+    const t = i === gemSock ? '' : L.k[i];
+    if (o[c]) row(o[c]);
+    else if (t && L.known && !flex) row('', `Empty ${t === 'A' ? 'any-type' : SOCKNAME[t].toLowerCase()} socket`);
+  });
+  const extra = kind === 'w' && id === 1 && G.w1 === 'Sword and Shield' && G.shield ? `<li class="fxr">${itemIcon(itemByName(G.shield), 18)}<span>Shield: ${esc(G.shield)}</span></li>` : '';
+  return `<button type="button" class="gcard${bad ? ' gbad' : ''}${nm ? '' : ' gempty'}" data-sloted="${kind}|${esc(String(id))}" aria-label="Edit ${esc(label)}">
+    <div class="gch">${it ? itemIcon(it, 44) : '<span class="iic none" style="width:44px;height:44px"></span>'}<div class="gct"><div class="gcl">${esc(label)}${sub ? ` &middot; <span class="dimtx">${esc(sub)}</span>` : ''}</div><div class="gcn">${esc(nm || 'Empty: click to choose')}</div></div>${cnt ? `<span class="gcc" title="Slots used">${cnt[1]}/${cnt[2]}</span>` : ''}</div>
+    <ul class="gcr">${rows.join('')}${extra}</ul>${bad ? `<div class="gcbad">&#9888; ${bad} thing${bad > 1 ? 's' : ''} to fix</div>` : ''}</button>`;
+}
+// The popup for the slot being edited (empty string when none is open).
+function slotEditorHTML(forms) {
+  if (!SLOTEDIT || GTAB !== 'gear') return '';
+  const { k, id } = SLOTEDIT,
+    label = k === 'w' ? 'Weapon ' + id : id;
+  return `<div class="gmodal" id="gmodal"><div class="gmbox" role="dialog" aria-modal="true" aria-label="${esc(label)}">
+    <div class="gmhead"><b>${esc(label)}</b><span class="gmnav"><button type="button" class="mini" data-slotnav="-1" title="Previous slot">&lsaquo; Prev</button><button type="button" class="mini" data-slotnav="1" title="Next slot">Next &rsaquo;</button><button type="button" class="mini go" data-slotclose>Done</button></span></div>
+    <div class="gmbody slots">${forms[k](k === 'w' ? +id : id)}</div></div></div>`;
+}
+// Wire up the tabs, the cards and the popup.
+function gearUiEvents() {
+  document.querySelectorAll('[data-gtab]').forEach(b => (b.onclick = () => {
+    GTAB = b.dataset.gtab;
+    LS.set('nw_gtab', GTAB);
+    SLOTEDIT = null;
+    openView('gear', false);
+  }));
+  document.querySelectorAll('[data-sloted]').forEach(b => (b.onclick = () => {
+    const [k, id] = b.dataset.sloted.split('|');
+    SLOTEDIT = { k, id: k === 'w' ? +id : id };
+    openView('gear', false);
+  }));
+  const close = () => {
+    SLOTEDIT = null;
+    openView('gear', false);
+  };
+  document.querySelectorAll('[data-slotclose]').forEach(b => (b.onclick = close));
+  document.querySelectorAll('[data-slotnav]').forEach(b => (b.onclick = () => {
+    const L = SLOT_ORDER(),
+      i = L.findIndex(([k, id]) => k === SLOTEDIT.k && String(id) === String(SLOTEDIT.id));
+    const [k, id] = L[(i + +b.dataset.slotnav + L.length) % L.length];
+    SLOTEDIT = { k, id };
+    openView('gear', false);
+  }));
+  document.querySelectorAll('body > .gmodal').forEach(x => x.remove()); // the previous render's popup
+  const m = document.getElementById('gmodal');
+  if (m) {
+    document.body.appendChild(m); // out of <main>, so it covers the whole page above the header
+    pickerWire(m); // the perk / gem / charm pickers inside it
+    m.onclick = e => {
+      if (e.target === m) close();
+    };
+  }
+  if (!window.__gmKey) {
+    // Escape closes the popup (unless the perk picker is open, which Escape closes first)
+    window.__gmKey = 1;
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && SLOTEDIT && !(typeof PKPOP !== 'undefined' && PKPOP && PKPOP.inp)) close();
+    });
+  }
 }
 // Draw the loadout builder page.
 function viewGear() {
@@ -4828,10 +4975,12 @@ function viewGear() {
     ${G.note ? `<div class="loadnote">${esc(G.note)}</div>` : ''}
   <div class="gearwrap">
     <div>
-      <h2>&#9876; Weapons</h2><div class="slots">${wrow(1)}${wrow(2)}</div>
+      ${gtabsHTML()}
+      ${GTAB === 'gear' ? `<p class="dimtx tiny gearhint">Click a slot to choose its item, gem, perks and charms. Each card lists the item's lines (5 at most) and turns red if something doesn't fit.</p>
+      <h2>&#9876; Weapons</h2><div class="gcards">${gcard('w', 1, 'Weapon 1', LW(1), G.w1)}${gcard('w', 2, 'Weapon 2', LW(2), G.w2)}</div>
       <h2>&#128737; Armour <span class="loadtag">${load} load</span></h2>
-      <div class="slots">${ARMOR_SLOTS.map(arow).join('')}</div>
-      <h2>&#128141; Jewelry</h2><div class="slots">${JEW_SLOTS.map(jrow).join('')}</div>
+      <div class="gcards">${ARMOR_SLOTS.map(s => gcard('a', s, s, LA, G.armor[s].wt)).join('')}</div>
+      <h2>&#128141; Jewellery</h2><div class="gcards">${JEW_SLOTS.map(s => gcard('j', s, s, LJ)).join('')}</div>
       <h2>&#10024; Heartrune</h2>
       <div class="slot wide">
         ${icoFor(G.rune, 'Heartrune') ? `<img class="ico big" src="${icoFor(G.rune, 'Heartrune')}" alt="">` : ''}
@@ -4839,13 +4988,16 @@ function viewGear() {
         <select data-g="rune">${RUNES.map(r => `<option ${G.rune === r ? 'selected' : ''}>${esc(r)}</option>`).join('')}</select>
         <a class="wl" data-note="Heart Runes">What each one does &rarr;</a>
       </div>
-      <h2>&#127795; Skill trees</h2>
+` : ''}
+      ${GTAB === 'trees' ? `      <h2>&#127795; Skill trees</h2>
       ${[1, 2].map(n => skillTreeHTML(G['w' + n], G.trees[n], n) + abilPanel(n)).join('')}
-      <h2>&#128202; Attributes</h2>
+` : ''}
+      ${GTAB === 'attrs' ? `      <h2>&#128202; Attributes</h2>
       <div class="slot wide attrs">${attrRowsHTML()}
         <div class="attrfoot"><span class="attrtot ${attrTotal() > 500 ? 'bad' : ''}" id="attrtot">${attrTotal()} / 500 points</span>
         <a class="wl" data-note="Attribute Breakpoints">All breakpoints &rarr;</a></div>
       </div>
+` : ''}
     </div>
     <aside class="sum">
       <h2>Totals</h2>
@@ -4888,6 +5040,7 @@ function viewGear() {
       <h3>Equipped perks (${chosen.length})</h3>
       ${chosen.length ? chosen.map(c => `<div class="eq">${icoFor(c.name) ? `<img class="ico" src="${icoFor(c.name)}" alt="">` : ''}<b>${esc(c.name)}</b><i>${esc(c.where)}</i><div>${esc(c.p.d.slice(0, 150))}</div></div>`).join('') : '<p class="dimtx">Nothing equipped yet.</p>'}
     </aside>
+    ${slotEditorHTML({ w: wrow, a: arow, j: jrow })}
   </div>`
   );
 }
@@ -5085,6 +5238,7 @@ addEventListener('resize', () => {
 });
 // Wire up the whole builder page.
 function gearEvents() {
+  gearUiEvents();
   pickerWire(document.getElementById('main'));
   document.querySelectorAll('[data-craftfind]').forEach(
     el =>

@@ -5,7 +5,7 @@
    panel can recolour the site. Rough order: page layout and menu, note pages and tables, item / perk
    pictures, the loadout builder (sockets .skt-O/D/S/A, red .misfit warnings, the .pkpop picker),
    calculators, Admin, then phone layout (@media max-width 900px) at the end.
-   Last edited: 29 Nov 2026 - seasonal home banner, rarity glows, build card colours, section dividers, boss strips, countdown ring, attribute number box; tidied layout and added notes.
+   Last edited: 29 Nov 2026 - seasonal home banner, rarity glows, build card colours, section dividers, boss strips, countdown ring, attribute number box, builder tabs and slot cards; tidied layout and added notes.
    ===================================================================================================== */
 
 * {
@@ -5931,4 +5931,174 @@ article h2::after {
   text-align: right;
   font: inherit;
   font-weight: 600;
+}
+
+/* ---------- simpler builder: tabs, slot cards, slot editor popup ---------- */
+.gtabs {
+  display: flex;
+  gap: 6px;
+  margin: 6px 0 14px;
+  border-bottom: 1px solid var(--line);
+}
+.gtab {
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  padding: 8px 14px;
+  cursor: pointer;
+  opacity: 0.75;
+}
+.gtab.on {
+  border-bottom-color: var(--gold);
+  color: var(--gold);
+  opacity: 1;
+}
+.gtab:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+.gcards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 10px;
+}
+.gcard {
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: var(--bg2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: border-color 0.15s;
+}
+.gcard:hover,
+.gcard:focus-visible {
+  border-color: var(--gold);
+  outline: none;
+}
+.gcard.gbad {
+  border-color: #c8553d;
+}
+.gcard.gempty .gcn {
+  opacity: 0.6;
+  font-style: italic;
+}
+.gch {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.gct {
+  flex: 1;
+  min-width: 0;
+}
+.gcl {
+  font-size: 12.5px;
+  opacity: 0.8;
+}
+.gcn {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.gcc {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--bg3);
+  border: 1px solid var(--line);
+}
+.gcr {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 3px;
+  font-size: 13px;
+}
+.gcr li {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.gcr li .ico {
+  width: 18px;
+  height: 18px;
+}
+.gcr li.ph {
+  opacity: 0.5;
+}
+.gcr li.fxr span::before {
+  content: '\1F512 ';
+  font-size: 10px;
+}
+.gcbad {
+  font-size: 12.5px;
+  color: #e8826e;
+}
+.gmodal {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(0, 0, 0, 0.6);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 6vh 12px 12px;
+  overflow: auto;
+}
+.gmbox {
+  width: min(560px, 100%);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+}
+.gmhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+  position: sticky;
+  top: 0;
+  background: var(--bg);
+  border-radius: 12px 12px 0 0;
+  z-index: 1;
+}
+.gmnav {
+  display: flex;
+  gap: 6px;
+}
+.gmbody {
+  padding: 12px 14px 16px;
+  display: block;
+}
+.gmbody > .slot {
+  border: 0;
+  padding: 0;
+  background: none;
+}
+.gmbody > .slot > .sh {
+  display: none;
+}
+@media (max-width: 700px) {
+  .gmodal {
+    padding: 0;
+  }
+  .gmbox {
+    border-radius: 0;
+    min-height: 100%;
+  }
 }
