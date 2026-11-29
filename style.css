@@ -1093,3 +1093,6 @@ body.light #pickbox{background:#fff}
 @media (pointer:coarse){ .pkopt{padding:11px 10px} }
 .pkot b .skt{display:inline-block;color:#111;font-size:10.5px;line-height:1.4;-webkit-line-clamp:unset;overflow:visible;font-weight:700}
 .pkot b .skt.skt-A{color:#0d1316}
+/* 5-slot counter */
+.socknote .slotct{font-weight:600;margin-right:2px}
+.socknote.slotover{color:#e8826e}

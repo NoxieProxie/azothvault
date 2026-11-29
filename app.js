@@ -2,7 +2,7 @@
    Azoth Vault (https://azothvault.com) · © 2026 NoxieProxie. All rights reserved.
    Copying or re-hosting this code, design or the written guides is not allowed without permission. azv-2ue53jgfm6
    ================================================== */
-const BUILD_AT = '2026-11-29 17:04';
+const BUILD_AT = '2026-11-29 17:22';
 let DATA = {}, META = {}, NAMES = {}, SRC = 'snapshot', SRC_AT = BUILD_AT;
 let current = null, hist = [], recent = [];
 
@@ -796,7 +796,7 @@ const SETS={
   Enrage:{n:'Spectral Wrath (Enrage)', tiers:[1,3,5], stacks:true, cond:'Below 70% health (5 pc)', note:'Each stack: +1% damage, +0.5% damage taken. Max stacks 10 / 15 / 25 by pieces'},
   Overcharged:{n:"Barrow Robber's (Overcharged)", tiers:[3,5], stacks:true, note:'Each stack: +5% base damage and 4% Rend on you. Max 3 stacks, 5 at 5 pc. Getting hit clears them'},
   Protector:{n:'Hallowed Aegis (Protector\'s Blessing)', tiers:[2,4], stacks:true, note:'4 pc: +3% base damage per stack (max 5). At 5 stacks you also take 7% Rend'},
-  Stifling:{n:"Obstructor's (Stifling)", tiers:[2,4], cond:'You are silenced (basic attacks only)', note:'4 pc: +10% base damage on basic attacks while silenced'},
+  Stifling:{n:"Obstructor's (Stifling)", tiers:[2,4], cond:'You are silenced (basic attacks only)', note:'Set effects disabled by the 25 Mar 2026 patch: no bonus applied', off:true},
   Elemental:{n:'Grave Offering (Elementally Charged)', tiers:[2,4], cond:'Spending a stored charge on a non-magic weapon', note:'Magic abilities do 7% less; a stored charge adds 10% weapon damage to non-magic attacks'},
   Tenacity:{n:'Insurmountable (Tenacity)', tiers:[2,4], cond:'Grit is active', note:'2 pc: take 5% more damage while Grit is up. 4 pc: Grit on light attacks and 5% lifesteal'},
   Focused:{n:"Thaumaturge's (Focused)", tiers:[2,4], note:'Healing only: +15% healing (not part of damage)'}
@@ -809,7 +809,7 @@ function setFx(){
   if(C.set==='Enrage' && p>=1){ const max=p>=5?25:p>=3?15:10; const n=clamp(C.stacks|0,0,max); fx.dmg+=n; fx.taken+=n*0.5; fx.txt.push(`${n} Enrage stacks: +${n}% damage, +${n*0.5}% taken`); if(p>=5&&C.cond){ fx.base+=8; fx.txt.push('+8% below 70% health'); } }
   if(C.set==='Overcharged' && p>=3){ const max=p>=5?5:3; const n=clamp(C.stacks|0,0,max); fx.base+=n*5; fx.rendYou+=n*4; fx.txt.push(`${n} stacks: +${n*5}% base damage, ${n*4}% Rend on you`); }
   if(C.set==='Protector' && p>=4){ const n=clamp(C.stacks|0,0,5); fx.base+=n*3; if(n>=5) fx.rendYou+=7; fx.txt.push(`${n} stacks: +${n*3}% base damage`+(n>=5?', 7% Rend on you':'')); }
-  if(C.set==='Stifling' && p>=4 && C.cond){ fx.base+=10; fx.txt.push('+10% base damage on basic attacks'); }
+  if(C.set==='Stifling' && p>=4){ fx.txt.push('Stifling set effects are disabled (25 Mar 2026 patch)'); }
   if(C.set==='Elemental' && p>=2){ if(magic){ fx.base-=7; fx.txt.push('Magic weapon: −7% base damage'); } else if(C.cond){ fx.base+=10; fx.txt.push('Stored charge: +10% weapon damage'); } }
   if(C.set==='Tenacity' && p>=2 && C.cond){ fx.taken+=5; fx.txt.push('Grit up: +5% damage taken'); }
   return fx;
@@ -1209,6 +1209,7 @@ function equipItem(it, quiet){
       const ct=o[k]?charmType(o[k]):''; if(o[k]&&!(t==='A'||ct===t)) o[k]=''; });
     S.perks.forEach((k,i)=>{ if(i>=L.r) o[k]=''; else if(o[k]&&charmType(o[k])) o[k]=''; });
     if(L.ng) o[S.gem]=''; else if(L.gp) o[S.gem]=L.gp;
+    if(L.gi&&o[S.gem]){ const j=L.k.lastIndexOf('A'); if(j>=0) o[S.charms[j]]=''; }   // the gem sits in an "any" socket: 5 slots max
   } else {
     const perks=cleanPerks(it); S.perks.forEach((k,i)=>o[k]=perks[i]||'');
   }
@@ -1450,16 +1451,19 @@ function slotRef(kind,id,g=G){
 function allSlots(g=G){ return [['w',1],['w',2]].concat(ARMOR_SLOTS.map(s=>['a',s]),JEW_SLOTS.map(s=>['j',s])).map(([k,i])=>Object.assign(slotRef(k,i,g),{kind:k,id:i})); }
 /* plain (non-named) gear: the three kinds from the Season 10 gearing guides */
 const GENERIC_GEAR=[
-  {n:'Crafted gear (730 GS)', k:'AAA', rp:2, d:'3 charm sockets of any type, 2 fixed perks (you lock one with a craft mod), gem slot'},
-  {n:'M3 mutation drop', k:'AAAA', rp:1, d:'4 charm sockets of any type, 1 fixed perk, gem slot'},
-  {n:'World drop', k:'AAA', rp:2, d:'Up to 3 charm sockets and up to 2 fixed perks (open-world drops vary)'}];
+  {n:'Crafted gear (730 GS)', k:'AAA', rp:2, gi:1, d:'5 slots: 2 fixed perks (you lock one with a craft mod) and 3 sockets of any type. A gem takes one of those sockets'},
+  {n:'M3 mutation drop', k:'AAAA', rp:1, gi:1, d:'5 slots: 1 fixed perk and 4 sockets of any type. A gem takes one of those sockets'},
+  {n:'World drop', k:'AAA', rp:2, gi:1, d:'Up to 5 slots: up to 2 fixed perks and up to 3 sockets of any type (a gem takes one). Open-world drops vary'}];
 const genericGear=n=>GENERIC_GEAR.find(g=>g.n===n);
+const SLOT_CAP=5;   // no item ever has more than 5 perk lines (gem, infix, fixed perks and charm sockets together)
 function itemLayout(it, name){
-  if(it && it.rp!==undefined) return {k:it.k||'', kp:it.kp||[], fx:it.fx||[], inf:it.inf||'', ng:!!it.ng, gp:it.gp||'', r:it.rp, known:true};
+  if(it && it.rp!==undefined) return {k:it.k||'', kp:it.kp||[], fx:it.fx||[], inf:it.inf||'', ng:!!it.ng, gp:it.gp||'', gi:!!it.gi, r:it.rp, known:true};
   const g=!it&&name?genericGear(name):null;
-  if(g) return {k:g.k, kp:[], fx:[], inf:'', ng:false, gp:'', r:g.rp, known:true, generic:g};
-  return {k:'AAAA', kp:[], fx:[], inf:'', ng:false, gp:'', r:3, known:false};
+  if(g) return {k:g.k, kp:[], fx:[], inf:'', ng:false, gp:'', gi:true, r:g.rp, known:true, generic:g};
+  return {k:'AAAA', kp:[], fx:[], inf:'', ng:false, gp:'', gi:true, r:3, known:false};
 }
+/* how many of the item's 5 lines are open for the player, after the gem takes its socket */
+function slotCap(L){ const n=(L.ng?0:1)+(L.inf?1:0)+L.fx.length+L.r+L.k.length-(L.gi?1:0); return Math.min(SLOT_CAP,n); }
 function charmType(name){ const p=perkByName(name); return p?(CHARMT[p.t]||''):''; }
 function rollField(path,val,listId,ph){
   const t=val?charmType(val):'';
@@ -1477,19 +1481,50 @@ function overField(path,val,listId,why){
 }
 function sockHTML(kind,id,lists){
   const S=slotRef(kind,id), o=S.o, it=itemByName(o[S.item]), L=itemLayout(it,o[S.item]), nm=it?it.n:(L.generic?L.generic.n:'');
-  let h='';
-  if(L.known&&(L.fx.length||L.inf)) h+=`<div class="fixedp">${L.inf?`<span class="fx inf" title="Infix: comes with the item">&#10022; ${esc(L.inf)}</span>`:''}${L.fx.map(f=>`<span class="fx" title="Fixed perk: comes with the item and can't be changed">&#128274; ${esc(f)}</span>`).join('')}</div>`;
-  if(L.ng){ h+=`<div class="pkrow nosock"><span class="ico none"></span><span class="dimtx tiny">No gem slot on this item</span></div>`; if(o[S.gem]) h+=overField(S.path(S.gem),o[S.gem],lists.gem,'This item has no gem slot'); }
-  else h+=pin2(S.path(S.gem),o[S.gem],lists.gem,L.gp?'Gem · comes with '+L.gp:'Gem');
-  S.perks.forEach((k,i)=>{ if(i<L.r) h+=rollField(S.path(k),o[k],lists.roll,'Fixed perk '+(i+1)+' (rolled or crafted)'); else if(o[k]) h+=overField(S.path(k),o[k],lists.roll,L.known?`${nm} has ${L.r||'no'} fixed perk${L.r===1?'':'s'}`:'Gear rolls at most 3 random perks'); });
-  let show=L.k.length;
-  if(!L.known){ let last=-1; S.charms.forEach((k,i)=>{ if(o[k]) last=i; }); show=Math.min(SOCK_MAX,last+2); }
-  S.charms.forEach((k,i)=>{ const t=L.k[i];
-    if(t&&i<show) h+=charmField(S.path(k),o[k],t,lists['c'+t],L.kp[i]);
-    else if(o[k]) h+=overField(S.path(k),o[k],lists.cA,L.known?`${nm} has ${L.k.length||'no'} charm socket${L.k.length===1?'':'s'}`:'Gear holds at most 4 charms'); });
-  if(L.known&&!L.k.length&&!L.r&&!L.fx.length&&!L.inf) h+=`<div class="dimtx tiny">This item takes no charms or extra perks.</div>`;
-  if(L.known&&L.k.length) h+=`<div class="dimtx tiny socknote">${L.k.length} charm socket${L.k.length===1?'':'s'}${L.r?` &middot; ${L.r} fixed perk${L.r===1?'':'s'} (rolled when it dropped)`:''}</div>`;
-  else if(!L.known) h+=`<div class="dimtx tiny socknote">No item picked: up to 4 charms of any type, 1 gem. Charms can be swapped any time; fixed perks stay.</div>`;
+  let h='', used=0, over=0;
+  const ov=(path,val,list,why)=>{ over++; return overField(path,val,list,why); };
+  const fixedN=(L.inf?1:0)+L.fx.length; used+=fixedN;
+  if(L.known&&fixedN) h+=`<div class="fixedp">${L.inf?`<span class="fx inf" title="Infix: comes with the item">&#10022; ${esc(L.inf)}</span>`:''}${L.fx.map(f=>`<span class="fx" title="Fixed perk: comes with the item and can't be changed">&#128274; ${esc(f)}</span>`).join('')}</div>`;
+  // sockets the player can fill. When the gem lives in an "any" socket (gi), gem and last "any" socket share one slot
+  let k=L.k.split(''), kp=L.kp.slice();
+  const lastA=k.lastIndexOf('A');
+  const gemOn=!L.ng&&!!o[S.gem];
+  const shared=L.gi&&!L.ng&&lastA>=0;
+  const lastAOn=shared&&!!o[S.charms[lastA]]&&!kp[lastA];
+  let gemHidden=false;
+  if(shared&&gemOn){ k[lastA]=''; }                 // the gem took the socket
+  else if(shared&&lastAOn) gemHidden=true;           // a charm took it, so no room for a gem
+  if(L.ng){ h+=`<div class="pkrow nosock"><span class="ico none"></span><span class="dimtx tiny">No gem slot on this item</span></div>`; if(o[S.gem]) h+=ov(S.path(S.gem),o[S.gem],lists.gem,'This item has no gem slot'); }
+  else if(gemHidden) h+=`<div class="pkrow nosock"><span class="ico none"></span><span class="dimtx tiny">Gem: no room. The gem shares a socket with charm ${lastA+1}; clear that charm to add a gem.</span></div>`;
+  else { h+=pin2(S.path(S.gem),o[S.gem],lists.gem,L.gp?'Gem · comes with '+L.gp:(shared?'Gem · takes charm socket '+(lastA+1):'Gem')); if(gemOn) used++; }
+  if(L.known){
+    S.perks.forEach((p,i)=>{ if(i<L.r){ h+=rollField(S.path(p),o[p],lists.roll,'Fixed perk '+(i+1)+' (rolled or crafted)'); if(o[p]) used++; }
+      else if(o[p]) h+=ov(S.path(p),o[p],lists.roll,`${nm} has ${L.r||'no'} fixed perk${L.r===1?'':'s'}`); });
+    S.charms.forEach((c,i)=>{ const t=k[i];
+      if(t){ h+=charmField(S.path(c),o[c],t,lists['c'+t],kp[i]); if(o[c]) used++; }
+      else if(o[c]) h+=ov(S.path(c),o[c],lists.cA,(shared&&gemOn&&i===lastA)?'The gem is using this socket':`${nm} has ${L.k.length||'no'} charm socket${L.k.length===1?'':'s'}`); });
+  } else {
+    // no item picked: 5 slots in all, and the gem counts as one of them
+    let room=SLOT_CAP-used;
+    const pf=[], cf=[];
+    S.perks.forEach((p,i)=>{ if(o[p]&&i<ROLL_MAX&&room>0){ pf.push(i); room--; } });
+    S.charms.forEach((c,i)=>{ if(o[c]&&i<SOCK_MAX&&room>0){ cf.push(i); room--; } });
+    const lastP=pf.length?Math.max(...pf):-1, lastC=cf.length?Math.max(...cf):-1;
+    const openP=room>0&&lastP+1<3?lastP+1:-1;        // offer one empty field of each while there is room
+    const openC=room>0&&lastC+1<SOCK_MAX?lastC+1:-1;
+    S.perks.forEach((p,i)=>{ if(pf.includes(i)||i===openP){ h+=rollField(S.path(p),o[p],lists.roll,'Fixed perk '+(i+1)+' (rolled or crafted)'); if(o[p]) used++; }
+      else if(o[p]) h+=ov(S.path(p),o[p],lists.roll,'Over the 5-slot limit'); });
+    S.charms.forEach((c,i)=>{ if(cf.includes(i)||i===openC){ h+=charmField(S.path(c),o[c],'A',lists.cA,''); if(o[c]) used++; }
+      else if(o[c]) h+=ov(S.path(c),o[c],lists.cA,'Over the 5-slot limit'); });
+  }
+  const cap=L.known?slotCap(L):SLOT_CAP;
+  if(L.known&&!L.k.length&&!L.r&&!fixedN) h+=`<div class="dimtx tiny">This item takes no charms or extra perks.</div>`;
+  const bits=[];
+  if(fixedN) bits.push(fixedN+' built in');
+  if(L.known&&L.r) bits.push(L.r+' fixed perk'+(L.r===1?'':'s'));
+  if(L.known&&L.k.length) bits.push(L.k.length+' socket'+(L.k.length===1?'':'s')+(shared?' (a gem takes one)':''));
+  if(L.known&&!L.ng&&!shared) bits.push('gem');
+  h+=`<div class="tiny socknote ${over?'slotover':'dimtx'}"><b class="slotct">${used} of ${cap} slots</b>${L.known?(bits.length?' &middot; '+bits.join(', '):''):' &middot; No item picked: 5 slots in all (gem, fixed perks and charms). Charms can be swapped any time; fixed perks stay.'}${over?` &middot; ${over} perk${over===1?'':'s'} over the limit: clear ${over===1?'it':'them'}`:''}</div>`;
   return h;
 }
 function allChosen(g=G){
