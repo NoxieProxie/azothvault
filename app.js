@@ -18,7 +18,7 @@
    being edited, see gear.js), LS (localStorage helper), CFG (site-config.json: worker address etc.).
    ===================================================================================================== */
 
-const BUILD_AT = '2026-11-29 21:19';
+const BUILD_AT = '2026-11-29 21:35';
 let DATA = {},
   META = {},
   NAMES = {},
@@ -3133,7 +3133,7 @@ function calcEvents() {
    items.js - the Items page (search, filters, Season 10 / Pre-Nighthaven tags) and "Equip", which puts an
    item into the loadout builder with its own sockets and fixed perks. Data: items.json (ITEMDB) and the
    item picture sprite sheets (SPRITES).
-   Last edited: 29 Nov 2026 - Era tag and filter, gem in an "any" socket on equip; tidied and commented.
+   Last edited: 29 Nov 2026 - Era tag and filter, gem in an "any" socket on equip; equipping resets the fixed perk choice; tidied and commented.
    ===================================================================================================== */
 
 let ITEMDB = null,
@@ -3277,6 +3277,7 @@ function equipItem(it, quiet) {
   const S = slotRef(kind, id),
     o = S.o,
     L = itemLayout(it, it.n);
+  if (S.fp) S.o[S.fp] = ''; // a new item starts with its usual number of fixed perks
   o[S.item] = it.n;
   if (L.known) {
     // charms: what the item comes with, otherwise keep yours where the socket type still fits
@@ -3423,7 +3424,7 @@ function resolveBis(txt) {
     11. My loadouts + webhooks . viewMyLo, hookApi, postToMyDiscord
    Data: G = the loadout being edited (saved to localStorage as nw_gear), PERKS = gear_perks.json,
          POOLS = perk_pools.json, ITEMDB = items.json, TREES = trees.json.
-   Last edited: 29 Nov 2026 - skill tree lines from the game data (nodeReq); attributes in steps of 1; jewellery gems without runeglass; any skill charm on armour and jewellery; World drop 2 or 3 fixed perks; word search in the picker; simpler builder (tabs, slot cards, a popup under each card, plain items by gear score); 5-slot rule, Season 10 vs pre-Nighthaven gear, no duplicate perks, per-item perk lists (perk_pools.json); tidied and commented.
+   Last edited: 29 Nov 2026 - skill tree lines from the game data (nodeReq); attributes in steps of 1; jewellery gems without runeglass; any skill charm on armour and jewellery; World drop 2 or 3 fixed perks; word search in the picker; simpler builder (tabs, slot cards, a popup under each card, plain items by gear score, 1-3 fixed perks on plain drops); 5-slot rule, Season 10 vs pre-Nighthaven gear, no duplicate perks, per-item perk lists (perk_pools.json); tidied and commented.
    ===================================================================================================== */
 
 let PERKS = null,
@@ -3970,6 +3971,7 @@ function slotRef(kind, id, g = G) {
       gem: 'w' + id + 'gem',
       perks: ['p1', 'p2', 'p3', 'p4'].map(k => 'w' + id + k),
       charms: ['perk', 'off', 'c3', 'c4'].map(k => 'w' + id + k),
+      fp: 'w' + id + 'fp', // fixed perks chosen for a plain drop (2 or 3 ...), '' = the item's usual number
       path: k => k,
       label: 'Weapon ' + id
     };
@@ -3981,6 +3983,7 @@ function slotRef(kind, id, g = G) {
     gem: 'gem',
     perks: ['p1', 'p2', 'p3', 'p4'],
     charms: ['ch', 'ch2', 'ch3', 'ch4'],
+    fp: 'fp',
     path: k => base + k,
     label: id
   };
@@ -4058,12 +4061,20 @@ function itemPicker(kind, id, path, val, listId) {
   return `<div class="ipick"><div class="ipl">Plain item by gear score</div><div class="gsbtns">${opts
     .map(o => `<button type="button" class="gsbtn ${val === o.n ? 'on' : ''}" data-gsitem="${esc(path)}|${esc(o.n)}" title="${esc(o.n)}: ${esc(o.d)}"><b>${o.g}</b><span>${esc(o.d)}</span></button>`)
     .join('')}</div>
+    ${(() => {
+      const it = itemByName(val),
+        ch = val ? fpChoices(it, val) : [];
+      if (!ch.length) return '';
+      const S = slotRef(kind, id),
+        cur = itemLayout(it, val, S.o[S.fp]).r;
+      return `<div class="ipl">Fixed perks on this drop <span class="dimtx">(drops vary: the rest of its 5 lines are sockets, and the gem takes one)</span></div><div class="fpbtns">${ch.map(n => `<button type="button" class="fpbtn ${cur === n ? 'on' : ''}" data-fpset="${n}">${n} fixed &middot; ${5 - (itemLayout(it, val, n).inf ? 1 : 0) - itemLayout(it, val, n).fx.length - n} socket${5 - (itemLayout(it, val, n).inf ? 1 : 0) - itemLayout(it, val, n).fx.length - n === 1 ? '' : 's'}</button>`).join('')}</div>`;
+    })()}
     <div class="ipl">Or a named item</div>${itemField(path, GENERIC_RAR.includes((itemByName(val) || {}).r) || genericGear(val) ? '' : val, listId)}
     <label class="dimtx tiny oldtog"><input type="checkbox" data-showold ${LS.get('nw_showold', false) ? 'checked' : ''}> Also list older (pre-Nighthaven) items</label></div>`;
 }
 const SLOT_CAP = 5; // no item ever has more than 5 perk lines (gem, infix, fixed perks and charm sockets together)
 // An item's socket layout: charm sockets (k), fixed perks, infix, gem, rolled perks.
-function itemLayout(it, name) {
+function baseLayout(it, name) {
   if (it && it.rp !== undefined)
     return {
       k: it.k || '',
@@ -4093,6 +4104,26 @@ function itemLayout(it, name) {
       generic: g
     };
   return { k: 'AAAA', kp: [], fx: [], inf: '', ng: false, gp: '', gi: true, r: 3, known: false };
+}
+// The layout used by the builder. For plain drops and crafted gear the player can choose how many fixed perks the
+// item rolled (fp): the rest of its 5 lines are any-type sockets, and the gem takes one of them. Named, set and
+// artifact items always keep their own layout.
+function itemLayout(it, name, fp) {
+  const L = baseLayout(it, name);
+  const plain = (it && GENERIC_RAR.includes(it.r)) || (L.generic && !L.generic.pre && !L.generic.flex);
+  fp = +fp || 0;
+  if (!fp || !L.known || L.pre || !plain) return L;
+  const lines = 5 - (L.inf ? 1 : 0) - L.fx.length,
+    f = Math.max(1, Math.min(fp, lines - 1));
+  return Object.assign({}, L, { r: f, k: 'A'.repeat(lines - f), kp: [], gi: true, ng: false, fpOn: true });
+}
+// How many fixed perks a plain item can be chosen with (empty for items whose layout is fixed).
+function fpChoices(it, name) {
+  const L = baseLayout(it, name);
+  const plain = (it && GENERIC_RAR.includes(it.r)) || (L.generic && !L.generic.pre && !L.generic.flex);
+  if (!L.known || L.pre || !plain) return [];
+  const lines = 5 - (L.inf ? 1 : 0) - L.fx.length;
+  return [1, 2, 3].filter(n => n <= lines - 1);
 }
 /* how many of the item's 5 lines are open for the player, after the gem takes its socket */
 const perkBase = n =>
@@ -4237,7 +4268,7 @@ function sockHTML(kind, id, lists) {
   const S = slotRef(kind, id),
     o = S.o,
     it = itemByName(o[S.item]),
-    L = itemLayout(it, o[S.item]),
+    L = itemLayout(it, o[S.item], o[S.fp]),
     nm = it ? it.n : L.generic ? L.generic.n : '';
   const PL = poolLists(kind, it, id, o[S.item]);
   if (PL) lists = PL;
@@ -4568,7 +4599,7 @@ function fitSlot(kind, id) {
   const S = slotRef(kind, id),
     o = S.o,
     it = itemByName(o[S.item]),
-    L = itemLayout(it, o[S.item]);
+    L = itemLayout(it, o[S.item], o[S.fp]);
   if (!L.known) return;
   const flex = !!(L.generic && L.generic.flex);
   const built = new Set([L.inf, ...L.fx, ...L.kp].filter(Boolean).map(perkBase));
@@ -4747,7 +4778,7 @@ function gcard(kind, id, label, lists, sub) {
     o = S.o,
     nm = o[S.item],
     it = itemByName(nm),
-    L = itemLayout(it, nm),
+    L = itemLayout(it, nm, o[S.fp]),
     flex = !!(L.generic && L.generic.flex);
   const html = sockHTML(kind, id, lists),
     cnt = html.match(/(\d+) of (\d+) slots/),
@@ -4829,8 +4860,17 @@ function gearUiEvents() {
       const [path, name] = b.dataset.gsitem.split('|');
       const inp = m.querySelector(`input[data-gi="${CSS.escape(path)}"]`);
       if (!inp) return;
+      const S = slotRef(SLOTEDIT.k, SLOTEDIT.id);
+      S.o[S.fp] = ''; // a new item starts with its usual number of fixed perks
       inp.value = name;
       inp.dispatchEvent(new Event('change', { bubbles: true }));
+    }));
+    m.querySelectorAll('[data-fpset]').forEach(b => (b.onclick = () => {
+      const S = slotRef(SLOTEDIT.k, SLOTEDIT.id);
+      S.o[S.fp] = +b.dataset.fpset;
+      fitSlot(SLOTEDIT.k, SLOTEDIT.id); // move perks and charms into the new split
+      saveG();
+      openView('gear', false);
     }));
     m.querySelectorAll('[data-showold]').forEach(c => (c.onchange = () => {
       LS.set('nw_showold', c.checked);

@@ -6153,3 +6153,25 @@ article h2::after {
   gap: 6px;
   align-items: center;
 }
+
+/* fixed perk count for plain drops */
+.fpbtns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.fpbtn {
+  font: inherit;
+  font-size: 13px;
+  color: inherit;
+  background: var(--bg2);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 4px 12px;
+  cursor: pointer;
+}
+.fpbtn.on,
+.fpbtn:hover {
+  border-color: var(--gold);
+  color: var(--gold);
+}
