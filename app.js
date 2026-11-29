@@ -2,7 +2,7 @@
    Azoth Vault (https://azothvault.com) · © 2026 NoxieProxie. All rights reserved.
    Copying or re-hosting this code, design or the written guides is not allowed without permission. azv-2ue53jgfm6
    ================================================== */
-const BUILD_AT = '2026-11-29 16:53';
+const BUILD_AT = '2026-11-29 17:04';
 let DATA = {}, META = {}, NAMES = {}, SRC = 'snapshot', SRC_AT = BUILD_AT;
 let current = null, hist = [], recent = [];
 
@@ -1201,7 +1201,7 @@ function equipItem(it, quiet){
   else if(['Amulet','Ring','Earring'].includes(it.s)){ kind='j'; id=it.s; }
   else if(it.s==='Shield'){ G.w1='Sword and Shield'; G.shield=it.n; saveG(); if(!quiet) toast('Equipped '+it.n); return true; }
   else { const wt=WT2LOAD[it.t]||it.t; id=G.w1===wt?1:G.w2===wt?2:1; kind='w'; G['w'+id]=wt; }
-  const S=slotRef(kind,id), o=S.o, L=itemLayout(it);
+  const S=slotRef(kind,id), o=S.o, L=itemLayout(it,it.n);
   o[S.item]=it.n;
   if(L.known){
     // charms: what the item comes with, otherwise keep yours where the socket type still fits
@@ -1426,12 +1426,12 @@ function dl(id, list){
 }
 function itemField(path, val, listId){
   const it=itemByName(val);
-  return `<div class="pkrow itm">${itemIcon(it,28)}<input class="pk item" list="${listId}" data-gi="${path}" value="${esc(val||'')}" placeholder="Item (optional) — type to search">${val?`<button type="button" class="pkx" data-clear="${path}" aria-label="Clear ${esc(val)}" title="Clear">&times;</button>`:''}${val?`<button class="crbtn" data-craftfind="${esc(val)}" title="How do I craft ${esc(val)}?">&#9874;&#65039;</button>`:''}</div>`;
+  return `<div class="pkrow itm">${itemIcon(it,28)}<input class="pk item" list="${listId}" data-gi="${path}" value="${esc(val||'')}" placeholder="Item (optional) — type to search">${val?`<button type="button" class="pkx" data-clear="${path}" aria-label="Clear ${esc(val)}" title="Clear">&times;</button>`:''}${val&&it?`<button class="crbtn" data-craftfind="${esc(val)}" title="How do I craft ${esc(val)}?">&#9874;&#65039;</button>`:''}</div>`;
 }
 function itemDL(id, filt){
   if(!ITEMDB) return '';
   const l=ITEMDB.items.filter(filt).slice(0,700);
-  return `<datalist id="${id}">${l.map(i=>`<option value="${esc(i.n)}">${esc(i.r)} · GS ${i.g}${i.w?' · '+i.w:''}</option>`).join('')}</datalist>`;
+  return `<datalist id="${id}">${GENERIC_GEAR.map(g=>`<option value="${esc(g.n)}">Plain gear · ${esc(g.d)}</option>`).join('')}${l.map(i=>`<option value="${esc(i.n)}">${esc(i.r)} · GS ${i.g}${i.w?' · '+i.w:''}</option>`).join('')}</datalist>`;
 }
 function pin2(path, val, listId, ph){
   const ic=icoFor(val);
@@ -1448,8 +1448,16 @@ function slotRef(kind,id,g=G){
   return {o, item:'item', gem:'gem', perks:['p1','p2','p3','p4'], charms:['ch','ch2','ch3','ch4'], path:k=>base+k, label:id};
 }
 function allSlots(g=G){ return [['w',1],['w',2]].concat(ARMOR_SLOTS.map(s=>['a',s]),JEW_SLOTS.map(s=>['j',s])).map(([k,i])=>Object.assign(slotRef(k,i,g),{kind:k,id:i})); }
-function itemLayout(it){
-  if(it && it.r!==undefined) return {k:it.k||'', kp:it.kp||[], fx:it.fx||[], inf:it.inf||'', ng:!!it.ng, gp:it.gp||'', r:it.r, known:true};
+/* plain (non-named) gear: the three kinds from the Season 10 gearing guides */
+const GENERIC_GEAR=[
+  {n:'Crafted gear (730 GS)', k:'AAA', rp:2, d:'3 charm sockets of any type, 2 fixed perks (you lock one with a craft mod), gem slot'},
+  {n:'M3 mutation drop', k:'AAAA', rp:1, d:'4 charm sockets of any type, 1 fixed perk, gem slot'},
+  {n:'World drop', k:'AAA', rp:2, d:'Up to 3 charm sockets and up to 2 fixed perks (open-world drops vary)'}];
+const genericGear=n=>GENERIC_GEAR.find(g=>g.n===n);
+function itemLayout(it, name){
+  if(it && it.rp!==undefined) return {k:it.k||'', kp:it.kp||[], fx:it.fx||[], inf:it.inf||'', ng:!!it.ng, gp:it.gp||'', r:it.rp, known:true};
+  const g=!it&&name?genericGear(name):null;
+  if(g) return {k:g.k, kp:[], fx:[], inf:'', ng:false, gp:'', r:g.rp, known:true, generic:g};
   return {k:'AAAA', kp:[], fx:[], inf:'', ng:false, gp:'', r:3, known:false};
 }
 function charmType(name){ const p=perkByName(name); return p?(CHARMT[p.t]||''):''; }
@@ -1468,17 +1476,17 @@ function overField(path,val,listId,why){
   return pin2(path,val,listId,'').replace('<div class="pkrow">','<div class="pkrow misfit">')+`<div class="misfitmsg">${esc(why)} &middot; clear it to remove</div>`;
 }
 function sockHTML(kind,id,lists){
-  const S=slotRef(kind,id), o=S.o, it=itemByName(o[S.item]), L=itemLayout(it);
+  const S=slotRef(kind,id), o=S.o, it=itemByName(o[S.item]), L=itemLayout(it,o[S.item]), nm=it?it.n:(L.generic?L.generic.n:'');
   let h='';
   if(L.known&&(L.fx.length||L.inf)) h+=`<div class="fixedp">${L.inf?`<span class="fx inf" title="Infix: comes with the item">&#10022; ${esc(L.inf)}</span>`:''}${L.fx.map(f=>`<span class="fx" title="Fixed perk: comes with the item and can't be changed">&#128274; ${esc(f)}</span>`).join('')}</div>`;
   if(L.ng){ h+=`<div class="pkrow nosock"><span class="ico none"></span><span class="dimtx tiny">No gem slot on this item</span></div>`; if(o[S.gem]) h+=overField(S.path(S.gem),o[S.gem],lists.gem,'This item has no gem slot'); }
   else h+=pin2(S.path(S.gem),o[S.gem],lists.gem,L.gp?'Gem · comes with '+L.gp:'Gem');
-  S.perks.forEach((k,i)=>{ if(i<L.r) h+=rollField(S.path(k),o[k],lists.roll,'Fixed perk '+(i+1)+' (rolled or crafted)'); else if(o[k]) h+=overField(S.path(k),o[k],lists.roll,L.known?`${it.n} rolls ${L.r||'no'} random perk${L.r===1?'':'s'}`:'Gear rolls at most 3 random perks'); });
+  S.perks.forEach((k,i)=>{ if(i<L.r) h+=rollField(S.path(k),o[k],lists.roll,'Fixed perk '+(i+1)+' (rolled or crafted)'); else if(o[k]) h+=overField(S.path(k),o[k],lists.roll,L.known?`${nm} has ${L.r||'no'} fixed perk${L.r===1?'':'s'}`:'Gear rolls at most 3 random perks'); });
   let show=L.k.length;
   if(!L.known){ let last=-1; S.charms.forEach((k,i)=>{ if(o[k]) last=i; }); show=Math.min(SOCK_MAX,last+2); }
   S.charms.forEach((k,i)=>{ const t=L.k[i];
     if(t&&i<show) h+=charmField(S.path(k),o[k],t,lists['c'+t],L.kp[i]);
-    else if(o[k]) h+=overField(S.path(k),o[k],lists.cA,L.known?`${it.n} has ${L.k.length||'no'} charm socket${L.k.length===1?'':'s'}`:'Gear holds at most 4 charms'); });
+    else if(o[k]) h+=overField(S.path(k),o[k],lists.cA,L.known?`${nm} has ${L.k.length||'no'} charm socket${L.k.length===1?'':'s'}`:'Gear holds at most 4 charms'); });
   if(L.known&&!L.k.length&&!L.r&&!L.fx.length&&!L.inf) h+=`<div class="dimtx tiny">This item takes no charms or extra perks.</div>`;
   if(L.known&&L.k.length) h+=`<div class="dimtx tiny socknote">${L.k.length} charm socket${L.k.length===1?'':'s'}${L.r?` &middot; ${L.r} fixed perk${L.r===1?'':'s'} (rolled when it dropped)`:''}</div>`;
   else if(!L.known) h+=`<div class="dimtx tiny socknote">No item picked: up to 4 charms of any type, 1 gem. Charms can be swapped any time; fixed perks stay.</div>`;
