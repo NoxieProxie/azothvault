@@ -2,7 +2,7 @@
    Azoth Vault (https://azothvault.com) · © 2026 NoxieProxie. All rights reserved.
    Copying or re-hosting this code, design or the written guides is not allowed without permission. azv-2ue53jgfm6
    ================================================== */
-const BUILD_AT = '2026-11-29 17:46';
+const BUILD_AT = '2026-11-29 17:52';
 let DATA = {}, META = {}, NAMES = {}, SRC = 'snapshot', SRC_AT = BUILD_AT;
 let current = null, hist = [], recent = [];
 
@@ -1469,6 +1469,7 @@ function itemLayout(it, name){
   return {k:'AAAA', kp:[], fx:[], inf:'', ng:false, gp:'', gi:true, r:3, known:false};
 }
 /* how many of the item's 5 lines are open for the player, after the gem takes its socket */
+const perkBase=n=>String(n||'').trim().toLowerCase().replace(/\s+(i{1,3}|iv|v)$/,'');   // 'Keen II' and 'Keen' are the same perk
 function slotCap(L){ const n=(L.ng?0:1)+(L.inf?1:0)+L.fx.length+L.r+L.k.length-(L.gi?1:0); return Math.min(SLOT_CAP,n); }
 function charmType(name){ const p=perkByName(name); return p?(CHARMT[p.t]||''):''; }
 function rollField(path,val,listId,ph,era){
@@ -1537,8 +1538,12 @@ function sockHTML(kind,id,lists){
   if(L.known&&L.r) bits.push(L.r+' fixed perk'+(L.r===1?'':'s'));
   if(L.known&&L.k.length) bits.push(L.k.length+' socket'+(L.k.length===1?'':'s')+(shared?' (a gem takes one)':''));
   if(L.known&&!L.ng&&!shared) bits.push('gem');
-  h+=`<div class="tiny socknote ${over?'slotover':'dimtx'}"><b class="slotct">${used} of ${cap} slots</b>${L.known?(bits.length?' &middot; '+bits.join(', '):''):' &middot; No item picked: 5 slots in all (gem, fixed perks and charms). Charms can be swapped any time; fixed perks stay.'}${over?` &middot; ${over} perk${over===1?'':'s'} over the limit: clear ${over===1?'it':'them'}`:''}</div>`;
-  return h;
+  // the same perk or charm can't sit on one item twice
+  const seen={}, dups=[];
+  [L.inf,...L.fx,...S.perks.map(p=>o[p]),...S.charms.map(c=>o[c])].filter(Boolean).forEach(n=>{ const b=perkBase(n); if(seen[b]&&!dups.includes(n)) dups.push(n); seen[b]=1; });
+  if(dups.length){ over+=dups.length; h+=`<div class="misfitmsg">${esc(dups.join(', '))} ${dups.length===1?'is':'are'} on this item twice. An item can't hold the same perk or charm twice, so pick something else.</div>`; }
+  h+=`<div class="tiny socknote ${over?'slotover':'dimtx'}"><b class="slotct">${used} of ${cap} slots</b>${L.known?(bits.length?' &middot; '+bits.join(', '):''):' &middot; No item picked: 5 slots in all (gem, fixed perks and charms). Charms can be swapped any time; fixed perks stay.'}${over&&!dups.length?` &middot; ${over} perk${over===1?'':'s'} over the limit: clear ${over===1?'it':'them'}`:''}</div>`;
+  return `<div class="sockgrp" data-fx="${esc([L.inf,...L.fx].filter(Boolean).join('|'))}">${h}</div>`;
 }
 function allChosen(g=G){
   const out=[];
@@ -1766,7 +1771,13 @@ function pickerWire(root){
 function pickerOpen(inp, typed){
   const dlEl=document.getElementById(inp.dataset.dl); if(!dlEl) return;
   const q=(typed?inp.value:'').trim().toLowerCase();
-  const all=[...dlEl.options].map(o=>({v:o.value, d:o.textContent||''}));
+  let all=[...dlEl.options].map(o=>({v:o.value, d:o.textContent||''}));
+  const grp=inp.closest('.sockgrp');
+  if(grp&&inp.dataset.g&&!/gem$/.test(inp.dataset.g)){
+    const taken=new Set([...grp.querySelectorAll('input[data-g]')].filter(x=>x!==inp&&!/gem$/.test(x.dataset.g)).map(x=>perkBase(x.value)).filter(Boolean)
+      .concat((grp.dataset.fx||'').split('|').map(perkBase).filter(Boolean)));
+    if(taken.size) all=all.filter(o=>!taken.has(perkBase(o.v)));
+  }
   const hit=q?all.filter(o=>o.v.toLowerCase().includes(q)||o.d.toLowerCase().includes(q)).sort((a,b)=>(a.v.toLowerCase().startsWith(q)?0:1)-(b.v.toLowerCase().startsWith(q)?0:1)):all;
   const rows=hit.slice(0,80);
   if(!PKPOP){ const el=document.createElement('div'); el.className='pkpop'; el.setAttribute('role','listbox'); el.id='pkpop'; document.body.appendChild(el); PKPOP={el}; }
