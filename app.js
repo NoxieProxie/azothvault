@@ -18,7 +18,7 @@
    being edited, see gear.js), LS (localStorage helper), CFG (site-config.json: worker address etc.).
    ===================================================================================================== */
 
-const BUILD_AT = '2026-11-29 21:04';
+const BUILD_AT = '2026-11-29 21:08';
 let DATA = {},
   META = {},
   NAMES = {},
@@ -4737,7 +4737,8 @@ function gcard(kind, id, label, lists, sub) {
     else if (t && L.known && !flex) row('', `Empty ${t === 'A' ? 'any-type' : SOCKNAME[t].toLowerCase()} socket`);
   });
   const extra = kind === 'w' && id === 1 && G.w1 === 'Sword and Shield' && G.shield ? `<li class="fxr">${itemIcon(itemByName(G.shield), 18)}<span>Shield: ${esc(G.shield)}</span></li>` : '';
-  return `<button type="button" class="gcard${bad ? ' gbad' : ''}${nm ? '' : ' gempty'}" data-sloted="${kind}|${esc(String(id))}" aria-label="Edit ${esc(label)}">
+  const sel = SLOTEDIT && SLOTEDIT.k === kind && String(SLOTEDIT.id) === String(id);
+  return `<button type="button" class="gcard${bad ? ' gbad' : ''}${nm ? '' : ' gempty'}${sel ? ' gsel' : ''}" data-sloted="${kind}|${esc(String(id))}" aria-label="Edit ${esc(label)}">
     <div class="gch">${it ? itemIcon(it, 44) : '<span class="iic none" style="width:44px;height:44px"></span>'}<div class="gct"><div class="gcl">${esc(label)}${sub ? ` &middot; <span class="dimtx">${esc(sub)}</span>` : ''}</div><div class="gcn">${esc(nm || 'Empty: click to choose')}</div></div>${cnt ? `<span class="gcc" title="Slots used">${cnt[1]}/${cnt[2]}</span>` : ''}</div>
     <ul class="gcr">${rows.join('')}${extra}</ul>${bad ? `<div class="gcbad">&#9888; ${bad} thing${bad > 1 ? 's' : ''} to fix</div>` : ''}</button>`;
 }
@@ -4780,9 +4781,6 @@ function gearUiEvents() {
   if (m) {
     document.body.appendChild(m); // out of <main>, so it covers the whole page above the header
     pickerWire(m); // the perk / gem / charm pickers inside it
-    m.onclick = e => {
-      if (e.target === m) close();
-    };
   }
   if (!window.__gmKey) {
     // Escape closes the popup (unless the perk picker is open, which Escape closes first)

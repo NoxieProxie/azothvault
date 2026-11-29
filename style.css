@@ -5396,7 +5396,7 @@ tr.talkreported td {
 }
 #pickbox {
   position: absolute;
-  z-index: 120;
+  z-index: 1200; /* above the builder slot panel */
   overflow-y: auto;
   background: #141b1f;
   border: 1px solid var(--gold);
@@ -5457,7 +5457,7 @@ body.light #pickbox {
 /* builder: the readable picker */
 .pkpop {
   position: fixed;
-  z-index: 250;
+  z-index: 1200; /* above the builder's slot panel */
   display: none;
   overflow-y: auto;
   background: #141b1e;
@@ -6047,22 +6047,38 @@ article h2::after {
   color: #e8826e;
 }
 .gmodal {
+  /* the slot editor is a panel docked to the right edge, so the slot cards stay visible and clickable */
   position: fixed;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(460px, 100%);
   z-index: 1000;
-  background: rgba(0, 0, 0, 0.6);
   display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  padding: 6vh 12px 12px;
-  overflow: auto;
 }
 .gmbox {
-  width: min(560px, 100%);
+  width: 100%;
+  height: 100%;
+  overflow: auto;
   background: var(--bg);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  border-left: 1px solid var(--line);
+  box-shadow: -16px 0 40px rgba(0, 0, 0, 0.45);
+  animation: gmin 0.18s ease-out;
+}
+@keyframes gmin {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gmbox {
+    animation: none;
+  }
 }
 .gmhead {
   display: flex;
@@ -6074,7 +6090,6 @@ article h2::after {
   position: sticky;
   top: 0;
   background: var(--bg);
-  border-radius: 12px 12px 0 0;
   z-index: 1;
 }
 .gmnav {
@@ -6093,12 +6108,21 @@ article h2::after {
 .gmbody > .slot > .sh {
   display: none;
 }
+.gcard.gsel {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 1px var(--gold);
+}
 @media (max-width: 700px) {
+  /* phones: a sheet from the bottom */
   .gmodal {
-    padding: 0;
+    top: auto;
+    left: 0;
+    width: 100%;
+    height: 82vh;
   }
   .gmbox {
-    border-radius: 0;
-    min-height: 100%;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+    border-radius: 14px 14px 0 0;
   }
 }
