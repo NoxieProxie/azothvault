@@ -2,7 +2,7 @@
    Azoth Vault (https://azothvault.com) · © 2026 NoxieProxie. All rights reserved.
    Copying or re-hosting this code, design or the written guides is not allowed without permission. azv-2ue53jgfm6
    ================================================== */
-const BUILD_AT = '2026-11-29 16:38';
+const BUILD_AT = '2026-11-29 16:53';
 let DATA = {}, META = {}, NAMES = {}, SRC = 'snapshot', SRC_AT = BUILD_AT;
 let current = null, hist = [], recent = [];
 
@@ -1455,7 +1455,7 @@ function itemLayout(it){
 function charmType(name){ const p=perkByName(name); return p?(CHARMT[p.t]||''):''; }
 function rollField(path,val,listId,ph){
   const t=val?charmType(val):'';
-  const warn=t?`${SOCKNAME[t]} charm: put it in a charm socket, not a rolled perk`:'';
+  const warn=t?`${SOCKNAME[t]} charm: put it in a charm socket. Fixed perks can't be swapped for charms`:'';
   return pin2(path,val,listId,ph).replace('<div class="pkrow">',`<div class="pkrow${warn?' misfit':''}">`)+(warn?`<div class="misfitmsg">${esc(warn)}</div>`:'');
 }
 function charmField(path,val,t,listId,pre){
@@ -1473,15 +1473,15 @@ function sockHTML(kind,id,lists){
   if(L.known&&(L.fx.length||L.inf)) h+=`<div class="fixedp">${L.inf?`<span class="fx inf" title="Infix: comes with the item">&#10022; ${esc(L.inf)}</span>`:''}${L.fx.map(f=>`<span class="fx" title="Fixed perk: comes with the item and can't be changed">&#128274; ${esc(f)}</span>`).join('')}</div>`;
   if(L.ng){ h+=`<div class="pkrow nosock"><span class="ico none"></span><span class="dimtx tiny">No gem slot on this item</span></div>`; if(o[S.gem]) h+=overField(S.path(S.gem),o[S.gem],lists.gem,'This item has no gem slot'); }
   else h+=pin2(S.path(S.gem),o[S.gem],lists.gem,L.gp?'Gem · comes with '+L.gp:'Gem');
-  S.perks.forEach((k,i)=>{ if(i<L.r) h+=rollField(S.path(k),o[k],lists.roll,'Rolled perk '+(i+1)); else if(o[k]) h+=overField(S.path(k),o[k],lists.roll,L.known?`${it.n} rolls ${L.r||'no'} random perk${L.r===1?'':'s'}`:'Gear rolls at most 3 random perks'); });
+  S.perks.forEach((k,i)=>{ if(i<L.r) h+=rollField(S.path(k),o[k],lists.roll,'Fixed perk '+(i+1)+' (rolled or crafted)'); else if(o[k]) h+=overField(S.path(k),o[k],lists.roll,L.known?`${it.n} rolls ${L.r||'no'} random perk${L.r===1?'':'s'}`:'Gear rolls at most 3 random perks'); });
   let show=L.k.length;
   if(!L.known){ let last=-1; S.charms.forEach((k,i)=>{ if(o[k]) last=i; }); show=Math.min(SOCK_MAX,last+2); }
   S.charms.forEach((k,i)=>{ const t=L.k[i];
     if(t&&i<show) h+=charmField(S.path(k),o[k],t,lists['c'+t],L.kp[i]);
     else if(o[k]) h+=overField(S.path(k),o[k],lists.cA,L.known?`${it.n} has ${L.k.length||'no'} charm socket${L.k.length===1?'':'s'}`:'Gear holds at most 4 charms'); });
   if(L.known&&!L.k.length&&!L.r&&!L.fx.length&&!L.inf) h+=`<div class="dimtx tiny">This item takes no charms or extra perks.</div>`;
-  if(L.known&&L.k.length) h+=`<div class="dimtx tiny socknote">${L.k.length} charm socket${L.k.length===1?'':'s'}${L.r?` &middot; ${L.r} rolled perk${L.r===1?'':'s'}`:''}</div>`;
-  else if(!L.known) h+=`<div class="dimtx tiny socknote">No item picked: up to 4 charms of any type, 1 gem.</div>`;
+  if(L.known&&L.k.length) h+=`<div class="dimtx tiny socknote">${L.k.length} charm socket${L.k.length===1?'':'s'}${L.r?` &middot; ${L.r} fixed perk${L.r===1?'':'s'} (rolled when it dropped)`:''}</div>`;
+  else if(!L.known) h+=`<div class="dimtx tiny socknote">No item picked: up to 4 charms of any type, 1 gem. Charms can be swapped any time; fixed perks stay.</div>`;
   return h;
 }
 function allChosen(g=G){
