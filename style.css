@@ -1096,3 +1096,8 @@ body.light #pickbox{background:#fff}
 /* 5-slot counter */
 .socknote .slotct{font-weight:600;margin-right:2px}
 .socknote.slotover{color:#e8826e}
+/* item era: Season 10 (charms) vs pre-Nighthaven */
+.era{display:inline-block;font-size:.72em;padding:1px 6px;border-radius:4px;vertical-align:middle;font-weight:600;letter-spacing:.01em}
+.era-s10{background:rgba(120,190,255,.16);color:#9fd0ff}
+.era-old{background:rgba(200,170,120,.16);color:#d9be8a}
+.eranote{font-size:.8em;opacity:.85;margin:2px 0 4px}

@@ -2,7 +2,7 @@
    Azoth Vault (https://azothvault.com) · © 2026 NoxieProxie. All rights reserved.
    Copying or re-hosting this code, design or the written guides is not allowed without permission. azv-2ue53jgfm6
    ================================================== */
-const BUILD_AT = '2026-11-29 17:22';
+const BUILD_AT = '2026-11-29 17:46';
 let DATA = {}, META = {}, NAMES = {}, SRC = 'snapshot', SRC_AT = BUILD_AT;
 let current = null, hist = [], recent = [];
 
@@ -1161,12 +1161,15 @@ function itemIcon(it, size=24){
 }
 const cleanPerks=it=>(it?.p||[]).filter(p=>!/^Empty |^\[/.test(p));
 const RARCLS={Artifact:'art',Named:'named',Set:'set',PVP:'pvp'};
-let IQ={q:'',slot:'',rar:'',wt:'',page:0};
+let IQ={q:'',slot:'',rar:'',wt:'',era:'',page:0};
+const itemEra=i=>i.rp===undefined?'':(i.pre?'old':'s10');
+const ERA={s10:'Season 10',old:'Pre-Nighthaven'};
+const eraBadge=i=>{ const e=itemEra(i); return e?`<span class="era era-${e}" title="${e==='s10'?'Nighthaven gear: fixed perks and charm sockets':'Older gear: perks rolled when it dropped, no charm sockets'}">${ERA[e]}</span>`:''; };
 function viewItems(){
   if(!ITEMDB) return `<h1>Items</h1><p class="lede">items.json did not load.</p>`;
   const q=IQ.q.trim().toLowerCase();
   let list=ITEMDB.items.filter(i=>(!q||i.n.toLowerCase().includes(q)||i.p.some(p=>p.toLowerCase().includes(q))||(i.src||[]).some(x=>x.toLowerCase().includes(q)))
-    &&(!IQ.slot||i.s===IQ.slot)&&(!IQ.rar||i.r===IQ.rar)&&(!IQ.wt||i.t===IQ.wt));
+    &&(!IQ.slot||i.s===IQ.slot)&&(!IQ.rar||i.r===IQ.rar)&&(!IQ.wt||i.t===IQ.wt)&&(!IQ.era||itemEra(i)===IQ.era));
   const pages=Math.max(1,Math.ceil(list.length/10)); IQ.page=Math.min(IQ.page,pages-1);
   const shown=list.slice(IQ.page*10,IQ.page*10+10);
   const slots=['Weapon','Shield','Helmet','Chest','Gloves','Pants','Boots','Amulet','Ring','Earring'];
@@ -1181,12 +1184,13 @@ function viewItems(){
     <input id="iq" class="isearch" placeholder="Search items or perks, e.g. gorgon" value="${esc(IQ.q)}" autocomplete="off">
     <div class="frow"><span class="fl">Slot</span>${['',...slots].map(s=>`<button class="chip ${IQ.slot===s?'on':''}" data-is="${esc(s)}">${esc(s)||'All'}</button>`).join('')}</div>
     <div class="frow"><span class="fl">Type</span>${['',...rars].map(s=>`<button class="chip ${IQ.rar===s?'on':''}" data-ir="${esc(s)}">${esc(s)||'All'}</button>`).join('')}</div>
+    <div class="frow"><span class="fl">Era</span>${[['','All'],['s10','Season 10 (charms)'],['old','Pre-Nighthaven (no charms)']].map(([v,l])=>`<button class="chip ${IQ.era===v?'on':''}" data-iera="${v}">${l}</button>`).join('')}</div>
     <div class="frow"><span class="fl">Weapon</span><select id="iwt"><option value="">Any</option>${wts.map(w=>`<option ${IQ.wt===w?'selected':''}>${esc(w)}</option>`).join('')}</select></div>
   </div>
   ${pager}
   <div class="ilist">${shown.map(it=>`<div class="irow">
      ${itemIcon(it,40)}
-     <div class="ibody"><div class="iname">${esc(it.n)} <span class="rb ${RARCLS[it.r]||''}">${esc(it.r)}</span></div>
+     <div class="ibody"><div class="iname">${esc(it.n)} <span class="rb ${RARCLS[it.r]||''}">${esc(it.r)}</span> ${eraBadge(it)}</div>
        <div class="imeta">${esc(it.s)}${it.t?' &middot; '+esc(it.t):''}${it.w?' &middot; '+esc(it.w):''} &middot; GS ${it.g}${it.e?' &middot; set: '+esc(it.e):''}</div>
        ${cleanPerks(it).length?`<div class="iperks">${cleanPerks(it).map(p=>`<span>${icoFor(p)?`<img class="ico" src="${icoFor(p)}" alt="">`:''}${esc(p)}</span>`).join('')}</div>`:''}
        ${it.src?`<div class="isrc">&#128205; ${it.src.map(esc).join(' &middot; ')}</div>`:''}
@@ -1220,6 +1224,7 @@ function itemsEvents(){
   const iq=document.getElementById('iq');
   if(iq){ iq.oninput=()=>{ IQ.q=iq.value; IQ.page=0; const pos=iq.selectionStart; openView('items',false); const n=document.getElementById('iq'); n.focus(); n.setSelectionRange(pos,pos); }; }
   document.querySelectorAll('[data-is]').forEach(b=>b.onclick=()=>{ IQ.slot=IQ.slot===b.dataset.is?'':b.dataset.is; IQ.page=0; openView('items',false); });
+  document.querySelectorAll('[data-iera]').forEach(b=>b.onclick=()=>{ IQ.era=b.dataset.iera; IQ.page=0; openView('items',false); });
   document.querySelectorAll('[data-ir]').forEach(b=>b.onclick=()=>{ IQ.rar=IQ.rar===b.dataset.ir?'':b.dataset.ir; IQ.page=0; openView('items',false); });
   const w=document.getElementById('iwt'); if(w) w.onchange=()=>{ IQ.wt=w.value; IQ.page=0; openView('items',false); };
   document.querySelectorAll('[data-ipg]').forEach(b=>b.onclick=()=>{ IQ.page+=parseInt(b.dataset.ipg); openView('items',false); window.scrollTo(0,0); });
@@ -1432,7 +1437,7 @@ function itemField(path, val, listId){
 function itemDL(id, filt){
   if(!ITEMDB) return '';
   const l=ITEMDB.items.filter(filt).slice(0,700);
-  return `<datalist id="${id}">${GENERIC_GEAR.map(g=>`<option value="${esc(g.n)}">Plain gear · ${esc(g.d)}</option>`).join('')}${l.map(i=>`<option value="${esc(i.n)}">${esc(i.r)} · GS ${i.g}${i.w?' · '+i.w:''}</option>`).join('')}</datalist>`;
+  return `<datalist id="${id}">${GENERIC_GEAR.map(g=>`<option value="${esc(g.n)}">Plain gear · ${esc(g.d)}</option>`).join('')}${l.map(i=>`<option value="${esc(i.n)}">${i.rp===undefined?'':(i.pre?'Pre-Nighthaven · ':'Season 10 · ')}${esc(i.r)} · GS ${i.g}${i.w?' · '+i.w:''}</option>`).join('')}</datalist>`;
 }
 function pin2(path, val, listId, ph){
   const ic=icoFor(val);
@@ -1453,21 +1458,25 @@ function allSlots(g=G){ return [['w',1],['w',2]].concat(ARMOR_SLOTS.map(s=>['a',
 const GENERIC_GEAR=[
   {n:'Crafted gear (730 GS)', k:'AAA', rp:2, gi:1, d:'5 slots: 2 fixed perks (you lock one with a craft mod) and 3 sockets of any type. A gem takes one of those sockets'},
   {n:'M3 mutation drop', k:'AAAA', rp:1, gi:1, d:'5 slots: 1 fixed perk and 4 sockets of any type. A gem takes one of those sockets'},
-  {n:'World drop', k:'AAA', rp:2, gi:1, d:'Up to 5 slots: up to 2 fixed perks and up to 3 sockets of any type (a gem takes one). Open-world drops vary'}];
+  {n:'World drop', k:'AAA', rp:2, gi:1, d:'Up to 5 slots: up to 2 fixed perks and up to 3 sockets of any type (a gem takes one). Open-world drops vary'},
+  {n:'Pre-Nighthaven gear', k:'', rp:3, pre:1, d:'Older gear from before Season 10: up to 3 rolled perks and a gem, no charm sockets'}];
 const genericGear=n=>GENERIC_GEAR.find(g=>g.n===n);
 const SLOT_CAP=5;   // no item ever has more than 5 perk lines (gem, infix, fixed perks and charm sockets together)
 function itemLayout(it, name){
-  if(it && it.rp!==undefined) return {k:it.k||'', kp:it.kp||[], fx:it.fx||[], inf:it.inf||'', ng:!!it.ng, gp:it.gp||'', gi:!!it.gi, r:it.rp, known:true};
+  if(it && it.rp!==undefined) return {k:it.k||'', kp:it.kp||[], fx:it.fx||[], inf:it.inf||'', ng:!!it.ng, gp:it.gp||'', gi:!!it.gi, pre:!!it.pre, r:it.rp, known:true};
   const g=!it&&name?genericGear(name):null;
-  if(g) return {k:g.k, kp:[], fx:[], inf:'', ng:false, gp:'', gi:true, r:g.rp, known:true, generic:g};
+  if(g) return {k:g.k, kp:[], fx:[], inf:'', ng:false, gp:'', gi:!!g.gi, pre:!!g.pre, r:g.rp, known:true, generic:g};
   return {k:'AAAA', kp:[], fx:[], inf:'', ng:false, gp:'', gi:true, r:3, known:false};
 }
 /* how many of the item's 5 lines are open for the player, after the gem takes its socket */
 function slotCap(L){ const n=(L.ng?0:1)+(L.inf?1:0)+L.fx.length+L.r+L.k.length-(L.gi?1:0); return Math.min(SLOT_CAP,n); }
 function charmType(name){ const p=perkByName(name); return p?(CHARMT[p.t]||''):''; }
-function rollField(path,val,listId,ph){
+function rollField(path,val,listId,ph,era){
   const t=val?charmType(val):'';
-  const warn=t?`${SOCKNAME[t]} charm: put it in a charm socket. Fixed perks can't be swapped for charms`:'';
+  const ii=val&&/ II$/.test(val), known=val&&perkByName(val);
+  const warn=t?(era==='old'?`${SOCKNAME[t]} charm: pre-Nighthaven gear can't take charms`:`${SOCKNAME[t]} charm: put it in a charm socket. Fixed perks can't be swapped for charms`)
+    :(known&&era==='old'&&ii)?'Season 10 (II) perk: these only roll on Nighthaven gear'
+    :(known&&era==='s10'&&!ii)?'Old perk: Nighthaven gear rolls the II versions':'';
   return pin2(path,val,listId,ph).replace('<div class="pkrow">',`<div class="pkrow${warn?' misfit':''}">`)+(warn?`<div class="misfitmsg">${esc(warn)}</div>`:'');
 }
 function charmField(path,val,t,listId,pre){
@@ -1482,6 +1491,10 @@ function overField(path,val,listId,why){
 function sockHTML(kind,id,lists){
   const S=slotRef(kind,id), o=S.o, it=itemByName(o[S.item]), L=itemLayout(it,o[S.item]), nm=it?it.n:(L.generic?L.generic.n:'');
   let h='', used=0, over=0;
+  const era=L.known?(L.pre?'old':(it||L.generic)?'s10':''):'';
+  const rl=era==='old'?lists.roll+'o':era==='s10'?lists.roll+'2':lists.roll;
+  if(era==='old') h+=`<div class="eranote"><span class="era era-old">Pre-Nighthaven</span> No charm sockets: its perks rolled when it dropped and can't be changed.</div>`;
+  else if(era==='s10'&&it) h+=`<div class="eranote"><span class="era era-s10">Season 10</span> Fixed perks plus charm sockets.</div>`;
   const ov=(path,val,list,why)=>{ over++; return overField(path,val,list,why); };
   const fixedN=(L.inf?1:0)+L.fx.length; used+=fixedN;
   if(L.known&&fixedN) h+=`<div class="fixedp">${L.inf?`<span class="fx inf" title="Infix: comes with the item">&#10022; ${esc(L.inf)}</span>`:''}${L.fx.map(f=>`<span class="fx" title="Fixed perk: comes with the item and can't be changed">&#128274; ${esc(f)}</span>`).join('')}</div>`;
@@ -1498,11 +1511,11 @@ function sockHTML(kind,id,lists){
   else if(gemHidden) h+=`<div class="pkrow nosock"><span class="ico none"></span><span class="dimtx tiny">Gem: no room. The gem shares a socket with charm ${lastA+1}; clear that charm to add a gem.</span></div>`;
   else { h+=pin2(S.path(S.gem),o[S.gem],lists.gem,L.gp?'Gem · comes with '+L.gp:(shared?'Gem · takes charm socket '+(lastA+1):'Gem')); if(gemOn) used++; }
   if(L.known){
-    S.perks.forEach((p,i)=>{ if(i<L.r){ h+=rollField(S.path(p),o[p],lists.roll,'Fixed perk '+(i+1)+' (rolled or crafted)'); if(o[p]) used++; }
-      else if(o[p]) h+=ov(S.path(p),o[p],lists.roll,`${nm} has ${L.r||'no'} fixed perk${L.r===1?'':'s'}`); });
+    S.perks.forEach((p,i)=>{ if(i<L.r){ h+=rollField(S.path(p),o[p],rl,era==='old'?'Rolled perk '+(i+1):'Fixed perk '+(i+1)+' (rolled or crafted)',era); if(o[p]) used++; }
+      else if(o[p]) h+=ov(S.path(p),o[p],rl,`${nm} has ${L.r||'no'} fixed perk${L.r===1?'':'s'}`); });
     S.charms.forEach((c,i)=>{ const t=k[i];
       if(t){ h+=charmField(S.path(c),o[c],t,lists['c'+t],kp[i]); if(o[c]) used++; }
-      else if(o[c]) h+=ov(S.path(c),o[c],lists.cA,(shared&&gemOn&&i===lastA)?'The gem is using this socket':`${nm} has ${L.k.length||'no'} charm socket${L.k.length===1?'':'s'}`); });
+      else if(o[c]) h+=ov(S.path(c),o[c],lists.cA,(shared&&gemOn&&i===lastA)?'The gem is using this socket':era==='old'?'Pre-Nighthaven gear has no charm sockets':`${nm} has ${L.k.length||'no'} charm socket${L.k.length===1?'':'s'}`); });
   } else {
     // no item picked: 5 slots in all, and the gem counts as one of them
     let room=SLOT_CAP-used;
@@ -1518,7 +1531,7 @@ function sockHTML(kind,id,lists){
       else if(o[c]) h+=ov(S.path(c),o[c],lists.cA,'Over the 5-slot limit'); });
   }
   const cap=L.known?slotCap(L):SLOT_CAP;
-  if(L.known&&!L.k.length&&!L.r&&!fixedN) h+=`<div class="dimtx tiny">This item takes no charms or extra perks.</div>`;
+  if(L.known&&!L.k.length&&!L.r&&!fixedN&&era!=='old') h+=`<div class="dimtx tiny">This item takes no charms or extra perks.</div>`;
   const bits=[];
   if(fixedN) bits.push(fixedN+' built in');
   if(L.known&&L.r) bits.push(L.r+' fixed perk'+(L.r===1?'':'s'));
@@ -1643,7 +1656,9 @@ function viewGear(){
   const sockDL=dl('cO',byT('OffensiveCharm'))+dl('cD',byT('DefensiveCharm'))+dl('cS1',skillFor([G.w1]))+dl('cS2',skillFor([G.w2]))+dl('cSx',skillFor([G.w1,G.w2]))
     +dl('cA1',byT('OffensiveCharm').concat(byT('DefensiveCharm'),skillFor([G.w1])))+dl('cA2',byT('OffensiveCharm').concat(byT('DefensiveCharm'),skillFor([G.w2])))
     +dl('cAx',byT('OffensiveCharm').concat(byT('DefensiveCharm'),skillFor([G.w1,G.w2])))
-    +dl('rW',gen(s=>s.includes('Weapon')))+dl('rA',gen(s=>s.some(x=>['Armor',...ARMOR_SLOTS].includes(x))))+dl('rJ',gen(s=>s.some(x=>['Jewelry',...JEW_SLOTS].includes(x))));
+    +dl('rW',gen(s=>s.includes('Weapon')))+dl('rA',gen(s=>s.some(x=>['Armor',...ARMOR_SLOTS].includes(x))))+dl('rJ',gen(s=>s.some(x=>['Jewelry',...JEW_SLOTS].includes(x))))
+    +['W','A','J'].map(c=>{ const f=c==='W'?(s=>s.includes('Weapon')):c==='A'?(s=>s.some(x=>['Armor',...ARMOR_SLOTS].includes(x))):(s=>s.some(x=>['Jewelry',...JEW_SLOTS].includes(x)));
+      const all=gen(f); return dl('r'+c+'2',all.filter(p=>/ II$/.test(p.n)))+dl('r'+c+'o',all.filter(p=>!/ II$/.test(p.n))); }).join('');
   const LW=n=>({gem:'gem_w',roll:'rW',cO:'cO',cD:'cD',cS:'cS'+n,cA:'cA'+n}), LA={gem:'gem_a',roll:'rA',cO:'cO',cD:'cD',cS:'cSx',cA:'cAx'}, LJ={gem:'gem_j',roll:'rJ',cO:'cO',cD:'cD',cS:'cSx',cA:'cAx'};
   const wType=w=>Object.keys(WT2LOAD).filter(k=>WT2LOAD[k]===w).concat([w]);
   const itDL=itemDL('it_w1',i=>i.s==='Weapon'&&wType(G.w1).includes(i.t))+itemDL('it_w2',i=>i.s==='Weapon'&&wType(G.w2).includes(i.t))
