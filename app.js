@@ -2,7 +2,7 @@
    Azoth Vault (https://azothvault.com) · © 2026 NoxieProxie. All rights reserved.
    Copying or re-hosting this code, design or the written guides is not allowed without permission. azv-2ue53jgfm6
    ================================================== */
-const BUILD_AT = '2026-11-29 17:52';
+const BUILD_AT = '2026-11-29 18:15';
 let DATA = {}, META = {}, NAMES = {}, SRC = 'snapshot', SRC_AT = BUILD_AT;
 let current = null, hist = [], recent = [];
 
@@ -1248,7 +1248,7 @@ function resolveBis(txt){
 }
 
 /* ================= loadout builder ================= */
-let PERKS=null, PRESETS=null, TREES=null;
+let PERKS=null, PRESETS=null, TREES=null, POOLS=null;
 /* ---------- skill trees (layout + icons from the game data) ---------- */
 function treePicksFromNote(name){
   const p=NAMES[name]; if(!p) return {};
@@ -1470,12 +1470,50 @@ function itemLayout(it, name){
 }
 /* how many of the item's 5 lines are open for the player, after the gem takes its socket */
 const perkBase=n=>String(n||'').trim().toLowerCase().replace(/\s+(i{1,3}|iv|v)$/,'');   // 'Keen II' and 'Keen' are the same perk
+/* ===== per-item perk pools (perk_pools.json, from build-perk-pools.py): exactly what the game lets each item roll,
+   which charms and gems fit it, and which perks shut each other out. Checked against NW Buddy's data. ===== */
+function poolsReady(){
+  if(!POOLS) return;
+  const fx=n=>typeof s10Fix==='function'?s10Fix(n):n;
+  POOLS.roll=POOLS.roll.map(l=>l.map(fx)); POOLS.sock=POOLS.sock.map(o=>Object.fromEntries(Object.entries(o).map(([k,l])=>[k,l.map(fx)])));
+  const lab={}; Object.entries(POOLS.lab||{}).forEach(([n,l])=>lab[fx(n)]=l); POOLS.lab=lab;
+}
+const labOf=n=>POOLS&&POOLS.lab?POOLS.lab[String(n||'').trim()]||'':'';
+function poolLists(kind,it,id,name){
+  if(!POOLS) return null;
+  let pl, pc;
+  if(it&&it.pl!==undefined&&it.pc!==undefined){ pl=it.pl; pc=it.pc; }
+  else { const g=!it&&name?genericGear(name):null;   // plain Season 10 gear: the crafted-gear perk list for that weapon type or slot
+    if(!g||g.pre||!POOLS.gen) return null;
+    const key=kind==='w'?({'Sword and Shield':'Sword'}[G['w'+id]]||G['w'+id]):id;
+    const e=POOLS.gen[key]; if(!e) return null; [pl,pc]=e; }
+  const x=kind==='w'?'':'x';
+  return {pool:true, pl, pc, gem:'pg'+kind+pc, roll:'pr'+pl, cO:'pO'+pc, cD:'pD'+pc, cS:'pS'+pc+x, cA:'pA'+pc+x};
+}
+function poolDLs(gemBase){
+  if(!POOLS) return '';
+  const done=new Set(); let h='';
+  const asP=ns=>ns.map(n=>perkByName(n)||{n,d:''});
+  const skills=new Set(PERKS.filter(p=>p.t==='SkillCharm'&&[G.w1,G.w2].some(w=>p.w.includes(w))).map(p=>p.n));
+  const add=(id,f)=>{ if(done.has(id)) return; done.add(id); h+=f(); };
+  allSlots(G).forEach(S=>{
+    const it=itemByName(S.o[S.item]); const L=poolLists(S.kind,it,S.id,S.o[S.item]); if(!L) return;
+    const sp=POOLS.sock[L.pc]||{}, x=S.kind!=='w';
+    add(L.roll,()=>dl(L.roll,asP(POOLS.roll[L.pl]||[])));
+    add(L.gem,()=>{ const base=gemBase[S.kind]||[]; const ok=new Set(sp.g||[]); const l=base.filter(p=>ok.has(p.n)); return dl(L.gem,l.length?l:base); });
+    add(L.cO,()=>dl(L.cO,asP(sp.O||[]))); add(L.cD,()=>dl(L.cD,asP(sp.D||[])));
+    const S2=(sp.S||[]).filter(n=>!x||skills.has(n));
+    add(L.cS,()=>dl(L.cS,asP(S2))); add(L.cA,()=>dl(L.cA,asP((sp.O||[]).concat(sp.D||[],S2))));
+  });
+  return h;
+}
 function slotCap(L){ const n=(L.ng?0:1)+(L.inf?1:0)+L.fx.length+L.r+L.k.length-(L.gi?1:0); return Math.min(SLOT_CAP,n); }
 function charmType(name){ const p=perkByName(name); return p?(CHARMT[p.t]||''):''; }
 function rollField(path,val,listId,ph,era){
   const t=val?charmType(val):'';
   const ii=val&&/ II$/.test(val), known=val&&perkByName(val);
-  const warn=t?(era==='old'?`${SOCKNAME[t]} charm: pre-Nighthaven gear can't take charms`:`${SOCKNAME[t]} charm: put it in a charm socket. Fixed perks can't be swapped for charms`)
+  const allowed=rollField.allowed;
+  const warn=(!t&&val&&allowed&&!allowed.has(val))?"This item can't roll that perk (it isn't in the item's perk list)":t?(era==='old'?`${SOCKNAME[t]} charm: pre-Nighthaven gear can't take charms`:`${SOCKNAME[t]} charm: put it in a charm socket. Fixed perks can't be swapped for charms`)
     :(known&&era==='old'&&ii)?'Season 10 (II) perk: these only roll on Nighthaven gear'
     :(known&&era==='s10'&&!ii)?'Old perk: Nighthaven gear rolls the II versions':'';
   return pin2(path,val,listId,ph).replace('<div class="pkrow">',`<div class="pkrow${warn?' misfit':''}">`)+(warn?`<div class="misfitmsg">${esc(warn)}</div>`:'');
@@ -1491,9 +1529,12 @@ function overField(path,val,listId,why){
 }
 function sockHTML(kind,id,lists){
   const S=slotRef(kind,id), o=S.o, it=itemByName(o[S.item]), L=itemLayout(it,o[S.item]), nm=it?it.n:(L.generic?L.generic.n:'');
+  const PL=poolLists(kind,it,id,o[S.item]); if(PL) lists=PL;
+  rollField.allowed=PL?new Set(POOLS.roll[PL.pl]||[]):null;
+  const sp=PL?POOLS.sock[PL.pc]||{}:null;
   let h='', used=0, over=0;
   const era=L.known?(L.pre?'old':(it||L.generic)?'s10':''):'';
-  const rl=era==='old'?lists.roll+'o':era==='s10'?lists.roll+'2':lists.roll;
+  const rl=lists.pool?lists.roll:era==='old'?lists.roll+'o':era==='s10'?lists.roll+'2':lists.roll;
   if(era==='old') h+=`<div class="eranote"><span class="era era-old">Pre-Nighthaven</span> No charm sockets: its perks rolled when it dropped and can't be changed.</div>`;
   else if(era==='s10'&&it) h+=`<div class="eranote"><span class="era era-s10">Season 10</span> Fixed perks plus charm sockets.</div>`;
   const ov=(path,val,list,why)=>{ over++; return overField(path,val,list,why); };
@@ -1538,10 +1579,20 @@ function sockHTML(kind,id,lists){
   if(L.known&&L.r) bits.push(L.r+' fixed perk'+(L.r===1?'':'s'));
   if(L.known&&L.k.length) bits.push(L.k.length+' socket'+(L.k.length===1?'':'s')+(shared?' (a gem takes one)':''));
   if(L.known&&!L.ng&&!shared) bits.push('gem');
+  if(sp){
+    const bad=[];
+    if(!L.ng&&o[S.gem]&&sp.g&&!sp.g.includes(o[S.gem])&&!L.gp) bad.push(o[S.gem]+' (gem)');
+    S.charms.forEach(c=>{ const v=o[c]; if(!v) return; const t=charmType(v); if(t&&sp[t]&&!sp[t].includes(v)) bad.push(v); });
+    if(bad.length){ over+=bad.length; h+=`<div class="misfitmsg">${esc(bad.join(', '))}: doesn't fit this item in the game data (wrong weapon or item type).</div>`; }
+  }
+  rollField.allowed=null;
   // the same perk or charm can't sit on one item twice
   const seen={}, dups=[];
-  [L.inf,...L.fx,...S.perks.map(p=>o[p]),...S.charms.map(c=>o[c])].filter(Boolean).forEach(n=>{ const b=perkBase(n); if(seen[b]&&!dups.includes(n)) dups.push(n); seen[b]=1; });
+  const labs={}, clash=[];
+  [L.inf,...L.fx,...S.perks.map(p=>o[p]),...S.charms.map(c=>o[c])].filter(Boolean).forEach(n=>{ const b=perkBase(n); if(seen[b]&&!dups.includes(n)) dups.push(n); seen[b]=1;
+    const lb=labOf(n); if(lb&&labs[lb]&&perkBase(labs[lb])!==b) clash.push(labs[lb]+' and '+n); else if(lb) labs[lb]=n; });
   if(dups.length){ over+=dups.length; h+=`<div class="misfitmsg">${esc(dups.join(', '))} ${dups.length===1?'is':'are'} on this item twice. An item can't hold the same perk or charm twice, so pick something else.</div>`; }
+  if(clash.length){ over+=clash.length; dups.push(...clash); h+=`<div class="misfitmsg">${esc(clash.join('; '))} can't be on the same item: the game treats them as the same kind of perk.</div>`; }
   h+=`<div class="tiny socknote ${over?'slotover':'dimtx'}"><b class="slotct">${used} of ${cap} slots</b>${L.known?(bits.length?' &middot; '+bits.join(', '):''):' &middot; No item picked: 5 slots in all (gem, fixed perks and charms). Charms can be swapped any time; fixed perks stay.'}${over&&!dups.length?` &middot; ${over} perk${over===1?'':'s'} over the limit: clear ${over===1?'it':'them'}`:''}</div>`;
   return `<div class="sockgrp" data-fx="${esc([L.inf,...L.fx].filter(Boolean).join('|'))}">${h}</div>`;
 }
@@ -1688,7 +1739,8 @@ function viewGear(){
   if(G.mode&&!isCom&&!modeList.includes(G.mode)) G.mode='';
   if(isCom){ com.filter(x=>!comTag||loTags(x.mode).includes(comTag)).forEach(x=>{ const k=comTag||'Community'; (byGroup[k]=byGroup[k]||[]).push({name:x.name+(x.by?' · '+x.by:''), value:'c:'+x.code, fromNote:true}); }); }
   else allP.filter(p=>!G.mode||(p.modes||[]).includes(G.mode)).forEach(p=>{ const k=G.mode||p.folder; (byGroup[k]=byGroup[k]||[]).push(p); });
-  return gemW+gemA+gemJ+charm1+charm2+offd+armd+jewd+chA+sockDL+itDL+`<h1>Loadout builder</h1>
+  const pDL=poolDLs({w:perksFor({gem:'Weapon'}),a:perksFor({gem:'Armor'}),j:perksFor({gem:'Jewelry'})});
+  return gemW+gemA+gemJ+charm1+charm2+offd+armd+jewd+chA+sockDL+pDL+itDL+`<h1>Loadout builder</h1>
   <p class="lede">Equip the slots, or load one of your own builds and tweak it. Perk, gem and charm lists are the real Season 10 ones from your game-data export &mdash; start typing in any field to filter.</p>
   <div class="slots lobar">
    <div class="slot lcard"><div class="sh">Start from a build</div>
@@ -1776,7 +1828,8 @@ function pickerOpen(inp, typed){
   if(grp&&inp.dataset.g&&!/gem$/.test(inp.dataset.g)){
     const taken=new Set([...grp.querySelectorAll('input[data-g]')].filter(x=>x!==inp&&!/gem$/.test(x.dataset.g)).map(x=>perkBase(x.value)).filter(Boolean)
       .concat((grp.dataset.fx||'').split('|').map(perkBase).filter(Boolean)));
-    if(taken.size) all=all.filter(o=>!taken.has(perkBase(o.v)));
+    const tl=new Set([...grp.querySelectorAll('input[data-g]')].filter(x=>x!==inp&&!/gem$/.test(x.dataset.g)).map(x=>labOf(x.value)).concat((grp.dataset.fx||'').split('|').map(labOf)).filter(Boolean));
+    if(taken.size||tl.size) all=all.filter(o=>!taken.has(perkBase(o.v))&&!(labOf(o.v)&&tl.has(labOf(o.v))));
   }
   const hit=q?all.filter(o=>o.v.toLowerCase().includes(q)||o.d.toLowerCase().includes(q)).sort((a,b)=>(a.v.toLowerCase().startsWith(q)?0:1)-(b.v.toLowerCase().startsWith(q)?0:1)):all;
   const rows=hit.slice(0,80);
@@ -4760,6 +4813,7 @@ function talkModEvents(){
   }
   try { CALC = await (await fetch('calc.json')).json(); } catch(e){ CALC = null; }
   try { PERKS = await (await fetch('gear_perks.json')).json(); if(typeof s10Names==='function') s10Names(); } catch(e){ PERKS = null; }
+  try { POOLS = await (await fetch('perk_pools.json')).json(); if(typeof poolsReady==='function') poolsReady(); } catch(e){ POOLS = null; }
   try { ICO = await (await fetch('icons.json')).json(); ICO.img = await sliceSprite('icons_0.webp', ICO); } catch(e){ ICO = null; }
   try { ITEMDB = await (await fetch('items.json')).json();
         for(let k=0;k<ITEMDB.sheets;k++) SPRITES.push('items_'+k+'.webp?v='+(ITEMDB.ver||ITEMDB.tile)); } catch(e){ ITEMDB = null; }
