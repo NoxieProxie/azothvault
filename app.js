@@ -2,7 +2,7 @@
    Azoth Vault (https://azothvault.com) · © 2026 NoxieProxie. All rights reserved.
    Copying or re-hosting this code, design or the written guides is not allowed without permission. azv-2ue53jgfm6
    ================================================== */
-const BUILD_AT = '2026-11-28 16:49';
+const BUILD_AT = '2026-11-29 16:38';
 let DATA = {}, META = {}, NAMES = {}, SRC = 'snapshot', SRC_AT = BUILD_AT;
 let current = null, hist = [], recent = [];
 
@@ -1273,6 +1273,22 @@ function cleanTree(wt, list){   // drop anything whose prerequisite isn't picked
       if(bad){ l=l.filter(x=>x!==n.n); ch=true; } } }
   return l;
 }
+/* abilities = the ability nodes taken in the tree; up to 3 equipped, never the same one twice */
+function treeActives(wt, picks){ if(!TREES||!TREES[wt]) return []; const ps=new Set(picks||[]), out=[]; TREES[wt].forEach(t=>t.nodes.forEach(nd=>{ if(nd.k==='A'&&ps.has(nd.n)) out.push(nd.n); })); return out; }
+function syncAbil(n, prefer){
+  const wt=G['w'+n]; if(!TREES||!TREES[wt]) return;
+  const act=treeActives(wt,G.trees[n]), eq=[];
+  (prefer||G.abil[n]||[]).forEach(a=>{ if(act.includes(a)&&!eq.includes(a)&&eq.length<3) eq.push(a); });
+  act.forEach(a=>{ if(eq.length<3&&!eq.includes(a)) eq.push(a); });
+  G.abil[n]=eq;
+}
+function abilPanel(n){
+  const wt=G['w'+n]; if(!TREES||!TREES[wt]) return '';
+  const act=treeActives(wt,G.trees[n]), eq=G.abil[n]||[];
+  if(!act.length) return `<div class="abpanel"><div class="abhead"><b>Equipped abilities</b> <span class="dimtx small">none yet: take abilities in the ${esc(wt)} tree above (the round nodes each line starts from). You can equip 3.</span></div></div>`;
+  return `<div class="abpanel"><div class="abhead"><b>Equipped abilities</b> <span class="dimtx small">${eq.length} of 3${act.length>3?` &middot; you've taken ${act.length} in the tree, so tap one to swap it in`:''}</span></div><div class="abchips">${act.map(a=>{ const on=eq.includes(a), ic=icoFor(a,wt), wd=abilWD(wt,a);
+    return `<button type="button" class="abchip${on?' on':''}" data-abeq="${n}" data-a="${esc(a)}" aria-pressed="${on}">${ic?`<img src="${ic}" alt="">`:''}<span>${esc(a)}${wd?`<i>${wd} weapon damage</i>`:''}</span>${on?`<b class="abslot" title="Ability slot">${eq.indexOf(a)+1}</b>`:''}</button>`; }).join('')}</div></div>`;
+}
 function skillTreeHTML(wt, picks, slotN){
   if(!TREES||!TREES[wt]) return '';
   const ps=new Set(picks||[]); const total=TREES[wt].reduce((s,t)=>s+t.nodes.filter(n=>ps.has(n.n)).length,0);
@@ -1406,11 +1422,11 @@ function s10Names(){ (PERKS||[]).forEach(p=>{ if(S10NAMES[p.n]) p.n=S10NAMES[p.n
 const s10Fix=v=>typeof v==='string'?v.replace(S10RX,m=>S10NAMES[m]):Array.isArray(v)?v.map(s10Fix):(v&&typeof v==='object')?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,s10Fix(x)])):v;
 const perkByName = n => { if(!n) return null; n=s10Fix(n); return (PERKS||[]).find(p=>p.n===n)||(PERKS||[]).find(p=>p.n.startsWith(n+'  '))||null; };
 function dl(id, list){
-  return `<datalist id="${id}">${list.slice(0,900).map(p=>`<option value="${esc(p.n)}">${esc(p.d.slice(0,90))}</option>`).join('')}</datalist>`;
+  return `<datalist id="${id}">${list.slice(0,900).map(p=>`<option value="${esc(p.n)}">${esc(p.d.slice(0,170))}</option>`).join('')}</datalist>`;
 }
 function itemField(path, val, listId){
   const it=itemByName(val);
-  return `<div class="pkrow itm">${itemIcon(it,28)}<input class="pk item" list="${listId}" data-gi="${path}" value="${esc(val||'')}" placeholder="Item (optional) — type to search">${val?`<button class="crbtn" data-craftfind="${esc(val)}" title="How do I craft ${esc(val)}?">&#9874;&#65039;</button>`:''}</div>`;
+  return `<div class="pkrow itm">${itemIcon(it,28)}<input class="pk item" list="${listId}" data-gi="${path}" value="${esc(val||'')}" placeholder="Item (optional) — type to search">${val?`<button type="button" class="pkx" data-clear="${path}" aria-label="Clear ${esc(val)}" title="Clear">&times;</button>`:''}${val?`<button class="crbtn" data-craftfind="${esc(val)}" title="How do I craft ${esc(val)}?">&#9874;&#65039;</button>`:''}</div>`;
 }
 function itemDL(id, filt){
   if(!ITEMDB) return '';
@@ -1419,7 +1435,7 @@ function itemDL(id, filt){
 }
 function pin2(path, val, listId, ph){
   const ic=icoFor(val);
-  return `<div class="pkrow">${ic?`<img class="ico" src="${ic}" alt="">`:'<span class="ico none"></span>'}<input class="pk" list="${listId}" data-g="${path}" value="${esc(val||'')}" placeholder="${ph}"></div>`;
+  return `<div class="pkrow">${ic?`<img class="ico" src="${ic}" alt="">`:'<span class="ico none"></span>'}<input class="pk" list="${listId}" data-g="${path}" value="${esc(val||'')}" placeholder="${ph}">${val?`<button type="button" class="pkx" data-clear="${path}" aria-label="Clear ${esc(val)}" title="Clear">&times;</button>`:''}</div>`;
 }
 /* ===== Season 10 sockets: every item has its own layout of charm sockets (offense / defense / skill / any), rolled perks,
    fixed perks, an infix and a gem slot. Items without known data (or no item picked) get the general crafted layout. ===== */
@@ -1446,7 +1462,7 @@ function charmField(path,val,t,listId,pre){
   const ct=val?charmType(val):'', p=val?perkByName(val):null;
   const warn=!val?'':!p?'':!ct?'Not a charm: rolled perks go in the perk fields':(t!=='A'&&ct!==t)?`${SOCKNAME[ct]} charm, but this is ${t==='O'?'an':'a'} ${SOCKNAME[t].toLowerCase()} socket`:'';
   const ic=icoFor(val);
-  return `<div class="pkrow sock${warn?' misfit':''}"><span class="skt skt-${t}" title="${SOCKNAME[t]} socket">${t==='A'?'Any':SOCKNAME[t]}</span>${ic?`<img class="ico" src="${ic}" alt="">`:''}<input class="pk" list="${listId}" data-g="${path}" value="${esc(val||'')}" placeholder="${t==='A'?'Charm (any type)':SOCKNAME[t]+' charm'}${pre?' · comes with '+esc(pre):''}"></div>${warn?`<div class="misfitmsg">${esc(warn)}</div>`:''}`;
+  return `<div class="pkrow sock${warn?' misfit':''}"><span class="skt skt-${t}" title="${SOCKNAME[t]} socket">${t==='A'?'Any':SOCKNAME[t]}</span>${ic?`<img class="ico" src="${ic}" alt="">`:''}<input class="pk" list="${listId}" data-g="${path}" value="${esc(val||'')}" placeholder="${t==='A'?'Charm (any type)':SOCKNAME[t]+' charm'}${pre?' · comes with '+esc(pre):''}">${val?`<button type="button" class="pkx" data-clear="${path}" aria-label="Clear ${esc(val)}" title="Clear">&times;</button>`:''}</div>${warn?`<div class="misfitmsg">${esc(warn)}</div>`:''}`;
 }
 function overField(path,val,listId,why){
   return pin2(path,val,listId,'').replace('<div class="pkrow">','<div class="pkrow misfit">')+`<div class="misfitmsg">${esc(why)} &middot; clear it to remove</div>`;
@@ -1553,12 +1569,16 @@ function applyLoadout(name, L){
   L.abil.forEach(x=>{ const w=WT2LOAD[x.w]||x.w; if(w===G.w1) G.abil[1]=x.a.slice(0,3); else if(w===G.w2) G.abil[2]=x.a.slice(0,3); });
   G.attrs=Object.assign({STR:0,DEX:0,INT:0,FOC:0,CON:0},L.attrs);
   const tp=treePicksFromNote(name); G.trees={1:tp[G.w1]||[],2:tp[G.w2]||[]};
+  [1,2].forEach(n=>{ const wt=G['w'+n], want=G.abil[n]||[]; if(!TREES||!TREES[wt]) return;
+    want.forEach(a=>{ const node=TREES[wt].some(t=>t.nodes.some(x=>x.n===a&&x.k==='A')); if(node&&!G.trees[n].includes(a)&&G.trees[n].length<19) G.trees[n].push(a); });
+    syncAbil(n,want); });
   const named=[G.w1item,G.shield,G.w2item].concat(ARMOR_SLOTS.map(s=>G.armor[s].item),JEW_SLOTS.map(s=>G.jew[s].item)).filter(Boolean);
   const miss=named.filter(n=>!itemByName(n));
   G.note=`Loaded “${name}” from its Full loadout table: every slot, gem, perk, charm, abilities and attributes. Named items: ${named.length?named.join(', '):'none (all crafted)'}.`+(miss.length?` Not in the item list: ${miss.join(', ')}.`:'')+' Edit the table in the note to change this preset.';
 }
 function viewGear(){
-  [1,2].forEach(n=>{ const c=cleanTree(G['w'+n],G.trees[n]); if(c.length!==(G.trees[n]||[]).length){ G.trees[n]=c; saveG(); } });
+  [1,2].forEach(n=>{ const c=cleanTree(G['w'+n],G.trees[n]); if(c.length!==(G.trees[n]||[]).length){ G.trees[n]=c; saveG(); }
+    const before=JSON.stringify(G.abil[n]||[]); syncAbil(n); if(JSON.stringify(G.abil[n])!==before) saveG(); });
   if(!PERKS) return `<h1>Loadout builder</h1><p class="lede">gear_perks.json did not load.</p>`;
   const {t,contrib}=totals();
   const warn=stackWarnings();
@@ -1634,12 +1654,8 @@ function viewGear(){
         <select data-g="rune">${RUNES.map(r=>`<option ${G.rune===r?'selected':''}>${esc(r)}</option>`).join('')}</select>
         <a class="wl" data-note="Heart Runes">What each one does &rarr;</a>
       </div>
-      <h2>&#127919; Abilities</h2>
-      <div class="slots">${[1,2].map(n=>{ const w=G['w'+n]; const l=(CALC?.abilities?.[w]||[]).map(a=>a.n);
-        return `<div class="slot"><div class="sh">${esc(w)}</div>${[0,1,2].map(k=>{ const v=(G.abil[n]||[])[k]||''; const ic=icoFor(v,w);
-          return `<div class="pkrow">${ic?`<img class="ico" src="${ic}" alt="">`:'<span class="ico none"></span>'}<select data-ga="${n}.${k}"><option value="">&mdash; ability ${k+1} &mdash;</option>${l.map(a=>`<option value="${esc(a)}" ${a===v?'selected':''}>${esc(a)}${abilWD(w,a)?' · '+abilWD(w,a)+' weapon dmg':''}</option>`).join('')}</select></div>`; }).join('')}</div>`; }).join('')}</div>
       <h2>&#127795; Skill trees</h2>
-      ${[1,2].map(n=>skillTreeHTML(G['w'+n],G.trees[n],n)).join('')}
+      ${[1,2].map(n=>skillTreeHTML(G['w'+n],G.trees[n],n)+abilPanel(n)).join('')}
       <h2>&#128202; Attributes</h2>
       <div class="slot wide attrs">${attrRowsHTML()}
         <div class="attrfoot"><span class="attrtot ${attrTotal()>500?'bad':''}" id="attrtot">${attrTotal()} / 500 points</span>
@@ -1668,7 +1684,59 @@ function setPath(path, val){
   while(bits.length>1) o=o[bits.shift()];
   o[bits[0]]=val;
 }
+/* ===== readable picker: replaces the browser's plain suggestion list for the builder's fields ===== */
+let PKPOP=null;
+function pickerWire(root){
+  if(!root) return;
+  root.querySelectorAll('input.pk[list]').forEach(inp=>{
+    inp.dataset.dl=inp.getAttribute('list'); inp.removeAttribute('list'); inp.setAttribute('autocomplete','off');
+    inp.setAttribute('role','combobox'); inp.setAttribute('aria-autocomplete','list'); inp.setAttribute('aria-expanded','false');
+    inp.addEventListener('focus',()=>pickerOpen(inp));
+    inp.addEventListener('click',()=>{ if(!PKPOP||PKPOP.inp!==inp) pickerOpen(inp); });
+    inp.addEventListener('input',()=>pickerOpen(inp,true));
+    inp.addEventListener('blur',()=>setTimeout(()=>{ if(PKPOP&&PKPOP.inp===inp) pickerClose(); },150));
+    inp.addEventListener('keydown',e=>{
+      if(!PKPOP||PKPOP.inp!==inp){ if(e.key==='ArrowDown'){ pickerOpen(inp); e.preventDefault(); } return; }
+      const n=PKPOP.rows.length;
+      if(e.key==='ArrowDown'){ PKPOP.i=Math.min(n-1,PKPOP.i+1); pickerHi(); e.preventDefault(); }
+      else if(e.key==='ArrowUp'){ PKPOP.i=Math.max(0,PKPOP.i-1); pickerHi(); e.preventDefault(); }
+      else if(e.key==='Enter'){ if(PKPOP.i>=0&&PKPOP.rows[PKPOP.i]){ e.preventDefault(); pickerPick(PKPOP.rows[PKPOP.i].v); } }
+      else if(e.key==='Escape'){ pickerClose(); }
+    });
+  });
+}
+function pickerOpen(inp, typed){
+  const dlEl=document.getElementById(inp.dataset.dl); if(!dlEl) return;
+  const q=(typed?inp.value:'').trim().toLowerCase();
+  const all=[...dlEl.options].map(o=>({v:o.value, d:o.textContent||''}));
+  const hit=q?all.filter(o=>o.v.toLowerCase().includes(q)||o.d.toLowerCase().includes(q)).sort((a,b)=>(a.v.toLowerCase().startsWith(q)?0:1)-(b.v.toLowerCase().startsWith(q)?0:1)):all;
+  const rows=hit.slice(0,80);
+  if(!PKPOP){ const el=document.createElement('div'); el.className='pkpop'; el.setAttribute('role','listbox'); el.id='pkpop'; document.body.appendChild(el); PKPOP={el}; }
+  Object.assign(PKPOP,{inp, rows, i:-1});
+  inp.setAttribute('aria-expanded','true'); inp.setAttribute('aria-controls','pkpop');
+  const TN={OffensiveCharm:['Offense','O'],DefensiveCharm:['Defense','D'],SkillCharm:['Skill','S']};
+  PKPOP.el.innerHTML=rows.length?rows.map((o,k)=>{ const p=perkByName(o.v), it=p?null:itemByName(o.v), ic=p?icoFor(o.v):'', tn=p&&TN[p.t];
+    const icon=it?itemIcon(it,34):ic?`<img src="${ic}" alt="">`:'<span class="pkpi none"></span>';
+    const desc=p&&p.d?p.d:o.d;
+    return `<div class="pkopt" role="option" id="pko${k}" data-k="${k}">${icon}<div class="pkot"><b>${esc(o.v)}${tn?` <span class="skt skt-${tn[1]}">${tn[0]}</span>`:''}</b>${desc?`<span>${esc(desc)}</span>`:''}</div></div>`; }).join('')
+    +(hit.length>rows.length?`<div class="pkmore">${hit.length-rows.length} more: keep typing to narrow it down</div>`:'')
+    :'<div class="pkmore">Nothing matches. Clear the box to see everything.</div>';
+  PKPOP.el.querySelectorAll('.pkopt').forEach(r=>{ r.onmousedown=e=>{ e.preventDefault(); pickerPick(PKPOP.rows[+r.dataset.k].v); }; });
+  PKPOP.el.scrollTop=0; pickerPlace();
+}
+function pickerPlace(){
+  if(!PKPOP||!PKPOP.inp) return;
+  const r=PKPOP.inp.getBoundingClientRect(), w=Math.min(innerWidth-16,Math.max(r.width,380));
+  const below=innerHeight-r.bottom, up=below<260&&r.top>below;
+  Object.assign(PKPOP.el.style,{left:Math.max(8,Math.min(r.left,innerWidth-w-8))+'px', width:w+'px', top:up?'':(r.bottom+4)+'px', bottom:up?(innerHeight-r.top+4)+'px':'', maxHeight:Math.min(460,Math.max(180,(up?r.top:below)-16))+'px', display:'block'});
+}
+function pickerHi(){ PKPOP.el.querySelectorAll('.pkopt').forEach((r,k)=>r.classList.toggle('hi',k===PKPOP.i)); const h=PKPOP.el.querySelector('.pkopt.hi'); if(h){ h.scrollIntoView({block:'nearest'}); PKPOP.inp.setAttribute('aria-activedescendant',h.id); } }
+function pickerPick(v){ const inp=PKPOP.inp; pickerClose(); inp.value=v; inp.dispatchEvent(new Event('change',{bubbles:true})); }
+function pickerClose(){ if(!PKPOP) return; PKPOP.el.style.display='none'; if(PKPOP.inp){ PKPOP.inp.setAttribute('aria-expanded','false'); PKPOP.inp.removeAttribute('aria-activedescendant'); } PKPOP.inp=null; }
+addEventListener('scroll',e=>{ if(PKPOP&&PKPOP.inp&&!PKPOP.el.contains(e.target)) pickerPlace(); },{passive:true,capture:true});
+addEventListener('resize',()=>{ if(PKPOP&&PKPOP.inp) pickerPlace(); });
 function gearEvents(){
+  pickerWire(document.getElementById('main'));
   document.querySelectorAll('[data-craftfind]').forEach(el=>el.onclick=e=>{ e.preventDefault(); craftItemByName(el.dataset.craftfind); });
   document.querySelectorAll('[data-gi]').forEach(el=>{
     el.onchange=()=>{ const it=itemByName(el.value);
@@ -1680,7 +1748,11 @@ function gearEvents(){
     const h=()=>{ const m=el.dataset.g.match(/^w([12])$/); if(m&&G['w'+m[1]]!==el.value){ G.trees[m[1]]=[]; G.abil[m[1]]=[]; } setPath(el.dataset.g, el.value); G.note=''; saveG(); openView('gear',false); };
     if(el.tagName==='SELECT') el.onchange=h; else el.onchange=h;
   });
-  document.querySelectorAll('[data-ga]').forEach(el=>el.onchange=()=>{ const [n,k]=el.dataset.ga.split('.'); G.abil[n]=G.abil[n]||[]; G.abil[n][+k]=el.value; saveG(); openView('gear',false); });
+  document.querySelectorAll('[data-abeq]').forEach(el=>el.onclick=()=>{ const n=el.dataset.abeq, a=el.dataset.a, eq=(G.abil[n]||[]).slice();
+    if(eq.includes(a)){ toast(treeActives(G['w'+n],G.trees[n]).length>3?'Tap an ability that isn\'t equipped to swap it in':'Equipped. Take another ability in the tree to have a choice'); return; }
+    if(eq.length>=3) eq.pop(); eq.push(a); G.abil[n]=eq; saveG(); openView('gear',false); });
+  document.querySelectorAll('[data-clear]').forEach(b=>b.onclick=e=>{ e.preventDefault(); setPath(b.dataset.clear,''); G.note=''; saveG(); openView('gear',false); });
+  pickerize(document.getElementById('main'));
   document.querySelectorAll('[data-stn]').forEach(el=>el.onclick=()=>{
     const n=el.dataset.stn, nm=el.dataset.n, wt=G['w'+n]; const l=G.trees[n]=G.trees[n]||[]; const ps=new Set(l);
     const t=TREES[wt].find(t=>t.nodes.some(x=>x.n===nm)); const nd=t.nodes.find(x=>x.n===nm);
@@ -1697,6 +1769,7 @@ function gearEvents(){
       if(l.length>=19){ toast('19 points used: remove one first'); return; }
       l.push(nm);
     }
+    syncAbil(n);
     saveG(); openView('gear',false); });
   document.querySelectorAll('[data-gt]').forEach(el=>el.onchange=()=>{ G.attrs[el.dataset.gt]=Math.max(0,parseInt(el.value)||0); saveG(); openView('gear',false); });
   attrEvents(); gearFold();
@@ -2669,6 +2742,58 @@ async function peekBuild(name, tab){
     cv.className='peekcv'; const box=m.querySelector('.peekimg'); box.innerHTML=''; box.appendChild(cv);
   } catch(e){ m.querySelector('.peekimg').innerHTML=`<p class="dimtx">Couldn't draw this loadout: ${esc(e.message||String(e))}</p>`; }
 }
+
+/* ===== pick list: replaces the browser's small datalist pop-up with a readable one (icons, descriptions, charm type) ===== */
+let PICK=null;
+function pickerize(root){
+  if(!root) return;
+  root.querySelectorAll('input[list]').forEach(inp=>{
+    inp.dataset.dl=inp.getAttribute('list'); inp.removeAttribute('list');
+    inp.setAttribute('autocomplete','off'); inp.setAttribute('role','combobox'); inp.setAttribute('aria-autocomplete','list'); inp.setAttribute('aria-expanded','false'); inp.setAttribute('aria-controls','pickbox');
+    inp.addEventListener('focus',()=>pickOpen(inp,false));
+    inp.addEventListener('click',()=>{ if(!PICK||PICK.inp!==inp) pickOpen(inp,false); });
+    inp.addEventListener('input',()=>pickOpen(inp,true));
+    inp.addEventListener('keydown',e=>pickKey(e,inp));
+    inp.addEventListener('blur',()=>setTimeout(()=>{ if(PICK&&PICK.inp===inp) pickClose(); },160));
+  });
+}
+function pickOpen(inp, typed){
+  const dlEl=document.getElementById(inp.dataset.dl); if(!dlEl) return;
+  const all=[...dlEl.options].map(o=>({v:o.value,d:(o.textContent||'').trim()}));
+  const q=(typed?inp.value:'').trim().toLowerCase();
+  const rank=o=>{ const v=o.v.toLowerCase(); return v.startsWith(q)?0:v.includes(q)?1:2; };
+  let l=q?all.filter(o=>o.v.toLowerCase().includes(q)||o.d.toLowerCase().includes(q)).sort((a,b)=>rank(a)-rank(b)):all;
+  const more=l.length>80; l=l.slice(0,80);
+  let box=document.getElementById('pickbox');
+  if(!box){ box=document.createElement('div'); box.id='pickbox'; box.setAttribute('role','listbox'); document.body.appendChild(box); }
+  const isItem=inp.classList.contains('item');
+  box.innerHTML=(l.length?l.map((o,k)=>{
+      const t=!isItem&&typeof charmType==='function'?charmType(o.v):'';
+      const ic=isItem?itemIcon(itemByName(o.v),28):(icoFor(o.v)?`<img class="ico" src="${icoFor(o.v)}" alt="">`:'<span class="ico none"></span>');
+      return `<div class="pkopt" role="option" id="pko${k}" data-pk="${k}" aria-selected="false">${ic}<div class="pkt"><b>${esc(o.v)}</b>${o.d?`<small>${esc(o.d)}</small>`:''}</div>${t?`<span class="skt skt-${t}">${SOCKNAME[t]}</span>`:''}</div>`; }).join('')
+    :'<div class="pkempty">No matches. Keep typing, or clear the box.</div>')+(more?'<div class="pkempty">Showing the first 80: type to narrow it down.</div>':'');
+  const r=inp.getBoundingClientRect(), w=Math.min(Math.max(r.width,320),innerWidth-16);
+  box.style.width=w+'px'; box.style.left=Math.max(8,Math.min(r.left,innerWidth-w-8))+scrollX+'px';
+  const below=innerHeight-r.bottom, up=below<260&&r.top>below;
+  box.style.maxHeight=Math.max(180,Math.min(420,(up?r.top:below)-16))+'px';
+  box.style.top=(up?r.top+scrollY-Math.min(box.scrollHeight,parseInt(box.style.maxHeight))-6:r.bottom+scrollY+6)+'px';
+  box.hidden=false; inp.setAttribute('aria-expanded','true');
+  PICK={inp,l,i:-1,box};
+  box.querySelectorAll('[data-pk]').forEach(el=>{ el.onmousedown=e=>{ e.preventDefault(); pickChoose(+el.dataset.pk); }; });
+}
+function pickMark(i){ if(!PICK) return; const els=PICK.box.querySelectorAll('.pkopt'); if(!els.length) return;
+  PICK.i=(i+els.length)%els.length; els.forEach((e,k)=>{ e.classList.toggle('act',k===PICK.i); e.setAttribute('aria-selected',k===PICK.i); });
+  els[PICK.i].scrollIntoView({block:'nearest'}); PICK.inp.setAttribute('aria-activedescendant','pko'+PICK.i); }
+function pickKey(e, inp){
+  if(!PICK||PICK.inp!==inp){ if(e.key==='ArrowDown'){ pickOpen(inp,false); e.preventDefault(); } return; }
+  if(e.key==='ArrowDown'){ e.preventDefault(); pickMark(PICK.i+1); }
+  else if(e.key==='ArrowUp'){ e.preventDefault(); pickMark(PICK.i-1); }
+  else if(e.key==='Enter'&&PICK.i>=0){ e.preventDefault(); pickChoose(PICK.i); }
+  else if(e.key==='Escape'){ pickClose(); }
+}
+function pickChoose(k){ if(!PICK) return; const o=PICK.l[k], inp=PICK.inp; if(!o) return; inp.value=o.v; pickClose(); inp.dispatchEvent(new Event('change',{bubbles:true})); }
+function pickClose(){ const b=document.getElementById('pickbox'); if(b) b.hidden=true; if(PICK&&PICK.inp) PICK.inp.setAttribute('aria-expanded','false'); PICK=null; }
+addEventListener('resize',()=>pickClose());
 
 /* ================= owner content + customise panel ================= */
 let CDB=null, CUSER=null, IS_OWNER=false, CMODE='loading';   // 'db' | 'local' | 'loading'
