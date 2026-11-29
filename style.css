@@ -5,6 +5,7 @@
    panel can recolour the site. Rough order: page layout and menu, note pages and tables, item / perk
    pictures, the loadout builder (sockets .skt-O/D/S/A, red .misfit warnings, the .pkpop picker),
    calculators, Admin, then phone layout (@media max-width 900px) at the end.
+   Last edited: 29 Nov 2026 - seasonal home banner styles; tidied layout and added notes.
    ===================================================================================================== */
 
 * {
@@ -5572,4 +5573,156 @@ body.light #pickbox {
   font-size: 0.8em;
   opacity: 0.85;
   margin: 2px 0 4px;
+}
+
+/* ---------- seasonal home banner (seasonBanner in app2.js) ---------- */
+.banner {
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  min-height: 210px;
+  margin: 4px 0 22px;
+  display: flex;
+  align-items: flex-end;
+  isolation: isolate;
+}
+.banner .bnsvg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+}
+.banner .bnimg {
+  /* your own picture, if there is one, covers the drawn scene */
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -1;
+}
+.banner::after {
+  /* darkens the left side so the words stay readable on any scene */
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, rgba(4, 6, 10, 0.72) 0%, rgba(4, 6, 10, 0.35) 45%, transparent 75%);
+}
+.bntext {
+  padding: 22px 26px;
+  max-width: 560px;
+  color: #f4efe2;
+}
+.bnkick {
+  font-size: 12.5px;
+  letter-spacing: 0.04em;
+  opacity: 0.8;
+}
+.bntitle {
+  margin: 2px 0 6px;
+  font-size: 32px;
+  line-height: 1.1;
+  color: #fff;
+  border: 0;
+  padding: 0;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
+}
+.bnline {
+  margin: 0 0 12px;
+  font-size: 15px;
+  line-height: 1.45;
+  opacity: 0.92;
+}
+.bnchips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.bnchip {
+  font-size: 13px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  backdrop-filter: blur(3px);
+}
+.bnchip.dim {
+  background: rgba(0, 0, 0, 0.25);
+}
+/* the spring scene is light, so it gets dark words */
+.bn-spring::after {
+  background: linear-gradient(90deg, rgba(255, 248, 244, 0.8) 0%, rgba(255, 248, 244, 0.4) 45%, transparent 75%);
+}
+.bn-spring .bntext,
+.bn-spring .bntitle {
+  color: #3a1f2a;
+  text-shadow: none;
+}
+.bn-spring .bnchip {
+  background: rgba(255, 255, 255, 0.6);
+  border-color: rgba(58, 31, 42, 0.2);
+}
+/* falling snow, petals and leaves */
+.bnfall {
+  animation: bnfall linear infinite;
+}
+@keyframes bnfall {
+  from {
+    transform: translate(0, -320px);
+  }
+  to {
+    transform: translate(40px, 320px);
+  }
+}
+/* fog drifting slowly sideways, chimney smoke rising */
+.bnfog {
+  animation: bnfog 40s ease-in-out infinite alternate;
+}
+@keyframes bnfog {
+  from {
+    transform: translateX(-60px);
+  }
+  to {
+    transform: translateX(60px);
+  }
+}
+.bnsmoke {
+  animation: bnsmoke 6s ease-in-out infinite alternate;
+}
+@keyframes bnsmoke {
+  from {
+    transform: translate(0, 0);
+    opacity: 0.15;
+  }
+  to {
+    transform: translate(6px, -8px);
+    opacity: 0.3;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bnfall,
+  .bnfog,
+  .bnsmoke {
+    animation: none;
+  }
+}
+@media (max-width: 700px) {
+  .banner {
+    min-height: 170px;
+  }
+  .banner::after {
+    background: linear-gradient(0deg, rgba(4, 6, 10, 0.75) 0%, rgba(4, 6, 10, 0.3) 60%, transparent 100%);
+  }
+  .bntext {
+    padding: 16px 16px;
+  }
+  .bntitle {
+    font-size: 25px;
+  }
+  .bnline {
+    font-size: 14px;
+  }
 }

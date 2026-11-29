@@ -1,6 +1,7 @@
 /* ============ Azoth Vault browser v2 ============
    Azoth Vault (https://azothvault.com) · © 2026 NoxieProxie. All rights reserved.
    Copying or re-hosting this code, design or the written guides is not allowed without permission. azv-2ue53jgfm6
+   Last edited: 29 Nov 2026 - Seasonal home banner (seasonBanner) with detailed scenes and optional pictures in nw-site/banners; loads perk_pools.json; tidied and commented.
    ================================================== */
 
 /* =====================================================================================================
@@ -17,7 +18,7 @@
    being edited, see gear.js), LS (localStorage helper), CFG (site-config.json: worker address etc.).
    ===================================================================================================== */
 
-const BUILD_AT = '2026-11-29 18:22';
+const BUILD_AT = '2026-11-29 19:28';
 let DATA = {},
   META = {},
   NAMES = {},
@@ -1178,6 +1179,226 @@ function siblings(path) {
 }
 
 /* ---------- front page ---------- */
+/* ---------- seasonal home banner: a drawn scene for the current season (follows the season picker), with how long
+   it lasts and what's next. Scenes are plain SVG drawn here, so there are no picture files to load. ---------- */
+const BANNER_TXT = {
+  winter: ['Winter Convergence', 'Snow on the hills, the Winter Wanderer in town and gifts under the Tree of Light.'],
+  lunar: ['Lunar New Year', 'Lanterns over the settlements and fireworks in the night sky.'],
+  spring: ['Springtide Bloom', 'Blossom season in Aeternum: petals on the wind and fresh growth everywhere.'],
+  summer: ['Summer Medleyfaire', 'Festival tents, music and long golden evenings.'],
+  hallow: ['Nightveil Hallow', 'The veil is thin: a bright moon, bats in the trees and things in the mist.'],
+  harvest: ['Turkey Terror', 'Autumn fields, a harvest moon and a few very angry turkeys.'],
+  none: ['Nighthaven', 'The last season of Aeternum: castles, catacombs and the Isle of Night.']
+};
+// Date of the next "MM-DD" on or after today (this year or next).
+function bannerNext(md, from) {
+  const d = from || new Date(),
+    [m, dd] = md.split('-').map(Number);
+  let t = new Date(d.getFullYear(), m - 1, dd);
+  if (t < new Date(d.getFullYear(), d.getMonth(), d.getDate())) t = new Date(d.getFullYear() + 1, m - 1, dd);
+  return t;
+}
+const bannerDays = t => Math.max(0, Math.ceil((t - new Date(new Date().toDateString())) / 864e5));
+const bannerDate = t => t.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+// Falling bits (snow, petals, leaves ...) placed at fixed spots so the scene looks the same on every visit.
+function bannerFall(shape, colours, n) {
+  let h = '';
+  for (let i = 0; i < n; i++) {
+    const x = (i * 97) % 1200,
+      y = (i * 53) % 300,
+      s = 0.6 + ((i * 37) % 10) / 10,
+      c = colours[i % colours.length],
+      dur = 9 + ((i * 7) % 9),
+      del = -((i * 3) % 17);
+    h += `<g class="bnfall" style="animation-duration:${dur}s;animation-delay:${del}s"><g transform="translate(${x} ${y}) scale(${s})">${shape.replace(/COL/g, c)}</g></g>`;
+  }
+  return h;
+}
+// Extra detail for each banner scene, as [back layer, front layer]. Back: distant hills and glows. Front: buildings with lit windows, fog. Kept mostly on
+// the right, so the words on the left stay easy to read.
+function bannerExtra(k) {
+  const id = n => `${n}-${k}`;
+  const glow = (x, y, r, c, o) =>
+    `<defs><radialGradient id="${id('glow' + x)}"><stop offset="0" stop-color="${c}" stop-opacity="${o}"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient></defs><circle cx="${x}" cy="${y}" r="${r}" fill="url(#${id('glow' + x)})"/>`;
+  const fog = (y, c, o) =>
+    `<g class="bnfog"><path d="M-200 ${y} C0 ${y - 14} 200 ${y + 10} 400 ${y} S800 ${y - 12} 1000 ${y} S1300 ${y + 8} 1400 ${y} V${y + 26} H-200Z" fill="${c}" opacity="${o}"/></g>`;
+  const hills = (pts, c) => `<path d="M0 300 ${pts} L1200 300Z" fill="${c}"/>`;
+  // a little house: x, y = bottom-left; w, h = size; roof and wall colours; lit = window colour
+  const house = (x, y, w, h, wall, roof, lit, snow) =>
+    `<g><rect x="${x}" y="${y - h}" width="${w}" height="${h}" fill="${wall}"/><path d="M${x - 6} ${y - h} L${x + w / 2} ${y - h - w * 0.55} L${x + w + 6} ${y - h}Z" fill="${roof}"/>` +
+    (snow ? `<path d="M${x - 6} ${y - h} L${x + w / 2} ${y - h - w * 0.55} L${x + w + 6} ${y - h} L${x + w + 2} ${y - h + 4} L${x + w / 2} ${y - h - w * 0.55 + 6} L${x - 2} ${y - h + 4}Z" fill="#f2fbff"/>` : '') +
+    `<rect x="${x + w * 0.2}" y="${y - h * 0.62}" width="${w * 0.22}" height="${h * 0.26}" fill="${lit}"/><rect x="${x + w * 0.58}" y="${y - h * 0.62}" width="${w * 0.22}" height="${h * 0.26}" fill="${lit}"/>` +
+    `<rect x="${x + w * 0.4}" y="${y - h * 0.3}" width="${w * 0.2}" height="${h * 0.3}" fill="${roof}"/></g>`;
+  const birds = (list, c) => list.map(([x, y, s]) => `<path transform="translate(${x} ${y}) scale(${s})" d="M-10 0 Q-5 -6 0 0 Q5 -6 10 0" stroke="${c}" stroke-width="2" fill="none"/>`).join('');
+  const smoke = (x, y) => `<path class="bnsmoke" d="M${x} ${y} c-6 -12 8 -18 2 -30 c-6 -12 8 -18 2 -30" stroke="#cfd8e3" stroke-width="5" fill="none" stroke-linecap="round" opacity=".25"/>`;
+  const E = {
+    none: () => [
+      glow(1060, 80, 120, '#e8e2d0', 0.35) +
+      hills('L0 200 C150 170 260 190 380 165 S620 150 760 175 S1000 140 1200 165', '#101828'),
+      // a fuller castle: curtain wall, towers with lit windows, a bridge over the gorge
+      `<g fill="#090d16"><rect x="600" y="175" width="430" height="125"/>` +
+      [[610, 120, 34], [680, 90, 30], [760, 60, 40], [850, 100, 28], [930, 80, 34], [1000, 125, 26]].map(([x, y, w]) => `<rect x="${x}" y="${y}" width="${w}" height="${300 - y}"/><path d="M${x - 4} ${y} L${x + w / 2} ${y - w * 1.1} L${x + w + 4} ${y}Z"/>`).join('') +
+      `<path d="M440 236 Q520 214 600 236 V250 H440Z"/><path d="M450 250 v20 M490 244 v26 M530 242 v28 M570 246 v24" stroke="#090d16" stroke-width="6"/></g>` +
+      [[618, 150], [690, 120], [700, 160], [772, 95], [790, 140], [858, 130], [940, 110], [952, 160], [1008, 150], [640, 200], [720, 210], [880, 205], [980, 200]].map(([x, y]) => `<rect x="${x}" y="${y}" width="6" height="10" rx="2" fill="#f2c46a" opacity=".85"/>`).join('') +
+      glow(790, 140, 40, '#f2c46a', 0.18) +
+      birds([[1120, 140, 1], [1150, 120, 0.8], [1090, 110, 0.7]], '#05070c') +
+      fog(238, '#a9b8d6', 0.12) + fog(262, '#a9b8d6', 0.1)
+    ],
+    winter: () => [
+      glow(1050, 70, 110, '#eaf7ff', 0.3) +
+      hills('L0 200 L120 150 L230 190 L360 130 L480 185 L600 140 L720 190 L860 120 L1000 180 L1200 140', '#16384c') +
+      `<path d="M860 120 L896 138 L880 142 L860 132 L842 142 L826 137Z" fill="#e9f6fb" opacity=".8"/>`,
+      // a winter village with lit windows and the glowing Tree of Light
+      house(640, 236, 54, 34, '#3a2a24', '#5a3a2a', '#ffd27a', true) + house(712, 240, 44, 28, '#41302a', '#61402e', '#ffcf6e', true) + house(770, 238, 60, 38, '#3a2a24', '#5a3a2a', '#ffd88a', true) +
+      smoke(660, 186) + smoke(800, 184) +
+      glow(870, 190, 70, '#c38bff', 0.35) +
+      `<path d="M870 140 L846 200 H894Z" fill="#2a5a46"/><path d="M870 160 L840 222 H900Z" fill="#2f6650"/><rect x="866" y="222" width="8" height="12" fill="#3a2a24"/>` +
+      [[862, 170, '#ffd166'], [878, 186, '#c38bff'], [858, 200, '#7ff0c8'], [884, 210, '#ffd166'], [868, 214, '#ff8fab']].map(([x, y, c]) => `<circle cx="${x}" cy="${y}" r="3" fill="${c}"/>`).join('') +
+      `<path d="M870 132 l3 7 7 1 -5 5 1 7 -6 -4 -6 4 1 -7 -5 -5 7 -1z" fill="#ffe08a"/>` +
+      fog(250, '#e9f6fb', 0.18)
+    ],
+    lunar: () => [
+      glow(900, 120, 180, '#ff6a3d', 0.25) +
+      hills('L0 240 C200 220 300 236 420 226', '#2a0808'),
+      // tiered rooftops with upturned eaves and lit windows
+      [[660, 246, 120, 40], [800, 246, 150, 60], [970, 246, 110, 36]].map(([x, y, w, h]) => `<g fill="#160404"><rect x="${x + 10}" y="${y - h}" width="${w - 20}" height="${h}"/><path d="M${x - 14} ${y - h} Q${x + w / 2} ${y - h - 26} ${x + w + 14} ${y - h} Q${x + w / 2} ${y - h - 10} ${x - 14} ${y - h}Z"/><path d="M${x} ${y - h - 22} Q${x + w / 2} ${y - h - 44} ${x + w} ${y - h - 22} Q${x + w / 2} ${y - h - 32} ${x} ${y - h - 22}Z"/></g>` + [0.25, 0.5, 0.75].map(f => `<rect x="${x + w * f - 5}" y="${y - h * 0.7}" width="10" height="14" fill="#ffb347" opacity=".85"/>`).join('')).join('') +
+      [0, 1, 2, 3].map(i => `<g transform="translate(${680 + i * 110} ${150 + (i % 2) * 14}) scale(.6)"><line y1="-30" y2="0" stroke="#e8b04a" stroke-width="2"/><ellipse cy="22" rx="20" ry="24" fill="#c92a1e"/></g>`).join('') +
+      glow(820, 70, 60, '#ffd166', 0.3)
+    ],
+    spring: () => [
+      glow(1000, 80, 140, '#fff6dc', 0.5) +
+      hills('L0 220 C200 196 380 210 560 196 S900 182 1200 200', '#c3e2b4'),
+      house(700, 232, 60, 36, '#f4ead8', '#b85c5c', '#ffd27a', false) + `<rect x="752" y="186" width="10" height="20" fill="#8a4040"/>` +
+      `<path d="M640 240 Q700 232 760 240" stroke="#a87a5a" stroke-width="3" fill="none"/>` +
+      [[600, 150], [640, 120], [820, 140]].map(([x, y]) => `<g transform="translate(${x} ${y})"><path d="M0 0 C-10 -12 -18 -2 -8 4Z M0 0 C10 -12 18 -2 8 4Z" fill="#f4a8c4"/><path d="M0 -4 V6" stroke="#5a3a4a" stroke-width="2"/></g>`).join('') +
+      Array.from({ length: 22 }, (_, i) => `<circle cx="${560 + ((i * 53) % 400)}" cy="${250 + ((i * 17) % 40)}" r="3" fill="${['#ffd166', '#ffffff', '#f7a8c4'][i % 3]}"/>`).join('')
+    ],
+    summer: () => [
+      glow(880, 250, 240, '#ffd27a', 0.4),
+      // striped festival tents with lit doorways, bunting between them
+      [[620, 262, 110, 80, '#e85d4a'], [760, 262, 90, 64, '#2a9d8f'], [1000, 262, 120, 86, '#e9c46a']].map(([x, y, w, h, c]) => `<g><path d="M${x} ${y} L${x + w / 2} ${y - h} L${x + w} ${y}Z" fill="${c}"/>` + [0.2, 0.4, 0.6, 0.8].map(f => `<path d="M${x + w / 2} ${y - h} L${x + w * f} ${y}" stroke="#fff" stroke-width="5" opacity=".35"/>`).join('') + `<path d="M${x + w / 2 - 12} ${y} L${x + w / 2} ${y - 30} L${x + w / 2 + 12} ${y}Z" fill="#ffcf6e"/><path d="M${x + w / 2} ${y - h} v-16 l14 6 -14 6" fill="${c}" stroke="#2b1630" stroke-width="1.5"/></g>`).join('') +
+      `<path d="M675 190 Q745 214 805 204" stroke="#2b1630" stroke-width="1.5" fill="none"/>` + [690, 710, 730, 750, 770, 790].map((x, i) => `<path d="M${x} ${198 + Math.sin(i) * 4} l6 12 l6 -12z" fill="${['#ffd166', '#ef476f', '#06d6a0'][i % 3]}"/>`).join('') +
+      birds([[640, 90, 1], [670, 80, 0.8], [1100, 100, 0.9]], '#2b1630')
+    ],
+    hallow: () => [
+      glow(960, 110, 150, '#f3e6c4', 0.28) +
+      hills('L0 250 C200 236 400 250 560 240 S760 210 840 200 C900 196 960 210 1040 226 S1160 240 1200 236', '#120a1c'),
+      // the haunted house on the hill, with lit windows
+      `<g fill="#0d0716"><rect x="800" y="140" width="110" height="64"/><path d="M790 140 L855 96 L920 140Z"/><rect x="880" y="104" width="22" height="50"/><path d="M874 104 L891 80 L908 104Z"/><rect x="810" y="120" width="10" height="20"/></g>` +
+      [[816, 160], [846, 160], [876, 160], [830, 182], [886, 124]].map(([x, y]) => `<rect x="${x}" y="${y}" width="10" height="13" fill="#ffb347" opacity=".9"/>`).join('') +
+      glow(855, 165, 60, '#ffb347', 0.2) +
+      [[640, 270], [690, 274], [740, 268]].map(([x, y]) => `<path transform="translate(${x} ${y})" d="M0 0 V-18 A10 10 0 0 1 20 -18 V0Z" fill="#1a0f26"/>`).join('') +
+      `<g fill="#ffcf4a"><circle cx="1110" cy="250" r="2.5"/><circle cx="1120" cy="250" r="2.5"/></g>` +
+      fog(236, '#c9b6e8', 0.14) + fog(262, '#c9b6e8', 0.12)
+    ],
+    harvest: () => [
+      glow(760, 110, 150, '#ffb347', 0.35) +
+      hills('L0 210 C160 196 300 204 440 194 S700 186 860 196 S1080 184 1200 192', '#6e4016'),
+      // a barn with a lit window, hay bales and pumpkins
+      `<g><rect x="1020" y="160" width="100" height="70" fill="#7a2418"/><path d="M1010 160 L1070 118 L1130 160Z" fill="#5a1a10"/><rect x="1058" y="196" width="24" height="34" fill="#3a0f08"/><path d="M1058 196 L1082 230 M1082 196 L1058 230" stroke="#c9a06a" stroke-width="2"/><rect x="1062" y="140" width="16" height="12" fill="#ffd27a"/></g>` +
+      [[880, 238], [930, 240]].map(([x, y]) => `<g><ellipse cx="${x}" cy="${y}" rx="24" ry="14" fill="#d9a441"/><path d="M${x - 18} ${y - 4} h36 M${x - 20} ${y + 4} h40" stroke="#b98530" stroke-width="2"/></g>`).join('') +
+      [[600, 250], [640, 254], [690, 248], [820, 254]].map(([x, y]) => `<g><ellipse cx="${x}" cy="${y}" rx="14" ry="10" fill="#e8762a"/><path d="M${x} ${y - 10} v-5" stroke="#4a6a2a" stroke-width="3"/></g>`).join('') +
+      birds([[1000, 90, 1], [1030, 80, 0.8], [1060, 96, 0.7]], '#1e0f04') +
+      fog(244, '#ffd9a0', 0.1)
+    ]
+  };
+  return (E[k] || E.none)(); // [behind the scene, in front of the scene]
+}
+// The SVG scene for a season key (or 'none' for the Nighthaven look).
+function bannerScene(k) {
+  const stars = n =>
+    Array.from({ length: n }, (_, i) => `<circle cx="${(i * 131) % 1200}" cy="${(i * 71) % 170}" r="${i % 3 ? 0.9 : 1.6}" fill="#fff" opacity="${0.35 + (i % 4) * 0.15}"/>`).join('');
+  const pine = (x, y, s, c) =>
+    `<path transform="translate(${x} ${y}) scale(${s})" fill="${c}" d="M0 0 L-16 34 H-6 L-22 62 H-8 L-28 96 H28 L8 62 H22 L6 34 H16 Z M-4 96 h8 v14 h-8z"/>`;
+  const sky = (a, b, c) =>
+    `<defs><linearGradient id="bnsky-${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset=".6" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></linearGradient></defs><rect width="1200" height="300" fill="url(#bnsky-${k})"/>`;  // the id includes the season so several banners on one page don't share a sky
+  const S = {
+    winter: () =>
+      sky('#071423', '#0f2c40', '#1c4a5e') + stars(60) +
+      `<path d="M0 90 C200 40 380 120 600 70 S1000 30 1200 80 V130 C1000 80 800 150 600 115 S200 90 0 140Z" fill="#7ff0c8" opacity=".16"/>` +
+      `<path d="M0 60 C240 20 420 90 640 50 S1020 10 1200 50 V85 C980 50 780 110 600 80 S220 60 0 100Z" fill="#8fd3f0" opacity=".14"/>` +
+      `<path d="M0 230 C180 200 320 215 470 205 S800 180 960 200 1150 190 1200 196 V300 H0Z" fill="#c9e6f2"/>` +
+      `<path d="M0 255 C220 235 420 250 640 238 S1000 230 1200 242 V300 H0Z" fill="#e9f6fb"/>` +
+      pine(980, 120, 0.9, '#123447') + pine(1040, 140, 0.7, '#173d52') + pine(1110, 110, 1, '#0f2c3d') + pine(900, 150, 0.6, '#1b4459') +
+      `<circle cx="1050" cy="70" r="26" fill="#eaf7ff" opacity=".9"/>` +
+      bannerFall('<circle r="2.2" fill="COL"/>', ['#ffffff', '#dff2fb'], 70),
+    lunar: () =>
+      sky('#2a0707', '#5a1010', '#8c2a12') + stars(30) +
+      [0, 1, 2, 3, 4, 5].map(i => `<g transform="translate(${720 + i * 80} ${40 + (i % 2) * 30})"><line y1="-40" y2="0" stroke="#e8b04a" stroke-width="1.5"/><ellipse cy="22" rx="20" ry="24" fill="#e33a2a"/><rect x="-8" y="-4" width="16" height="6" fill="#e8b04a"/><rect x="-8" y="44" width="16" height="6" fill="#e8b04a"/><line y1="50" y2="66" stroke="#e8b04a"/></g>`).join('') +
+      [[200, 70], [420, 50], [560, 100]].map(([x, y]) => `<g transform="translate(${x} ${y})" stroke="#f5c96a" stroke-width="2" opacity=".7">${Array.from({ length: 12 }, (_, i) => `<line x2="${Math.cos(i * 0.52) * 34}" y2="${Math.sin(i * 0.52) * 34}"/>`).join('')}</g>`).join('') +
+      `<path d="M0 250 L120 230 L200 240 L320 215 L420 238 L560 220 L700 246 L860 225 L1000 240 L1200 222 V300 H0Z" fill="#1d0505"/>`,
+    spring: () =>
+      sky('#f6c8d6', '#fbe3ea', '#fff4e8') +
+      `<circle cx="1000" cy="80" r="40" fill="#fff6dc" opacity=".9"/>` +
+      `<path d="M0 240 C200 210 360 230 560 215 S940 200 1200 222 V300 H0Z" fill="#a9d39a"/><path d="M0 268 C260 250 520 262 760 252 S1060 248 1200 256 V300 H0Z" fill="#8cc27e"/>` +
+      `<path d="M1200 0 C1080 40 1010 90 960 160 M1100 30 C1060 70 1060 100 1080 130 M1020 110 C980 120 950 150 940 180" stroke="#6b4a3a" stroke-width="10" fill="none" stroke-linecap="round"/>` +
+      Array.from({ length: 30 }, (_, i) => `<circle cx="${940 + ((i * 47) % 260)}" cy="${10 + ((i * 29) % 170)}" r="${10 + (i % 4) * 4}" fill="${i % 2 ? '#f7a8c4' : '#fbd0de'}" opacity=".9"/>`).join('') +
+      bannerFall('<ellipse rx="4" ry="2.4" fill="COL"/>', ['#f7a8c4', '#fde1ea'], 45),
+    summer: () =>
+      sky('#3b1d4a', '#c4583a', '#f4b25c') +
+      `<circle cx="880" cy="250" r="110" fill="#ffd27a" opacity=".85"/>` +
+      `<path d="M0 40 Q300 80 600 40 T1200 40" stroke="#2b1630" stroke-width="2" fill="none"/>` +
+      Array.from({ length: 14 }, (_, i) => `<circle cx="${40 + i * 86}" cy="${48 + Math.sin(i / 2.2) * 18}" r="8" fill="${['#ffd166', '#ef476f', '#06d6a0', '#ffb703'][i % 4]}"/>`).join('') +
+      `<path d="M0 260 L80 200 L160 260 Z M150 260 L250 180 L350 260 Z M880 260 L980 190 L1080 260 Z M1040 260 L1120 210 L1200 260 Z" fill="#2b1630"/><rect y="258" width="1200" height="42" fill="#2b1630"/>`,
+    hallow: () =>
+      sky('#0b0614', '#1f0f33', '#3a1a3f') + stars(40) +
+      `<circle cx="960" cy="110" r="70" fill="#f3e6c4"/><circle cx="985" cy="95" r="70" fill="#1f0f33" opacity=".15"/>` +
+      `<path d="M120 300 C130 220 110 170 70 130 M115 230 C150 190 190 180 220 150 M100 190 C70 170 40 175 20 160" stroke="#0a0510" stroke-width="12" fill="none" stroke-linecap="round"/>` +
+      [[700, 80], [760, 120], [830, 70], [1100, 160]].map(([x, y]) => `<path transform="translate(${x} ${y})" fill="#0a0510" d="M0 0 C-8 -10 -20 -10 -28 -2 C-20 -4 -14 0 -10 6 C-6 2 -2 2 0 6 C2 2 6 2 10 6 C14 0 20 -4 28 -2 C20 -10 8 -10 0 0Z"/>`).join('') +
+      `<path d="M0 262 H1200 V300 H0Z" fill="#0a0510"/>` +
+      [300, 360, 420, 520].map((x, i) => `<path transform="translate(${x} ${246 - i % 2 * 6})" d="M0 16 V0 A14 14 0 0 1 28 0 V16Z" fill="#160b22"/>`).join('') +
+      `<rect y="215" width="1200" height="60" fill="#c9b6e8" opacity=".08"/>`,
+    harvest: () =>
+      sky('#2a1408', '#7a3a12', '#d9852f') +
+      `<circle cx="760" cy="110" r="64" fill="#ffb347" opacity=".9"/>` +
+      `<path d="M0 220 C260 190 500 215 760 196 S1100 186 1200 200 V300 H0Z" fill="#5c3410"/><path d="M0 250 C300 232 640 252 940 236 S1150 236 1200 240 V300 H0Z" fill="#3e2109"/>` +
+      Array.from({ length: 18 }, (_, i) => `<path transform="translate(${30 + i * 66} ${238 + (i % 3) * 6})" d="M0 0 V-26 M-6 -18 L0 -26 L6 -18" stroke="#e0a446" stroke-width="2" fill="none"/>`).join('') +
+      `<g transform="translate(980 200)" fill="#1e0f04"><rect x="-3" y="-60" width="6" height="64"/><rect x="-34" y="-46" width="68" height="5"/><circle cy="-70" r="12"/><path d="M-14 -80 H14 L8 -92 H-8Z"/></g>` +
+      bannerFall('<path d="M0 -5 C4 -2 4 2 0 5 C-4 2 -4 -2 0 -5Z" fill="COL"/>', ['#e0a446', '#c4572a', '#f2c46a'], 40),
+    none: () =>
+      sky('#060a12', '#14202e', '#26304a') + stars(55) +
+      `<circle cx="1060" cy="80" r="40" fill="#e8e2d0" opacity=".9"/>` +
+      `<path d="M700 300 V170 h20 v-40 l10 -30 l10 30 v40 h30 v-70 l14 -44 l14 44 v70 h30 v-30 l10 -26 l10 26 v30 h20 V170 h18 v-24 l9 -22 l9 22 v24 h16 V300Z" fill="#0b0f18"/>` +
+      `<path d="M0 250 C200 230 420 246 640 236 S1000 226 1200 240 V300 H0Z" fill="#0d1320"/>` +
+      `<rect y="210" width="1200" height="70" fill="#9fb3d9" opacity=".07"/>`
+  };
+  // detail: the back layer goes just after the sky, the front layer in front of the scene but behind the falling bits
+  const [back, front] = bannerExtra(k);
+  let base = (S[k] || S.none)();
+  const afterSky = base.indexOf('/>', base.indexOf('url(#bnsky')) + 2; // just after the sky
+  base = base.slice(0, afterSky) + back + base.slice(afterSky);
+  const cut = base.indexOf('<g class="bnfall"');
+  base = cut < 0 ? base + front : base.slice(0, cut) + front + base.slice(cut);
+  return `<svg class="bnsvg" viewBox="0 0 1200 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${base}</svg>`;
+}
+// The banner itself: scene, season name, a short line and the dates.
+function seasonBanner() {
+  const all = window.NWSEASONS || [],
+    cur = window.NWSEASON || null,
+    k = cur ? cur.k : 'none',
+    [title, line] = BANNER_TXT[k] || BANNER_TXT.none;
+  const now = new Date();
+  let chips = '';
+  if (cur) {
+    const end = bannerNext(cur.to, now),
+      left = bannerDays(end);
+    chips += `<span class="bnchip">Until ${bannerDate(end)}${left ? ` &middot; ${left} day${left === 1 ? '' : 's'} left` : ' &middot; last day'}</span>`;
+  }
+  const next = all
+    .filter(s => !cur || s.k !== cur.k)
+    .map(s => ({ s, t: bannerNext(s.from, now) }))
+    .sort((a, b) => a.t - b.t)[0];
+  if (next) chips += `<span class="bnchip dim">Next: ${esc(next.s.n)} in ${bannerDays(next.t)} days</span>`;
+  // your own picture (nw-site/banners/<season>.webp, e.g. winter.webp or none.webp) goes over the drawn scene; if the file isn't there it quietly removes itself
+  const pic = `<img class="bnimg" src="banners/${k}.webp" alt="" loading="lazy" onerror="this.remove()">`;
+  return `<div class="banner bn-${k}">${bannerScene(k)}${pic}<div class="bntext">
+    <span class="bnkick">${cur ? 'Seasonal look' : 'Season 10'}</span>
+    <h2 class="bntitle">${esc(title)}</h2>
+    <p class="bnline">${esc(line)}</p>
+    <div class="bnchips">${chips}</div>
+  </div></div>`;
+}
+
 function homeHero() {
   const days = Math.ceil((Date.UTC(2027, 0, 31) - Date.now()) / 864e5);
   const end =
@@ -1190,6 +1411,7 @@ function homeHero() {
     .filter(n => NAMES[n] && n !== ((typeof SITE !== 'undefined' && SITE.start) || 'New World Home'))
     .slice(0, 5);
   return `<section class="hero">
+    ${seasonBanner()}
     <h1>Azoth Vault</h1>
     <p class="sub">Builds, bosses, raids and gear for Season 10, worked out from the game's own data.</p>
     <p class="end">${end}</p>
@@ -2061,6 +2283,7 @@ document.addEventListener('drop', async e => {
    calc.js - the damage and defence calculator. C = the calculator's settings (saved as nw_calc),
    CALC = calc.json (weapon scaling, attributes, bosses, gear score maths). offence() and defence() do the
    maths; viewCalc() draws the page; calcEvents() wires the inputs.
+   Last edited: 29 Nov 2026 - Stifling set bonus switched off (25 Mar 2026 patch); tidied and commented.
    ===================================================================================================== */
 
 let CALC = null;
@@ -2838,6 +3061,7 @@ function calcEvents() {
    items.js - the Items page (search, filters, Season 10 / Pre-Nighthaven tags) and "Equip", which puts an
    item into the loadout builder with its own sockets and fixed perks. Data: items.json (ITEMDB) and the
    item picture sprite sheets (SPRITES).
+   Last edited: 29 Nov 2026 - Era tag and filter, gem in an "any" socket on equip; tidied and commented.
    ===================================================================================================== */
 
 let ITEMDB = null,
@@ -3127,6 +3351,7 @@ function resolveBis(txt) {
     11. My loadouts + webhooks . viewMyLo, hookApi, postToMyDiscord
    Data: G = the loadout being edited (saved to localStorage as nw_gear), PERKS = gear_perks.json,
          POOLS = perk_pools.json, ITEMDB = items.json, TREES = trees.json.
+   Last edited: 29 Nov 2026 - 5-slot rule, Season 10 vs pre-Nighthaven gear, no duplicate perks, per-item perk lists (perk_pools.json); tidied and commented.
    ===================================================================================================== */
 
 let PERKS = null,
@@ -8094,6 +8319,7 @@ addEventListener('resize', () => pickClose());
    custom.js - owner-only site customising: colours and logo (applySite), page edits and addenda,
    drafts that you publish in one go, and where those edits are stored (database mode or GitHub mode).
    Visitors only ever read; writing needs the owner login.
+   Last edited: 29 Nov 2026 - tidied layout and added notes.
    ===================================================================================================== */
 
 let CDB = null,
@@ -9182,6 +9408,7 @@ async function initCustom() {
 /* =====================================================================================================
    craft.js - the Crafting page: recipe search, the ingredient tree (crTree) and the "raw materials"
    shopping list (crRaw). Data: crafting.json (CR), loaded on first use.
+   Last edited: 29 Nov 2026 - tidied layout and added notes.
    ===================================================================================================== */
 
 let CR = null,
@@ -9622,6 +9849,7 @@ const CRAFT_WORD = {
 /* =====================================================================================================
    weight.js - the equip-load (weight) calculator: total weight, which load band you're in, and the
    lightest armour mix that keeps you in a band (bestMix). Data: calc.json weights.
+   Last edited: 29 Nov 2026 - tidied layout and added notes.
    ===================================================================================================== */
 
 const WSLOTS = [
@@ -9881,6 +10109,7 @@ function weightEvents() {
 /* =====================================================================================================
    trophies.js - the housing trophy planner: what you own in each house, total bonuses, and the shopping
    list for the rest. Data: trophies.json (TROPH); your picks are saved as nw_trophies.
+   Last edited: 29 Nov 2026 - tidied layout and added notes.
    ===================================================================================================== */
 
 let TROPH = null,
@@ -10123,6 +10352,7 @@ function trophyEvents() {
 /* =====================================================================================================
    favs.js - Favourites: folders of saved items, recipes, pages and builds, stored per Discord user on
    the helper worker (favApi). favBtn() draws the star button used on other pages.
+   Last edited: 29 Nov 2026 - tidied layout and added notes.
    ===================================================================================================== */
 
 let FAV = { folders: [] },
@@ -11252,6 +11482,7 @@ function favsEvents() {
 /* =====================================================================================================
    feedback.js - the "Ideas and problems" form, the owner's feedback inbox in Admin, and the changelog.
    Messages go to the helper worker (/feedback).
+   Last edited: 29 Nov 2026 - tidied layout and added notes.
    ===================================================================================================== */
 
 let FB = { kind: 'idea', page: '', sent: false };
@@ -11548,6 +11779,7 @@ function viewChangelog() {
    editor.js - the in-site note editor for trusted editors. Edits are sent to the helper worker as
    proposals, checked (edCheck), shown as a diff (edDiff) and approved or rejected by the owner in Admin.
    Editor roles and which folders each role may edit are managed in edRolesHTML.
+   Last edited: 29 Nov 2026 - tidied layout and added notes.
    ===================================================================================================== */
 
 const ED_AREAS_ALL = {
@@ -12396,6 +12628,7 @@ function edAdminEvents() {
 /* =====================================================================================================
    tradeskill.js - the trade skill levelling planner: XP curves, the cheapest recipes per level band
    (tsPlan) and gathering plans. Data: tradeskills.json (TSD) plus crafting.json (CR).
+   Last edited: 29 Nov 2026 - tidied layout and added notes.
    ===================================================================================================== */
 
 let TSD = null,
@@ -12779,6 +13012,7 @@ function tsEvents() {
 /* =====================================================================================================
    security.js - the owner's Security tab in Admin: login log, blocked users, copy watch (sites that
    reused the code), and the helper worker's version. Reads and writes through the worker (/own).
+   Last edited: 29 Nov 2026 - tidied layout and added notes.
    ===================================================================================================== */
 
 let SECD = null,
@@ -13026,6 +13260,7 @@ function confirmInline(btn, msg) {
 /* =====================================================================================================
    talk.js - comments and star ratings under builds and pages (talkSlot / talkMount), plus the owner's
    moderation list. Stored on the helper worker (/talk).
+   Last edited: 29 Nov 2026 - tidied layout and added notes.
    ===================================================================================================== */
 
 let TALKSUM = null,
