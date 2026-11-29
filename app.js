@@ -18,7 +18,7 @@
    being edited, see gear.js), LS (localStorage helper), CFG (site-config.json: worker address etc.).
    ===================================================================================================== */
 
-const BUILD_AT = '2026-11-29 21:35';
+const BUILD_AT = '2026-11-29 21:58';
 let DATA = {},
   META = {},
   NAMES = {},
@@ -3133,7 +3133,7 @@ function calcEvents() {
    items.js - the Items page (search, filters, Season 10 / Pre-Nighthaven tags) and "Equip", which puts an
    item into the loadout builder with its own sockets and fixed perks. Data: items.json (ITEMDB) and the
    item picture sprite sheets (SPRITES).
-   Last edited: 29 Nov 2026 - Era tag and filter, gem in an "any" socket on equip; equipping resets the fixed perk choice; tidied and commented.
+   Last edited: 29 Nov 2026 - Era tag and filter, gem in an "any" socket on equip; equipping resets the fixed perk choice; quick filter buttons on the Items page; tidied and commented.
    ===================================================================================================== */
 
 let ITEMDB = null,
@@ -3164,7 +3164,7 @@ function itemIcon(it, size = 24) {
 // An item's perks without empty slots and [bracketed] placeholders.
 const cleanPerks = it => (it?.p || []).filter(p => !/^Empty |^\[/.test(p));
 const RARCLS = { Artifact: 'art', Named: 'named', Set: 'set', PVP: 'pvp' };
-let IQ = { q: '', slot: '', rar: '', wt: '', era: '', page: 0 };
+let IQ = { q: '', slot: '', rar: '', wt: '', era: '', qf: '', page: 0 }; // qf = quick filter button (Admin > Site editor)
 // "s10" for Nighthaven gear, "old" for pre-Nighthaven gear, "" if unknown.
 const itemEra = i => (i.rp === undefined ? '' : i.pre ? 'old' : 's10');
 const ERA = { s10: 'Season 10', old: 'Pre-Nighthaven' };
@@ -3188,7 +3188,8 @@ function viewItems() {
       (!IQ.slot || i.s === IQ.slot) &&
       (!IQ.rar || i.r === IQ.rar) &&
       (!IQ.wt || i.t === IQ.wt) &&
-      (!IQ.era || itemEra(i) === IQ.era)
+      (!IQ.era || itemEra(i) === IQ.era) &&
+      (!IQ.qf || !seFilterById(IQ.qf) || seMatch(i, seFilterById(IQ.qf)))
   );
   const pages = Math.max(1, Math.ceil(list.length / 10));
   IQ.page = Math.min(IQ.page, pages - 1);
@@ -3223,6 +3224,7 @@ function viewItems() {
     ]
       .map(([v, l]) => `<button class="chip ${IQ.era === v ? 'on' : ''}" data-iera="${v}">${l}</button>`)
       .join('')}</div>
+    ${typeof seFilterList === 'function' && seFilterList('items').length ? `<div class="frow"><span class="fl">Quick</span>${seFilterList('items').map(f => `<button class="chip ${IQ.qf === f.id ? 'on' : ''}" data-iqf="${esc(f.id)}">${esc(f.label)}</button>`).join('')}</div>` : ''}
     <div class="frow"><span class="fl">Weapon</span><select id="iwt"><option value="">Any</option>${wts.map(w => `<option ${IQ.wt === w ? 'selected' : ''}>${esc(w)}</option>`).join('')}</select></div>
   </div>
   ${pager}
@@ -3334,6 +3336,14 @@ function itemsEvents() {
         openView('items', false);
       })
   );
+  document.querySelectorAll('[data-iqf]').forEach(
+    b =>
+      (b.onclick = () => {
+        IQ.qf = IQ.qf === b.dataset.iqf ? '' : b.dataset.iqf;
+        IQ.page = 0;
+        openView('items', false);
+      })
+  );
   document.querySelectorAll('[data-iera]').forEach(
     b =>
       (b.onclick = () => {
@@ -3424,7 +3434,7 @@ function resolveBis(txt) {
     11. My loadouts + webhooks . viewMyLo, hookApi, postToMyDiscord
    Data: G = the loadout being edited (saved to localStorage as nw_gear), PERKS = gear_perks.json,
          POOLS = perk_pools.json, ITEMDB = items.json, TREES = trees.json.
-   Last edited: 29 Nov 2026 - skill tree lines from the game data (nodeReq); attributes in steps of 1; jewellery gems without runeglass; any skill charm on armour and jewellery; World drop 2 or 3 fixed perks; word search in the picker; simpler builder (tabs, slot cards, a popup under each card, plain items by gear score, 1-3 fixed perks on plain drops); 5-slot rule, Season 10 vs pre-Nighthaven gear, no duplicate perks, per-item perk lists (perk_pools.json); tidied and commented.
+   Last edited: 29 Nov 2026 - quick filter buttons in the item popup and Admin > Site editor tab (siteedit.js); skill tree lines from the game data (nodeReq); attributes in steps of 1; jewellery gems without runeglass; any skill charm on armour and jewellery; World drop 2 or 3 fixed perks; word search in the picker; simpler builder (tabs, slot cards, a popup under each card, plain items by gear score, 1-3 fixed perks on plain drops); 5-slot rule, Season 10 vs pre-Nighthaven gear, no duplicate perks, per-item perk lists (perk_pools.json); tidied and commented.
    ===================================================================================================== */
 
 let PERKS = null,
@@ -4061,6 +4071,7 @@ function itemPicker(kind, id, path, val, listId) {
   return `<div class="ipick"><div class="ipl">Plain item by gear score</div><div class="gsbtns">${opts
     .map(o => `<button type="button" class="gsbtn ${val === o.n ? 'on' : ''}" data-gsitem="${esc(path)}|${esc(o.n)}" title="${esc(o.n)}: ${esc(o.d)}"><b>${o.g}</b><span>${esc(o.d)}</span></button>`)
     .join('')}</div>
+    ${typeof seQuickHTML === 'function' ? seQuickHTML(kind, id, path) : ''}
     ${(() => {
       const it = itemByName(val),
         ch = val ? fpChoices(it, val) : [];
@@ -4863,6 +4874,21 @@ function gearUiEvents() {
       const S = slotRef(SLOTEDIT.k, SLOTEDIT.id);
       S.o[S.fp] = ''; // a new item starts with its usual number of fixed perks
       inp.value = name;
+      inp.dispatchEvent(new Event('change', { bubbles: true }));
+    }));
+    // quick filter buttons (Admin > Site editor): switch one on to list its items, click an item to use it
+    m.querySelectorAll('[data-qf]').forEach(b => (b.onclick = () => {
+      SLOTEDIT.qf = SLOTEDIT.qf === b.dataset.qf ? '' : b.dataset.qf;
+      openView('gear', false);
+    }));
+    m.querySelectorAll('[data-qfitem]').forEach(b => (b.onclick = () => {
+      const v = b.dataset.qfitem, cut = v.indexOf('|');
+      const inp = m.querySelector(`input[data-gi="${CSS.escape(v.slice(0, cut))}"]`);
+      if (!inp) return;
+      const S = slotRef(SLOTEDIT.k, SLOTEDIT.id);
+      S.o[S.fp] = '';
+      SLOTEDIT.qf = '';
+      inp.value = v.slice(cut + 1);
       inp.dispatchEvent(new Event('change', { bubbles: true }));
     }));
     m.querySelectorAll('[data-fpset]').forEach(b => (b.onclick = () => {
@@ -7218,7 +7244,7 @@ let SUBS = null,
 /* ---- admin tab bar: grouped, and the owner can rearrange it (saved in this browser) ---- */
 const ADM_DEFAULT = [
   { name: 'Community', tabs: ['subs', 'published', 'comments', 'feedback'] },
-  { name: 'Site content', tabs: ['updates', 'suggest', 'editors'] },
+  { name: 'Site content', tabs: ['updates', 'suggest', 'editors', 'siteedit'] },
   { name: 'Discord', tabs: ['bot', 'live', 'automod', 'advanced', 'roles'] },
   { name: 'Running the site', tabs: ['status', 'helper', 'security'] }
 ];
@@ -7494,6 +7520,7 @@ function viewReview() {
       ['suggest', '&#9998; Suggest a change']
     );
   if (helper && typeof talkModHTML === 'function') tabs.push(['comments', '&#128488; Comments']);
+  if (helper && typeof siteEditHTML === 'function') tabs.push(['siteedit', '&#128396; Site editor']);
   if (helper && typeof secHTML === 'function')
     tabs.push([
       'security',
@@ -7531,6 +7558,7 @@ function viewReview() {
         : `<p class="dimtx">The Discord bot settings need the Discord login (helper Version 5 or newer).</p>`;
   if (ADMTAB === 'status') body = statusView();
   if (ADMTAB === 'security') body = secHTML();
+  if (ADMTAB === 'siteedit') body = siteEditHTML();
   if (ADMTAB === 'comments') body = talkModHTML();
   if (ADMTAB === 'automod') body = automodView();
   if (ADMTAB === 'advanced') body = advView();
@@ -7599,6 +7627,7 @@ function reviewEvents() {
   on('subrefresh', refreshSubs);
   if (ADMTAB === 'feedback' && typeof fbAdminEvents === 'function') fbAdminEvents();
   if (ADMTAB === 'security' && typeof secEvents === 'function') secEvents();
+  if (ADMTAB === 'siteedit' && typeof siteEditEvents === 'function') siteEditEvents();
   if (ADMTAB === 'comments' && typeof talkModEvents === 'function') talkModEvents();
   if ((ADMTAB === 'updates' || ADMTAB === 'editors') && typeof edAdminEvents === 'function') edAdminEvents();
   if (ADMTAB === 'suggest' && typeof editorEvents === 'function') editorEvents();
@@ -13893,6 +13922,808 @@ function talkModEvents() {
   );
 }
 
+/* =====================================================================================================================
+   siteedit.js - the Site editor (owner only) and the saved site changes everyone sees
+   ---------------------------------------------------------------------------------------------------------------------
+   What it does
+   - Every visitor: loads the owner's saved changes from the helper (GET /siteconfig) and applies them:
+       styles   -> CSS rules (size, spacing, colours, hide, nudge) written into one <style> tag
+       texts    -> replacement text for headings, labels and buttons (always plain text, never HTML)
+       filters  -> "quick filter" buttons on the Items page and in the builder's item popup (e.g. Mutations),
+                   each one a set of rules run against the item database (items.json)
+   - The owner: Admin > Site editor > "Start editing" turns on an editing mode on the live site. Click anything to select
+     it, then resize it (corner handle), nudge it (move handle or arrow keys), or change it in the small popup under it.
+     "Save to site" sends the changes to the helper, which checks them (cleanSiteCfg in worker.js) and stores them.
+   - Safety: only the owner can save (the helper checks OWNER_DISCORD_ID on every call). The helper only keeps simple CSS
+     properties and values, and text is put on the page with textContent, so saved changes can't add scripts or links.
+   Main names
+   - SITECFG       the saved changes (what visitors see)
+   - SE            the editor's state while editing (draft copy, selection, undo list), null otherwise
+   - applySiteCfg  writes the styles and texts onto the page; runs again after every page change (MutationObserver)
+   - seFilterList / seMatch   the quick filter buttons and their rules
+   - siteEditHTML / siteEditEvents   the Admin > Site editor tab
+   Last edited: 29 Nov 2026 - new: Site editor (live layout, text and quick filter buttons saved through the helper).
+   ===================================================================================================================== */
+
+let SITECFG = { styles: [], texts: [], filters: [] },
+  SE = null, // editor state while editing, null otherwise
+  SE_SAVES = 0; // how many earlier saves the helper keeps (for "Undo last save")
+
+// Properties the editor can change (the helper accepts the same list).
+const SE_PROPS = [
+  ['width', 'Width', 'e.g. 320px or 50%'],
+  ['height', 'Height', 'e.g. 200px or auto'],
+  ['padding', 'Inner space', 'e.g. 12px or 8px 16px'],
+  ['margin', 'Outer space', 'e.g. 0 0 12px'],
+  ['gap', 'Gap between items', 'e.g. 10px'],
+  ['font-size', 'Text size', 'e.g. 16px'],
+  ['border-radius', 'Corner rounding', 'e.g. 8px'],
+  ['order', 'Order in its row', 'e.g. -1 to go first']
+];
+// Item fields a quick filter can test, as shown in Admin.
+const SE_FIELDS = {
+  src: 'Where it drops',
+  n: 'Name',
+  t: 'Weapon type',
+  s: 'Slot',
+  r: 'Kind (Named, Set, Loot ...)',
+  w: 'Armour weight',
+  g: 'Gear score',
+  era: 'Era (s10 or old)',
+  p: 'Perks'
+};
+const SE_OPS = { has: 'contains', not: "doesn't contain", is: 'is exactly', min: 'at least', max: 'at most' };
+const SE_SLOTS = ['', 'Weapon', 'Shield', 'Helmet', 'Chest', 'Gloves', 'Pants', 'Boots', 'Amulet', 'Ring', 'Earring'];
+// Classes that only show a state (selected, open ...), left out of selectors so a rule keeps matching.
+const SE_STATE = new Set(['on', 'open', 'active', 'sel', 'selected', 'hover', 'focus', 'editing', 'misfit', 'bad', 'err',
+  'show', 'hide', 'off', 'done', 'cur', 'go', 'home', 'closed', 'dragging']);
+// Attributes that name a thing on the site (more stable than class names), used in selectors when present.
+// Class names that change with the season, rarity or era, also left out (e.g. the banner's bn-harvest).
+const seSkipCls = c => SE_STATE.has(c) || c.startsWith('se-') || /^(bn|rar|era)-/.test(c);
+const SE_ATTRS = ['data-sloted', 'data-h', 'data-view', 'data-is', 'data-ir', 'data-admtab', 'id'];
+
+/* ---------- loading and applying ---------- */
+
+// Clean up whatever came back from the helper so the rest of the code can trust its shape.
+function seNorm(c) {
+  c = c && typeof c === 'object' ? c : {};
+  return {
+    styles: Array.isArray(c.styles) ? c.styles : [],
+    texts: Array.isArray(c.texts) ? c.texts : [],
+    filters: Array.isArray(c.filters) ? c.filters : [],
+    updated: c.updated || '',
+    by: c.by || ''
+  };
+}
+// Load the saved changes (called once at start-up) and keep them applied as pages change.
+async function loadSiteCfg() {
+  if (CFG.worker)
+    try {
+      const r = await fetch(CFG.worker + '/siteconfig', { cache: 'no-cache' });
+      if (r.ok) SITECFG = seNorm(await r.json());
+    } catch (e) {}
+  const main = document.getElementById('main');
+  if (main && !main.__seObs) {
+    let queued = false;
+    main.__seObs = new MutationObserver(() => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => {
+        queued = false;
+        applySiteCfg();
+      });
+    });
+    main.__seObs.observe(main, { childList: true, subtree: true });
+  }
+  applySiteCfg();
+  if (SITECFG.filters.length && current?.kind === 'view' && ['items', 'gear'].includes(current.v)) openView(current.v, false);
+}
+// Which page is showing: a view name (gear, items ...), "home" or "note".
+function sePage() {
+  if (document.getElementById('main')?.classList.contains('home')) return 'home';
+  return current?.kind === 'view' ? current.v : 'note';
+}
+// A selector scoped to one page, or to every page when page is "".
+const seScope = (sel, page) => (page ? `html[data-azpage="${page}"] ${sel}` : sel);
+// Write the styles into the page and put the replacement texts in place.
+function applySiteCfg(cfg) {
+  cfg = cfg || (SE ? SE.draft : SITECFG);
+  document.documentElement.dataset.azpage = sePage();
+  let tag = document.getElementById('sitecfg-css');
+  if (!tag) {
+    tag = document.createElement('style');
+    tag.id = 'sitecfg-css';
+    document.head.appendChild(tag);
+  }
+  const css = cfg.styles
+    .map(r => {
+      const body = Object.entries(r.props || {})
+        .map(([k, v]) => `${k}:${v} !important;`)
+        .join('');
+      return body ? `${seScope(r.sel, r.page)}{${body}}` : '';
+    })
+    .join('\n');
+  if (tag.textContent !== css) tag.textContent = css;
+  const pg = sePage();
+  for (const t of cfg.texts) {
+    if (t.page && t.page !== pg) continue;
+    let els = [];
+    try {
+      els = document.querySelectorAll(t.sel);
+    } catch (e) {}
+    els.forEach(el => {
+      if (el.isContentEditable) return; // being edited right now
+      if (el.textContent !== t.text) el.textContent = t.text;
+    });
+  }
+  if (SE) seDrawBox();
+}
+
+/* ---------- quick filter buttons (Items page and the builder) ---------- */
+
+// The filter buttons for one place ("items" or "builder"), optionally only those for one slot.
+function seFilterList(where, slot) {
+  return SITECFG.filters.filter(
+    f => (f.where === 'both' || f.where === where) && (!slot || !f.slot || f.slot === slot || (f.slot === 'Weapon' && slot === 'Shield'))
+  );
+}
+// The value of one item field as text (lists joined), for testing a rule.
+function seField(it, f) {
+  if (f === 'era') return itemEra(it);
+  if (f === 'src') return (it.src || []).join(' | ');
+  if (f === 'p') return (it.p || []).join(' | ');
+  return it[f] == null ? '' : String(it[f]);
+}
+// Does an item pass every rule of a filter? "contains" accepts several words separated by | (any of them).
+function seMatch(it, f) {
+  if (f.slot && it.s !== f.slot) return false;
+  return (f.rules || []).every(r => {
+    const v = seField(it, r.f).toLowerCase(),
+      want = String(r.v || '').toLowerCase();
+    const any = want.split('|').map(x => x.trim()).filter(Boolean);
+    if (r.op === 'has') return !any.length || any.some(x => v.includes(x));
+    if (r.op === 'not') return !any.some(x => v.includes(x));
+    if (r.op === 'is') return any.some(x => v === x);
+    if (r.op === 'min') return parseFloat(v) >= parseFloat(want);
+    if (r.op === 'max') return parseFloat(v) <= parseFloat(want);
+    return true;
+  });
+}
+const seFilterById = id => SITECFG.filters.find(f => f.id === id);
+// Ready-made example offered in Admin when there are no filters yet.
+const SE_EXAMPLE = {
+  id: 'mutations',
+  label: 'Mutations',
+  where: 'both',
+  slot: 'Weapon',
+  rules: [{ f: 'src', op: 'has', v: 'Mutat|(M1+)|(M2+)|(M3+)' }]
+};
+
+/* ---------- editing mode ---------- */
+
+// Turn on editing (owner only; saving is checked again by the helper).
+function seStart() {
+  if (!(OWNER && OWNER.owner)) return toast('Log in with Discord as the site owner first');
+  SE = { draft: JSON.parse(JSON.stringify(SITECFG)), el: null, browse: false, undo: [], dirty: 0, one: false, here: true };
+  document.body.classList.add('se-on');
+  document.addEventListener('mousemove', seHover, true);
+  document.addEventListener('click', seClick, true);
+  document.addEventListener('keydown', seKey, true);
+  window.addEventListener('scroll', seDrawBox, true);
+  window.addEventListener('resize', seDrawBox);
+  seToolbar();
+  openNote(typeof SITE !== 'undefined' && NAMES[SITE.start] ? SITE.start : 'New World Home', true);
+  toast('Editing on: click anything to select it');
+}
+// Turn editing off (unsaved changes are thrown away, the toolbar asks first).
+function seStop() {
+  document.body.classList.remove('se-on');
+  document.removeEventListener('mousemove', seHover, true);
+  document.removeEventListener('click', seClick, true);
+  document.removeEventListener('keydown', seKey, true);
+  window.removeEventListener('scroll', seDrawBox, true);
+  window.removeEventListener('resize', seDrawBox);
+  document.querySelectorAll('.se-ui').forEach(x => x.remove());
+  document.querySelectorAll('[contenteditable].se-text').forEach(x => {
+    x.contentEditable = 'false';
+    x.classList.remove('se-text');
+  });
+  SE = null;
+  applySiteCfg();
+}
+// Is this element part of the editor itself (toolbar, popup, outlines)?
+const seIsUI = el => !!(el && el.closest && el.closest('.se-ui'));
+// Remember the draft before a change, so Undo can step back.
+function sePush() {
+  SE.undo.push(JSON.stringify(SE.draft));
+  if (SE.undo.length > 60) SE.undo.shift();
+  SE.dirty++;
+  seToolbar();
+}
+// The toolbar at the bottom of the screen.
+function seToolbar() {
+  let t = document.getElementById('setool');
+  if (!t) {
+    t = document.createElement('div');
+    t.id = 'setool';
+    t.className = 'se-ui';
+    t.setAttribute('role', 'toolbar');
+    t.setAttribute('aria-label', 'Site editor');
+    document.body.appendChild(t);
+  }
+  t.innerHTML = `<b>Site editor</b>
+    <span class="seseg"><button class="${SE.browse ? '' : 'on'}" data-se="select">Select</button><button class="${SE.browse ? 'on' : ''}" data-se="browse">Browse</button></span>
+    <span class="dimtx tiny">${SE.browse ? 'Clicks work normally, so you can open another page' : 'Click anything to change it. Arrow keys nudge it'}</span>
+    <span class="setoolr"><span class="dimtx tiny">${SE.dirty ? SE.dirty + ' unsaved change' + (SE.dirty === 1 ? '' : 's') : 'No unsaved changes'}</span>
+    <button data-se="undo" ${SE.undo.length ? '' : 'disabled'}>Undo</button>
+    <button data-se="discard" ${SE.dirty ? '' : 'disabled'}>Discard</button>
+    <button class="go" data-se="save" ${SE.dirty ? '' : 'disabled'}>Save to site</button>
+    <button data-se="done">${SE.dirty ? 'Exit without saving' : 'Done'}</button></span>`;
+  t.querySelectorAll('[data-se]').forEach(b => (b.onclick = () => seTool(b.dataset.se, b)));
+}
+// Toolbar buttons.
+async function seTool(a, btn) {
+  if (a === 'select' || a === 'browse') {
+    SE.browse = a === 'browse';
+    if (SE.browse) seSelect(null);
+    document.getElementById('sehov')?.remove();
+    return seToolbar();
+  }
+  if (a === 'undo' && SE.undo.length) {
+    SE.draft = JSON.parse(SE.undo.pop());
+    SE.dirty = Math.max(0, SE.dirty - 1);
+    applySiteCfg();
+    seToolbar();
+    return SE.el && sePopup();
+  }
+  if (a === 'discard') {
+    SE.draft = JSON.parse(JSON.stringify(SITECFG));
+    SE.undo = [];
+    SE.dirty = 0;
+    seSelect(null);
+    applySiteCfg();
+    return seToolbar();
+  }
+  if (a === 'done') {
+    if (SE.dirty && btn.dataset.sure !== '1') {
+      btn.dataset.sure = '1';
+      btn.textContent = 'Click again to throw away ' + SE.dirty + ' change' + (SE.dirty === 1 ? '' : 's');
+      return;
+    }
+    seStop();
+    return openView('admin', false);
+  }
+  if (a === 'save') {
+    btn.disabled = true;
+    btn.textContent = 'Saving...';
+    try {
+      const d = await ownerApi('siteconfig_set', { cfg: SE.draft });
+      SITECFG = seNorm(d.cfg);
+      SE_SAVES = d.saves || 0;
+      SE.draft = JSON.parse(JSON.stringify(SITECFG));
+      SE.dirty = 0;
+      SE.undo = [];
+      toast('Saved: everyone sees it within a minute');
+    } catch (e) {
+      toast('Could not save: ' + e.message);
+    }
+    applySiteCfg();
+    seToolbar();
+  }
+}
+// Outline whatever the mouse is over (Select mode).
+function seHover(e) {
+  if (!SE || SE.browse || seIsUI(e.target)) return;
+  const el = e.target;
+  if (!el || el === document.body || el === document.documentElement) return;
+  let h = document.getElementById('sehov');
+  if (!h) {
+    h = document.createElement('div');
+    h.id = 'sehov';
+    h.className = 'se-ui';
+    document.body.appendChild(h);
+  }
+  const r = el.getBoundingClientRect();
+  Object.assign(h.style, { left: r.left + scrollX + 'px', top: r.top + scrollY + 'px', width: r.width + 'px', height: r.height + 'px' });
+  h.dataset.lab = seLabel(el);
+}
+// A short name for an element, shown on the outline.
+function seLabel(el) {
+  const c = [...el.classList].filter(x => !seSkipCls(x))[0];
+  return el.tagName.toLowerCase() + (c ? '.' + c : '');
+}
+// Clicks in Select mode pick an element instead of doing what they normally do.
+function seClick(e) {
+  if (!SE || SE.browse || seIsUI(e.target)) return;
+  if (e.target.isContentEditable) return; // typing new text
+  e.preventDefault();
+  e.stopPropagation();
+  seSelect(e.target);
+}
+// Arrow keys nudge the selected element (Shift = 10px); Escape clears the selection.
+function seKey(e) {
+  if (!SE || !SE.el || SE.browse) return;
+  if (e.target.closest && (e.target.closest('input, select, textarea') || e.target.isContentEditable)) return;
+  if (e.key === 'Escape') return seSelect(null);
+  const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  if (!d) return;
+  e.preventDefault();
+  const step = e.shiftKey ? 10 : 1;
+  const r = seRule(true);
+  if (!e.repeat) sePush();
+  r.props.position = 'relative';
+  r.props.left = (parseFloat(r.props.left) || 0) + d[0] * step + 'px';
+  r.props.top = (parseFloat(r.props.top) || 0) + d[1] * step + 'px';
+  applySiteCfg();
+  sePopup();
+}
+// Select an element (or nothing).
+function seSelect(el) {
+  SE.el = el;
+  document.getElementById('sepop')?.remove();
+  document.getElementById('sebox')?.remove();
+  if (!el) return;
+  seDrawBox();
+  sePopup();
+}
+
+/* ---------- selectors: how a change finds its element again after the page is redrawn ---------- */
+
+// One step of a selector: tag, a naming attribute if it has one, up to two lasting class names, and (for "just this
+// one") its position among same-tag siblings.
+function seStep(e, one) {
+  let s = e.tagName.toLowerCase();
+  if (e.id && /^[a-z][\w-]*$/i.test(e.id)) return { s: '#' + e.id, stop: true };
+  for (const a of SE_ATTRS) {
+    const v = a === 'id' ? '' : e.getAttribute(a);
+    // a naming attribute singles out one thing (e.g. the Chest card), so it's only used for "just this one"
+    if (one && v && /^[\w|\- .]{1,60}$/.test(v)) return { s: `${s}[${a}="${v}"]`, stop: false };
+  }
+  const cls = [...e.classList].filter(c => /^[a-z][\w-]*$/i.test(c) && !seSkipCls(c)).slice(0, 2);
+  if (cls.length) s += '.' + cls.join('.');
+  if (one && e.parentElement) {
+    const sib = [...e.parentElement.children].filter(x => x.tagName === e.tagName);
+    if (sib.length > 1) s += `:nth-of-type(${sib.indexOf(e) + 1})`;
+  }
+  return { s, stop: false };
+}
+// A selector for an element, from the page's main area down (at most 5 steps).
+function seSelector(el, one) {
+  const parts = [];
+  let e = el;
+  for (let i = 0; e && e !== document.body && i < 5; i++) {
+    if (e.id === 'main') {
+      parts.unshift('#main');
+      break;
+    }
+    const st = seStep(e, one);
+    parts.unshift(st.s);
+    if (st.stop) break;
+    e = e.parentElement;
+  }
+  return parts.join(' > ');
+}
+// How many elements a selector matches on this page.
+function seCount(sel) {
+  try {
+    return document.querySelectorAll(sel).length;
+  } catch (e) {
+    return 0;
+  }
+}
+// The selector and page the popup's changes go to, for the selected element.
+function seTarget() {
+  return { sel: seSelector(SE.el, SE.one), page: SE.here ? sePage() : '' };
+}
+// The draft rule for the selected element (made if missing when make is true).
+function seRule(make) {
+  const t = seTarget();
+  let r = SE.draft.styles.find(x => x.sel === t.sel && x.page === t.page);
+  if (!r && make) {
+    r = { sel: t.sel, page: t.page, props: {}, note: seLabel(SE.el) };
+    SE.draft.styles.push(r);
+  }
+  return r;
+}
+// Set (or clear, with an empty value) one property on the selected element.
+function seSet(k, v, push = true) {
+  if (push) sePush();
+  const r = seRule(true);
+  if (v === '' || v == null) delete r.props[k];
+  else r.props[k] = String(v);
+  if (!Object.keys(r.props).length) SE.draft.styles = SE.draft.styles.filter(x => x !== r);
+  applySiteCfg();
+}
+
+/* ---------- the outline with handles, and the popup under the selected element ---------- */
+
+// Draw the selection outline with its resize (corner) and move (top-left) handles.
+function seDrawBox() {
+  if (!SE || !SE.el) return;
+  if (!document.body.contains(SE.el)) {
+    // the page was redrawn: find the same element again
+    const t = SE.lastSel && document.querySelector(SE.lastSel);
+    if (!t) return seSelect(null);
+    SE.el = t;
+  }
+  SE.lastSel = seSelector(SE.el, true);
+  let b = document.getElementById('sebox');
+  if (!b) {
+    b = document.createElement('div');
+    b.id = 'sebox';
+    b.className = 'se-ui';
+    b.innerHTML =
+      '<span class="semove" title="Drag to move (or use the arrow keys)" aria-label="Move">&#10021;</span><span class="sesize" title="Drag to resize" aria-label="Resize"></span>';
+    document.body.appendChild(b);
+    seDrag(b.querySelector('.semove'), 'move');
+    seDrag(b.querySelector('.sesize'), 'size');
+  }
+  const r = SE.el.getBoundingClientRect();
+  Object.assign(b.style, { left: r.left + scrollX + 'px', top: r.top + scrollY + 'px', width: r.width + 'px', height: r.height + 'px' });
+  const p = document.getElementById('sepop');
+  if (p) sePlace(p);
+}
+// Dragging a handle: "move" nudges the element (left/top), "size" sets its width and height.
+function seDrag(h, mode) {
+  h.onpointerdown = e => {
+    e.preventDefault();
+    e.stopPropagation();
+    h.setPointerCapture(e.pointerId);
+    sePush();
+    const r0 = SE.el.getBoundingClientRect(),
+      rule = seRule(true),
+      l0 = parseFloat(rule.props.left) || 0,
+      t0 = parseFloat(rule.props.top) || 0,
+      x0 = e.clientX,
+      y0 = e.clientY;
+    h.onpointermove = m => {
+      const dx = Math.round(m.clientX - x0),
+        dy = Math.round(m.clientY - y0);
+      if (mode === 'move') {
+        rule.props.position = 'relative';
+        rule.props.left = l0 + dx + 'px';
+        rule.props.top = t0 + dy + 'px';
+      } else {
+        rule.props.width = Math.max(20, Math.round(r0.width + dx)) + 'px';
+        rule.props.height = Math.max(10, Math.round(r0.height + dy)) + 'px';
+      }
+      applySiteCfg();
+    };
+    h.onpointerup = () => {
+      h.onpointermove = h.onpointerup = null;
+      sePopup();
+    };
+  };
+}
+// Put the popup under the selected element (or above it if there's no room below).
+function sePlace(p) {
+  const r = SE.el.getBoundingClientRect(),
+    w = Math.min(380, innerWidth - 16),
+    below = innerHeight - r.bottom > 300 || r.top < 300;
+  p.style.width = w + 'px';
+  p.style.left = Math.max(8, Math.min(r.left + scrollX, scrollX + innerWidth - w - 8)) + 'px';
+  p.style.top = (below ? r.bottom + scrollY + 8 : Math.max(scrollY + 8, r.top + scrollY - p.offsetHeight - 8)) + 'px';
+}
+// Turn a colour the page uses (rgb(...)) into #rrggbb for the colour pickers.
+function seHex(c) {
+  const m = String(c).match(/\d+/g);
+  return m && m.length >= 3 ? '#' + m.slice(0, 3).map(x => (+x).toString(16).padStart(2, '0')).join('') : '#000000';
+}
+// The popup with everything you can change on the selected element.
+function sePopup() {
+  if (!SE || !SE.el) return;
+  const el = SE.el,
+    t = seTarget(),
+    r = seRule(false),
+    pr = (r && r.props) || {},
+    cs = getComputedStyle(el),
+    leaf = !el.children.length && el.textContent.trim().length > 0 && el.textContent.length < 300,
+    txt = SE.draft.texts.find(x => x.sel === t.sel && x.page === t.page);
+  let p = document.getElementById('sepop');
+  if (!p) {
+    p = document.createElement('div');
+    p.id = 'sepop';
+    p.className = 'se-ui gmodal gmbox sepop';
+    p.setAttribute('role', 'dialog');
+    p.setAttribute('aria-label', 'Change this element');
+    document.body.appendChild(p);
+  }
+  const all = seCount(seSelector(el, false));
+  p.innerHTML = `<div class="sephead"><b>${esc(seLabel(el))}</b>
+      <span><button class="mini" data-sep="parent" title="Select the box around it">&uarr; Bigger box</button> <button class="mini" data-sep="close" aria-label="Close">&times;</button></span></div>
+    <div class="seopts">
+      <label><input type="radio" name="seone" value="0" ${SE.one ? '' : 'checked'}> All ${all} like this</label>
+      <label><input type="radio" name="seone" value="1" ${SE.one ? 'checked' : ''}> Just this one</label>
+      <label><input type="checkbox" data-sep="here" ${SE.here ? 'checked' : ''}> Only on this page (${esc(sePage())})</label>
+    </div>
+    <div class="segrid">${SE_PROPS.map(
+      ([k, lab, ph]) =>
+        `<label><span>${lab}</span><input data-seprop="${k}" value="${esc(pr[k] || '')}" placeholder="${esc(k === 'width' || k === 'height' ? Math.round(parseFloat(cs[k])) + 'px now' : ph)}" spellcheck="false"></label>`
+    ).join('')}
+      <label><span>Text colour</span><span class="secol"><input type="color" data-secol="color" value="${seHex(pr.color || cs.color)}"><button class="mini" data-seclear="color" ${pr.color ? '' : 'disabled'}>Reset</button></span></label>
+      <label><span>Background</span><span class="secol"><input type="color" data-secol="background" value="${seHex(pr.background || cs.backgroundColor)}"><button class="mini" data-seclear="background" ${pr.background ? '' : 'disabled'}>Reset</button></span></label>
+      <label><span>Text weight</span><select data-seprop="font-weight">${['', '400', '500', '600', '700'].map(v => `<option value="${v}" ${String(pr['font-weight'] || '') === v ? 'selected' : ''}>${v || 'As it was'}</option>`).join('')}</select></label>
+      <label><span>Align text</span><select data-seprop="text-align">${['', 'left', 'center', 'right'].map(v => `<option value="${v}" ${(pr['text-align'] || '') === v ? 'selected' : ''}>${v || 'As it was'}</option>`).join('')}</select></label>
+      <label class="sewide"><span>See-through</span><input type="range" min="0.1" max="1" step="0.05" data-seprop="opacity" value="${pr.opacity || 1}"></label>
+    </div>
+    ${leaf ? `<div class="setext"><button class="mini" data-sep="text">&#9998; Change the text</button>${txt ? ' <button class="mini" data-sep="untext">Put the old text back</button>' : ''}</div>` : ''}
+    <div class="sebtns"><button class="mini" data-sep="hide">${pr.display === 'none' ? 'Show it again' : 'Hide it'}</button>
+      ${pr.left || pr.top ? '<button class="mini" data-sep="unmove">Undo moving</button>' : ''}
+      <button class="mini" data-sep="reset">Reset this</button></div>
+    <div class="dimtx tiny sesel" title="${esc(t.sel)}">Matches ${seCount(t.sel)} on this page</div>`;
+  sePlace(p);
+  p.querySelectorAll('[data-seprop]').forEach(i => {
+    const k = i.dataset.seprop;
+    i.onfocus = () => sePush();
+    i.oninput = () => seSet(k, i.value.trim(), false); // no redraw here: it would swallow a click on another button
+  });
+  p.querySelectorAll('[data-secol]').forEach(i => {
+    i.onfocus = () => sePush();
+    i.oninput = () => seSet(i.dataset.secol, i.value, false);
+  });
+  p.querySelectorAll('[data-seclear]').forEach(b => (b.onclick = () => (seSet(b.dataset.seclear, ''), sePopup())));
+  p.querySelectorAll('input[name="seone"]').forEach(i => (i.onchange = () => ((SE.one = i.value === '1'), sePopup())));
+  p.querySelectorAll('[data-sep]').forEach(b => {
+    const a = b.dataset.sep;
+    if (a === 'here') return (b.onchange = () => ((SE.here = b.checked), sePopup()));
+    b.onclick = () => {
+      if (a === 'close') return seSelect(null);
+      if (a === 'parent') {
+        const up = el.parentElement;
+        return up && up.id !== 'main' && up !== document.body ? seSelect(up) : toast('That is the whole page area');
+      }
+      if (a === 'hide') return (seSet('display', pr.display === 'none' ? '' : 'none'), sePopup());
+      if (a === 'unmove') {
+        sePush();
+        ['left', 'top', 'position'].forEach(k => seSet(k, '', false));
+        return sePopup();
+      }
+      if (a === 'reset') {
+        sePush();
+        SE.draft.styles = SE.draft.styles.filter(x => !(x.sel === t.sel && x.page === t.page));
+        SE.draft.texts = SE.draft.texts.filter(x => !(x.sel === t.sel && x.page === t.page));
+        applySiteCfg();
+        return sePopup();
+      }
+      if (a === 'untext') {
+        sePush();
+        SE.draft.texts = SE.draft.texts.filter(x => x !== txt);
+        toast('The old text comes back when the page is next drawn');
+        return sePopup();
+      }
+      if (a === 'text') {
+        el.contentEditable = 'true';
+        el.classList.add('se-text');
+        el.focus();
+        const before = el.textContent;
+        el.onkeydown = k => {
+          if (k.key === 'Enter') {
+            k.preventDefault();
+            el.blur();
+          }
+        };
+        el.onblur = () => {
+          el.contentEditable = 'false';
+          el.classList.remove('se-text');
+          el.onblur = el.onkeydown = null;
+          const now = el.textContent.replace(/\s+/g, ' ').trim().slice(0, 300);
+          if (now === before.trim()) return;
+          sePush();
+          SE.draft.texts = SE.draft.texts.filter(x => !(x.sel === t.sel && x.page === t.page));
+          SE.draft.texts.push({ sel: t.sel, page: t.page, text: now });
+          applySiteCfg();
+          sePopup();
+        };
+      }
+    };
+  });
+}
+
+/* ---------- Admin > Site editor ---------- */
+
+let SEADM = { filters: null, msg: '' }; // the filter-button form while you edit it in Admin
+
+// Load what's saved (and how many earlier saves can be undone) when the tab opens.
+async function seAdminLoad() {
+  try {
+    const d = await ownerApi('siteconfig_get');
+    SITECFG = seNorm(d.cfg);
+    SE_SAVES = d.saves || 0;
+  } catch (e) {
+    SEADM.msg = 'Could not reach the helper: ' + e.message + ' (it needs Version 22).';
+  }
+  SEADM.filters = JSON.parse(JSON.stringify(SITECFG.filters));
+  SEADM.loaded = true;
+  if (current?.kind === 'view' && current.v === 'admin' && ADMTAB === 'siteedit') openView('admin', false);
+}
+// How many items a filter finds (Season 10 and older), shown under each filter in Admin.
+function seCountItems(f) {
+  if (!ITEMDB) return '';
+  const hit = ITEMDB.items.filter(it => seMatch(it, f));
+  const s10 = hit.filter(i => itemEra(i) !== 'old').length;
+  return `${hit.length} items match: ${s10} Season 10, ${hit.length - s10} pre-Nighthaven`;
+}
+// The Admin tab.
+function siteEditHTML() {
+  if (!SEADM.loaded) {
+    seAdminLoad();
+    return '<p class="dimtx">Loading the saved site changes&hellip;</p>';
+  }
+  const F = SEADM.filters;
+  const desc = r =>
+    Object.entries(r.props)
+      .map(([k, v]) => (k === 'display' && v === 'none' ? 'hidden' : k === 'position' ? '' : `${k} ${v}`))
+      .filter(Boolean)
+      .join(', ');
+  const rows = [
+    ...SITECFG.styles.map((r, i) => `<tr><td>${esc(r.page || 'every page')}</td><td title="${esc(r.sel)}">${esc(r.note || r.sel.split(' > ').pop())}</td><td>${esc(desc(r))}</td><td><button class="mini" data-sedel="s${i}">Remove</button></td></tr>`),
+    ...SITECFG.texts.map((r, i) => `<tr><td>${esc(r.page || 'every page')}</td><td title="${esc(r.sel)}">${esc(r.sel.split(' > ').pop())}</td><td>Text: "${esc(r.text)}"</td><td><button class="mini" data-sedel="t${i}">Remove</button></td></tr>`)
+  ];
+  return `${SEADM.msg ? `<p class="misfitmsg">${esc(SEADM.msg)}</p>` : ''}
+  <p class="dimtx">Change the live site without code. Your changes are saved in the helper and everyone sees them within a minute; nothing needs publishing.</p>
+  <div class="slots lobar"><div class="slot lcard"><div class="sh">Layout and text</div>
+    <p class="dimtx tiny">Start editing, then click anything on the site: drag the corner to resize, drag the &#10021; to move, or use the popup for spacing, colours, text size, hiding and new wording. Use <b>Browse</b> on the toolbar to go to another page.</p>
+    <div class="lbtns"><button class="mini go" id="sestart">&#128396; Start editing the site</button>
+    <button class="mini" id="seundo" ${SE_SAVES ? '' : 'disabled'}>Undo last save${SE_SAVES ? ` (${SE_SAVES} kept)` : ''}</button>
+    <button class="mini" id="seexport">Copy as JSON (backup)</button></div>
+    ${SITECFG.updated ? `<p class="dimtx tiny">Last saved ${esc(new Date(SITECFG.updated).toLocaleString())}${SITECFG.by ? ' by ' + esc(SITECFG.by) : ''}</p>` : ''}</div></div>
+  <h2>Saved changes</h2>
+  ${rows.length ? `<table class="setab"><thead><tr><th>Page</th><th>What</th><th>Change</th><th></th></tr></thead><tbody>${rows.join('')}</tbody></table>` : '<p class="dimtx">None yet.</p>'}
+  <h2>Quick filter buttons</h2>
+  <p class="dimtx">Buttons that pick items from the item database by rules. They show on the Items page, in the builder's item popup, or both. "Contains" accepts several words with | between them (any of them counts).</p>
+  ${F.map(
+    (f, i) => `<div class="slot lcard sefilt">
+    <div class="two"><label class="lof"><span>Button label</span><input class="pk" data-sef="${i}:label" value="${esc(f.label)}" maxlength="30"></label>
+    <label class="lof"><span>Shows on</span><select class="pk" data-sef="${i}:where">${[['both', 'Items page and builder'], ['items', 'Items page'], ['builder', 'Builder']].map(([v, l]) => `<option value="${v}" ${f.where === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
+    <label class="lof"><span>Only for slot</span><select class="pk" data-sef="${i}:slot">${SE_SLOTS.map(s => `<option value="${s}" ${f.slot === s ? 'selected' : ''}>${s || 'Any slot'}</option>`).join('')}</select></label>
+    ${f.rules.map(
+      (r, j) => `<div class="serule"><select data-ser="${i}:${j}:f">${Object.entries(SE_FIELDS).map(([k, l]) => `<option value="${k}" ${r.f === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
+      <select data-ser="${i}:${j}:op">${Object.entries(SE_OPS).map(([k, l]) => `<option value="${k}" ${r.op === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
+      <input data-ser="${i}:${j}:v" value="${esc(r.v)}" maxlength="120"><button class="mini" data-serdel="${i}:${j}" aria-label="Remove rule">&times;</button></div>`
+    ).join('')}
+    <div class="lbtns"><button class="mini" data-seradd="${i}">Add a rule</button><button class="mini" data-sefdel="${i}">Remove this button</button><span class="dimtx tiny" data-secnt="${i}">${seCountItems(f)}</span></div></div>`
+  ).join('')}
+  <div class="lbtns"><button class="mini" id="sefadd">Add a filter button</button>${F.some(f => f.id === 'mutations') ? '' : '<button class="mini" id="sefex">Add the Mutations example</button>'}
+  <button class="mini go" id="sefsave">Save filter buttons</button></div>`;
+}
+// Save the whole config (used by Remove and the filter form).
+async function seSaveCfg(cfg, msg) {
+  try {
+    const d = await ownerApi('siteconfig_set', { cfg });
+    SITECFG = seNorm(d.cfg);
+    SE_SAVES = d.saves || 0;
+    SEADM.filters = JSON.parse(JSON.stringify(SITECFG.filters));
+    toast(msg);
+  } catch (e) {
+    toast('Could not save: ' + e.message);
+  }
+  applySiteCfg();
+  openView('admin', false);
+}
+// Wire up the Admin tab.
+function siteEditEvents() {
+  const on = (id, f) => {
+    const e = document.getElementById(id);
+    if (e) e.onclick = f;
+  };
+  const F = SEADM.filters || [];
+  on('sestart', seStart);
+  on('seundo', async () => {
+    try {
+      const d = await ownerApi('siteconfig_undo');
+      SITECFG = seNorm(d.cfg);
+      SE_SAVES = d.saves || 0;
+      SEADM.filters = JSON.parse(JSON.stringify(SITECFG.filters));
+      toast('Went back to the save before');
+    } catch (e) {
+      toast(e.message);
+    }
+    applySiteCfg();
+    openView('admin', false);
+  });
+  on('seexport', () => {
+    const t = JSON.stringify(SITECFG, null, 2);
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(
+      () => toast('Copied. Paste it into a note to keep a backup'),
+      () => toast('Could not copy here')
+    );
+  });
+  document.querySelectorAll('[data-sedel]').forEach(
+    b =>
+      (b.onclick = () => {
+        if (b.dataset.sure !== '1') {
+          b.dataset.sure = '1';
+          b.textContent = 'Sure?';
+          return;
+        }
+        const cfg = JSON.parse(JSON.stringify(SITECFG)),
+          k = b.dataset.sedel,
+          i = +k.slice(1);
+        (k[0] === 's' ? cfg.styles : cfg.texts).splice(i, 1);
+        seSaveCfg(cfg, 'Removed');
+      })
+  );
+  const recount = i => {
+    const c = document.querySelector(`[data-secnt="${i}"]`);
+    if (c) c.textContent = seCountItems(F[i]);
+  };
+  document.querySelectorAll('[data-sef]').forEach(el => {
+    el.oninput = el.onchange = () => {
+      const [i, k] = el.dataset.sef.split(':');
+      F[+i][k] = el.value;
+      recount(+i);
+    };
+  });
+  document.querySelectorAll('[data-ser]').forEach(el => {
+    el.oninput = el.onchange = () => {
+      const [i, j, k] = el.dataset.ser.split(':');
+      F[+i].rules[+j][k] = el.value;
+      recount(+i);
+    };
+  });
+  document.querySelectorAll('[data-seradd]').forEach(
+    b => (b.onclick = () => (F[+b.dataset.seradd].rules.push({ f: 'n', op: 'has', v: '' }), openView('admin', false)))
+  );
+  document.querySelectorAll('[data-serdel]').forEach(
+    b =>
+      (b.onclick = () => {
+        const [i, j] = b.dataset.serdel.split(':').map(Number);
+        F[i].rules.splice(j, 1);
+        openView('admin', false);
+      })
+  );
+  document.querySelectorAll('[data-sefdel]').forEach(b => (b.onclick = () => (F.splice(+b.dataset.sefdel, 1), openView('admin', false))));
+  on('sefadd', () => {
+    F.push({ id: 'f' + Date.now().toString(36), label: 'New button', where: 'both', slot: '', rules: [{ f: 'n', op: 'has', v: '' }] });
+    openView('admin', false);
+  });
+  on('sefex', () => {
+    F.push(JSON.parse(JSON.stringify(SE_EXAMPLE)));
+    openView('admin', false);
+  });
+  on('sefsave', () => {
+    const cfg = JSON.parse(JSON.stringify(SITECFG));
+    cfg.filters = F.map(f => ({ ...f, id: String(f.id || 'f' + Date.now().toString(36)).toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 30) || 'f1' }));
+    seSaveCfg(cfg, 'Filter buttons saved');
+  });
+}
+
+/* ---------- quick filter buttons in the builder's item popup ---------- */
+
+// Does an item fit the slot being edited (weapon type, armour slot and weight, jewellery slot)?
+function seSlotFits(kind, id, it) {
+  if (kind === 'w') {
+    const wt = G['w' + id];
+    return it.s === 'Weapon' && (!wt || (WT2LOAD[it.t] || it.t) === wt);
+  }
+  if (it.s !== id) return false;
+  const w = kind === 'a' && G.armor[id] && G.armor[id].wt;
+  return !w || !it.w || it.w === w;
+}
+// The quick filter buttons for the slot in the popup, and the list of items for the one that's switched on.
+function seQuickHTML(kind, id, path) {
+  const slot = kind === 'w' ? 'Weapon' : id,
+    fs = seFilterList('builder', slot);
+  if (!fs.length || !ITEMDB) return '';
+  const open = (SLOTEDIT && SLOTEDIT.qf) || '',
+    f = open && seFilterById(open);
+  let list = '';
+  if (f) {
+    const old = LS.get('nw_showold', false);
+    let hits = ITEMDB.items.filter(it => seSlotFits(kind, id, it) && seMatch(it, f));
+    const nOld = hits.filter(i => i.pre).length;
+    if (!old) hits = hits.filter(i => !i.pre);
+    hits.sort((a, b) => b.g - a.g || a.n.localeCompare(b.n));
+    list = `<div class="qflist">${
+      hits
+        .slice(0, 60)
+        .map(it => `<button type="button" class="qfitem" data-qfitem="${esc(path)}|${esc(it.n)}">${itemIcon(it, 28)}<span>${esc(it.n)}</span><span class="dimtx tiny">GS ${it.g}${it.pre ? ' &middot; older' : ''}</span></button>`)
+        .join('') || `<span class="dimtx tiny">No ${old ? '' : 'Season 10 '}items for this slot match.</span>`
+    }</div>${!old && nOld ? `<p class="dimtx tiny">${nOld} older (pre-Nighthaven) item${nOld === 1 ? '' : 's'} also match: tick "Also list older items" below to see ${nOld === 1 ? 'it' : 'them'}.</p>` : ''}${hits.length > 60 ? `<p class="dimtx tiny">Showing 60 of ${hits.length}. Type in the search box to narrow it down.</p>` : ''}`;
+  }
+  return `<div class="ipl">Quick filters</div><div class="qfbtns">${fs.map(x => `<button type="button" class="chip ${open === x.id ? 'on' : ''}" data-qf="${esc(x.id)}">${esc(x.label)}</button>`).join('')}</div>${list}`;
+}
+
 /* ---------- boot ---------- */
 (async function () {
   const saved = LS.get('nw_vault', null),
@@ -14009,6 +14840,7 @@ function talkModEvents() {
     );
   }
   initCustom();
+  if (typeof loadSiteCfg === 'function') loadSiteCfg(); // the owner's saved layout/text/filter changes (siteedit.js)
   // a copy with env.json {"env":"staging"} is the test copy: say so loudly
   try {
     const env = await (await fetch('env.json', { cache: 'no-store' })).json();

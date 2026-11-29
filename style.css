@@ -5,7 +5,7 @@
    panel can recolour the site. Rough order: page layout and menu, note pages and tables, item / perk
    pictures, the loadout builder (sockets .skt-O/D/S/A, red .misfit warnings, the .pkpop picker),
    calculators, Admin, then phone layout (@media max-width 900px) at the end.
-   Last edited: 29 Nov 2026 - seasonal home banner, rarity glows, build card colours, section dividers, boss strips, countdown ring, attribute number box, builder tabs and slot cards; tidied layout and added notes.
+   Last edited: 29 Nov 2026 - site editor toolbar, outlines and popup; quick filter buttons; seasonal home banner, rarity glows, build card colours, section dividers, boss strips, countdown ring, attribute number box, builder tabs and slot cards; tidied layout and added notes.
    ===================================================================================================== */
 
 * {
@@ -6174,4 +6174,261 @@ article h2::after {
 .fpbtn:hover {
   border-color: var(--gold);
   color: var(--gold);
+}
+
+/* ---------- site editor (owner only) and quick filter buttons ---------- */
+#setool {
+  position: fixed;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  z-index: 1300;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  max-width: calc(100vw - 24px);
+  padding: 8px 12px;
+  background: var(--bg2);
+  border: 1px solid var(--gold);
+  border-radius: 10px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.55);
+  font-size: 13px;
+}
+#setool button {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+#setool button.on,
+#setool button.go {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+#setool button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+#setool .seseg {
+  display: inline-flex;
+}
+#setool .seseg button:first-child {
+  border-radius: 6px 0 0 6px;
+}
+#setool .seseg button:last-child {
+  border-radius: 0 6px 6px 0;
+  margin-left: -1px;
+}
+#setool .setoolr {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+#sehov,
+#sebox {
+  position: absolute;
+  pointer-events: none;
+  z-index: 1250;
+  outline: 1px dashed var(--gold);
+  outline-offset: 1px;
+}
+#sehov::after {
+  content: attr(data-lab);
+  position: absolute;
+  left: 0;
+  top: -18px;
+  font-size: 11px;
+  padding: 0 5px;
+  background: var(--gold);
+  color: #000;
+  border-radius: 3px;
+  white-space: nowrap;
+}
+#sebox {
+  outline: 2px solid var(--gold);
+}
+#sebox .semove,
+#sebox .sesize {
+  position: absolute;
+  pointer-events: auto;
+  background: var(--gold);
+  color: #000;
+  touch-action: none;
+}
+#sebox .semove {
+  left: -12px;
+  top: -12px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  cursor: move;
+}
+#sebox .sesize {
+  right: -7px;
+  bottom: -7px;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  cursor: nwse-resize;
+}
+.se-on #main a,
+.se-on #main button {
+  cursor: default;
+}
+.se-text {
+  outline: 2px solid var(--gold) !important;
+  cursor: text !important;
+}
+.sepop {
+  z-index: 1260;
+  padding: 12px;
+  font-size: 13px;
+}
+.sephead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.seopts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-bottom: 10px;
+}
+.segrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 10px;
+}
+.segrid label {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.segrid label > span:first-child {
+  color: var(--dim, #9a9a9a);
+  font-size: 12px;
+}
+.segrid input:not([type='color']):not([type='range']),
+.segrid select {
+  font: inherit;
+  color: inherit;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 5px 7px;
+  min-width: 0;
+}
+.segrid .sewide {
+  grid-column: 1 / -1;
+}
+.secol {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.secol input[type='color'] {
+  width: 40px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: none;
+}
+.setext,
+.sebtns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.sesel {
+  margin-top: 8px;
+}
+.setab {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.setab th,
+.setab td {
+  text-align: left;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+.setab td:nth-child(2) {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sefilt {
+  margin-bottom: 12px;
+}
+.serule {
+  display: flex;
+  gap: 6px;
+  margin: 6px 0;
+  flex-wrap: wrap;
+}
+.serule select,
+.serule input {
+  font: inherit;
+  color: inherit;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 5px 7px;
+}
+.serule input {
+  flex: 1;
+  min-width: 140px;
+}
+.qfbtns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.qflist {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 260px;
+  overflow: auto;
+  margin: 8px 0;
+  padding-right: 4px;
+}
+.qfitem {
+  display: grid;
+  grid-template-columns: 28px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  font: inherit;
+  font-size: 13px;
+  color: inherit;
+  text-align: left;
+  background: var(--bg2);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 4px 8px;
+  cursor: pointer;
+}
+.qfitem:hover,
+.qfitem:focus-visible {
+  border-color: var(--gold);
+}
+@media (max-width: 600px) {
+  .segrid {
+    grid-template-columns: 1fr;
+  }
 }
