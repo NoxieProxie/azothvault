@@ -1,7 +1,7 @@
 /* ============ Azoth Vault browser v2 ============
    Azoth Vault (https://azothvault.com) · © 2026 NoxieProxie. All rights reserved.
    Copying or re-hosting this code, design or the written guides is not allowed without permission. azv-2ue53jgfm6
-   Last edited: 29 Nov 2026 - Seasonal home banner (seasonBanner) with detailed scenes and optional pictures in nw-site/banners; loads perk_pools.json; tidied and commented.
+   Last edited: 29 Nov 2026 - Seasonal home banner (detailed scenes, own pictures, countdown ring, welcome fade), boss strips, build card role colours and weapon pictures; loads perk_pools.json; tidied and commented.
    ================================================== */
 
 /* =====================================================================================================
@@ -18,7 +18,7 @@
    being edited, see gear.js), LS (localStorage helper), CFG (site-config.json: worker address etc.).
    ===================================================================================================== */
 
-const BUILD_AT = '2026-11-29 19:28';
+const BUILD_AT = '2026-11-29 19:35';
 let DATA = {},
   META = {},
   NAMES = {},
@@ -1078,7 +1078,15 @@ function viewBuilds() {
       m.body.split('\n').find(l => l.trim() && !/^[#>|]/.test(l) && !l.startsWith('Related')) || ''
     ).replace(/\*\*/g, '');
     const hasLo = /\n## Full loadout/.test('\n' + m.body);
-    return `<div class="card" data-note="${esc(m.name)}">${typeof favBtn === 'function' ? favBtn('note', m.name, 'card') : ''}${hasLo ? `<button class="peekbtn" data-peek="${esc(m.name)}" title="See the gear" aria-label="See the gear for ${esc(m.name)}"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M10 4C5.5 4 2.4 7.4 1.4 10c1 2.6 4.1 6 8.6 6s7.6-3.4 8.6-6C17.6 7.4 14.5 4 10 4zm0 10a4 4 0 110-8 4 4 0 010 8zm0-2.2a1.8 1.8 0 100-3.6 1.8 1.8 0 000 3.6z" fill="currentColor"/></svg> Gear</button>` : ''}<div class="ct">${inline(title)}</div>
+    // role: a role tag if the note has one, otherwise the first role word in its Role row or title
+    const roleTxt = ((q.Role || '') + ' ' + title).toLowerCase();
+    const role =
+      m.tags.find(t => ROLE_COL[t]) ||
+      [['tank', /tank/], ['healer', /heal|support/], ['caster', /mage|caster|fire staff|ice|void/], ['ranged', /ranged|bow|musket|sniper|blunderbuss/], ['bruiser', /bruiser|juggernaut/], ['melee', /melee|dps|duelist|assassin|cleaver|rapier|greatsword/]].find(([, re]) => re.test(roleTxt))?.[0] ||
+      '',
+      weaps = m.tags.filter(t => WEAPONS.some(([w]) => w === t)).slice(0, 2);
+    const top = weaps.length || role ? `<div class="cweap">${weaps.map(weaponPic).join('')}${role ? `<span class="rdot">&#9679; ${esc((ROLES.find(r => r[0] === role) || [, role])[1])}</span>` : ''}</div>` : '';
+    return `<div class="card${role ? ' rolecard' : ''}" data-note="${esc(m.name)}"${role ? ` style="--role:${ROLE_COL[role]}"` : ''}>${typeof favBtn === 'function' ? favBtn('note', m.name, 'card') : ''}${hasLo ? `<button class="peekbtn" data-peek="${esc(m.name)}" title="See the gear" aria-label="See the gear for ${esc(m.name)}"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M10 4C5.5 4 2.4 7.4 1.4 10c1 2.6 4.1 6 8.6 6s7.6-3.4 8.6-6C17.6 7.4 14.5 4 10 4zm0 10a4 4 0 110-8 4 4 0 010 8zm0-2.2a1.8 1.8 0 100-3.6 1.8 1.8 0 000 3.6z" fill="currentColor"/></svg> Gear</button>` : ''}${top}<div class="ct">${inline(title)}</div>
       <div class="cs">${inline(sum.slice(0, 165))}</div>
       <div class="cmeta">${['Role', 'Modes', 'Armor', 'Attributes']
         .filter(k => q[k])
@@ -1391,12 +1399,74 @@ function seasonBanner() {
   if (next) chips += `<span class="bnchip dim">Next: ${esc(next.s.n)} in ${bannerDays(next.t)} days</span>`;
   // your own picture (nw-site/banners/<season>.webp, e.g. winter.webp or none.webp) goes over the drawn scene; if the file isn't there it quietly removes itself
   const pic = `<img class="bnimg" src="banners/${k}.webp" alt="" loading="lazy" onerror="this.remove()">`;
-  return `<div class="banner bn-${k}">${bannerScene(k)}${pic}<div class="bntext">
+  return `<div class="banner bn-${k}${bannerFirstVisit() ? ' bnwelcome' : ''}">${bannerScene(k)}${pic}${closeRing()}<div class="bntext">
     <span class="bnkick">${cur ? 'Seasonal look' : 'Season 10'}</span>
     <h2 class="bntitle">${esc(title)}</h2>
     <p class="bnline">${esc(line)}</p>
     <div class="bnchips">${chips}</div>
   </div></div>`;
+}
+
+/* ---------- server-close countdown ring (top right of the home banner) ---------- */
+// Ring that empties from Nighthaven's release (13 Oct 2025) to the servers closing (31 Jan 2027).
+function closeRing() {
+  const start = Date.UTC(2025, 9, 13),
+    end = Date.UTC(2027, 0, 31),
+    now = Date.now();
+  const days = Math.max(0, Math.ceil((end - now) / 864e5));
+  const frac = Math.min(1, Math.max(0, (end - now) / (end - start)));
+  const r = 30,
+    c = 2 * Math.PI * r;
+  return `<div class="closering" title="New World: Aeternum's servers close on 31 January 2027"><svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="${r}" class="cr-bg"/><circle cx="36" cy="36" r="${r}" class="cr-fg" stroke-dasharray="${(c * frac).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 36 36)"/></svg><div class="cr-txt"><b>${days}</b><span>${days === 1 ? 'day' : 'days'}</span></div><div class="cr-cap">until servers close</div></div>`;
+}
+// True only the first time the home page is shown in this browser tab, so the banner fades in once.
+function bannerFirstVisit() {
+  try {
+    if (sessionStorage.getItem('nw_bnseen')) return false;
+    sessionStorage.setItem('nw_bnseen', '1');
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+/* ---------- boss pages: a coloured strip with the boss's weaknesses as badges ---------- */
+const DMG_COL = {
+  slash: '#c9ced6', thrust: '#d9a441', strike: '#b08a62', fire: '#e8673a', ice: '#7cc7e8',
+  nature: '#6abf69', lightning: '#f2d14a', void: '#9b6bd6', arcane: '#6f8bff', corruption: '#b04a8a'
+};
+// The strip shown above a boss note (empty for other pages).
+function bossStrip(p, m) {
+  if (!p.startsWith(TOP_BOSSES + '/') || p.split('/').length < 3) return '';
+  const q = kv(m.body),
+    plain = t => stripTags(inline(String(t || ''))).replace(/\*\*/g, '').trim();
+  const weak = plain(q['Weak to (guide)'])
+    .replace(/\(.*?\)/g, '')
+    .split(/,|\band\b/)
+    .map(x => x.trim())
+    .filter(x => DMG_COL[x.toLowerCase()]);
+  const col = weak.length ? DMG_COL[weak[0].toLowerCase()] : 'var(--gold)';
+  const facts = [
+    ['Expedition', plain(q.Expedition).replace(/\(.*?\)/, '').trim()],
+    ['Type', plain(q['Type (guide)'])],
+    ['Level', plain(q['Level (normal)'])]
+  ].filter(([, v]) => v && !/not shown/i.test(v));
+  return `<div class="bossstrip" style="--boss:${col}"><div class="bsweak"><span class="bslab">Weak to</span>${weak.length ? weak.map(w => `<span class="dmgb" style="--dmg:${DMG_COL[w.toLowerCase()]}">${esc(w)}</span>`).join('') : '<span class="dimtx">not known</span>'}</div><div class="bsfacts">${facts.map(([k, v]) => `<span><b>${k}</b> ${esc(v)}</span>`).join('')}</div></div>`;
+}
+
+/* ---------- build browser cards: role colour and the build's two weapons ---------- */
+const ROLE_COL = { tank: '#5b8def', bruiser: '#e8823a', melee: '#d9534f', ranged: '#6abf69', healer: '#4fc3a1', caster: '#9b6bd6' };
+const WEAP_PIC = {};
+// A picture for a weapon type (a top crafted item of that type), from the item sprite sheets.
+function weaponPic(tag) {
+  if (!ITEMDB) return '';
+  const t = tag === 'sword-and-shield' ? 'Sword' : tag.split('-').map(w => w[0].toUpperCase() + w.slice(1)).join(' ');
+  if (!(t in WEAP_PIC)) {
+    const l = ITEMDB.items.filter(i => i.s === 'Weapon' && i.t && i.t.toLowerCase() === t.toLowerCase() && i.x >= 0);
+    const best = l.filter(i => i.r === 'Crafting').sort((a, b) => b.g - a.g)[0] || l.sort((a, b) => b.g - a.g)[0];
+    WEAP_PIC[t] = best ? itemIcon(best, 30).replace('class="iic', `title="${esc(t)}" class="iic`) : '';
+  }
+  return WEAP_PIC[t];
 }
 
 function homeHero() {
@@ -1541,7 +1611,7 @@ function openNote(name, push = true) {
        ${typeof edCanEdit === 'function' && edCanEdit(name) ? `<button class="pin" data-edsug="${esc(name)}">&#9998; Suggest a change</button>` : ''}
        ${typeof favBtn === 'function' ? favBtn('note', name, 'pin') : ''}</div>
      ${typeof editedBanner === 'function' ? editedBanner(name) : ''}
-     <div class="cols">${toc}<article>${md(m.body)}
+     <div class="cols">${toc}<article>${bossStrip(p, m)}${md(m.body)}
        <div class="pager">${prev ? `<button class="pg" data-note="${esc(prev)}">&larr; ${esc(label(prev))}</button>` : '<span></span>'}
          ${next ? `<button class="pg" data-note="${esc(next)}">${esc(label(next))} &rarr;</button>` : '<span></span>'}</div>
        ${m.custom && typeof canWrite === 'function' && canWrite() ? `<div class="addbar"><button class="mini" data-editpage="${esc(m.cid)}">&#9998; Edit this page</button></div>` : ''}
@@ -3087,7 +3157,7 @@ function itemIcon(it, size = 24) {
     sheet = Math.floor(it.x / ITEMDB.per),
     j = it.x % ITEMDB.per;
   const sc = size / T;
-  return `<span class="iic" style="width:${size}px;height:${size}px;background-image:url(${SPRITES[sheet]});background-size:${C * T * sc}px auto;background-position:-${(j % C) * T * sc}px -${Math.floor(j / C) * T * sc}px" title="${esc(it.n)}"></span>`;
+  return `<span class="iic${RARCLS[it.r] ? ' rar-' + RARCLS[it.r] : ''}" style="width:${size}px;height:${size}px;background-image:url(${SPRITES[sheet]});background-size:${C * T * sc}px auto;background-position:-${(j % C) * T * sc}px -${Math.floor(j / C) * T * sc}px" title="${esc(it.n)}"></span>`;
 }
 // An item's perks without empty slots and [bracketed] placeholders.
 const cleanPerks = it => (it?.p || []).filter(p => !/^Empty |^\[/.test(p));
