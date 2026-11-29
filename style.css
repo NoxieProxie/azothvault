@@ -5,7 +5,7 @@
    panel can recolour the site. Rough order: page layout and menu, note pages and tables, item / perk
    pictures, the loadout builder (sockets .skt-O/D/S/A, red .misfit warnings, the .pkpop picker),
    calculators, Admin, then phone layout (@media max-width 900px) at the end.
-   Last edited: 29 Nov 2026 - seasonal home banner, rarity glows, build card colours, section dividers, boss strips, countdown ring; tidied layout and added notes.
+   Last edited: 29 Nov 2026 - seasonal home banner, rarity glows, build card colours, section dividers, boss strips, countdown ring, attribute number box; tidied layout and added notes.
    ===================================================================================================== */
 
 * {
@@ -5922,4 +5922,13 @@ article h2::after {
   .banner.bnwelcome .bntext {
     animation: none;
   }
+}
+
+/* attribute number box (type an exact value, steps of 1) */
+.attrnum {
+  width: 64px;
+  padding: 2px 6px;
+  text-align: right;
+  font: inherit;
+  font-weight: 600;
 }

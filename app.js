@@ -18,7 +18,7 @@
    being edited, see gear.js), LS (localStorage helper), CFG (site-config.json: worker address etc.).
    ===================================================================================================== */
 
-const BUILD_AT = '2026-11-29 19:35';
+const BUILD_AT = '2026-11-29 20:14';
 let DATA = {},
   META = {},
   NAMES = {},
@@ -2353,7 +2353,7 @@ document.addEventListener('drop', async e => {
    calc.js - the damage and defence calculator. C = the calculator's settings (saved as nw_calc),
    CALC = calc.json (weapon scaling, attributes, bosses, gear score maths). offence() and defence() do the
    maths; viewCalc() draws the page; calcEvents() wires the inputs.
-   Last edited: 29 Nov 2026 - Stifling set bonus switched off (25 Mar 2026 patch); tidied and commented.
+   Last edited: 29 Nov 2026 - Stifling set bonus switched off (25 Mar 2026 patch); attributes in steps of 1; tidied and commented.
    ===================================================================================================== */
 
 let CALC = null;
@@ -2734,7 +2734,7 @@ function viewCalc() {
     const next = ks.find(x => val < x);
     return `<tr><td><b>${nm}</b>${C.food === k ? ` <span class="tag">+${FOOD_PTS} food</span>` : ''}<div class="stepper">
         <button data-step="${k}" data-by="-25">&minus;</button>
-        <input type="number" data-c="${k}" value="${C[k] | 0}" min="0" max="500" step="5">
+        <input type="number" data-c="${k}" value="${C[k] | 0}" min="0" max="500" step="1">
         <button data-step="${k}" data-by="25">+</button></div></td>
       <td>${active.length ? active.map(x => `<div class="bp"><b>${x}</b> ${esc((t[x] || '').split('•').filter(Boolean)[0] || '').trim()}</div>`).join('') : '<span class="dimtx">nothing yet</span>'}</td>
       <td>${next ? `<span class="dimtx">${next - val} more to <b>${next}</b></span><div class="bp next">${esc((t[next] || '').split('•').filter(Boolean)[0] || '').trim()}</div>` : '<span class="dimtx">maxed</span>'}</td></tr>`;
@@ -3421,7 +3421,7 @@ function resolveBis(txt) {
     11. My loadouts + webhooks . viewMyLo, hookApi, postToMyDiscord
    Data: G = the loadout being edited (saved to localStorage as nw_gear), PERKS = gear_perks.json,
          POOLS = perk_pools.json, ITEMDB = items.json, TREES = trees.json.
-   Last edited: 29 Nov 2026 - 5-slot rule, Season 10 vs pre-Nighthaven gear, no duplicate perks, per-item perk lists (perk_pools.json); tidied and commented.
+   Last edited: 29 Nov 2026 - skill tree lines from the game data (nodeReq); attributes in steps of 1; jewellery gems without runeglass; any skill charm on armour and jewellery; World drop 2 or 3 fixed perks; word search in the picker; 5-slot rule, Season 10 vs pre-Nighthaven gear, no duplicate perks, per-item perk lists (perk_pools.json); tidied and commented.
    ===================================================================================================== */
 
 let PERKS = null,
@@ -3469,13 +3469,18 @@ function treeChain(t, n) {
   );
   return c.slice(0, c.indexOf(n.n));
 }
+// The node that must be taken first: the game's own link ("q" in trees.json, from fix-tree-links.py), or for trees
+// without game links (Greatsword) the previous step of the ability's upgrade line.
+function nodeReq(t, n) {
+  if ('q' in n) return n.q;
+  const c = treeChain(t, n);
+  return c.length ? c[c.length - 1] : '';
+}
 // Is a skill tree node picked, available or locked?
 function treeNodeState(t, n, ps) {
   if (ps.has(n.n)) return 'on';
-  if (n.k === 'U') {
-    const c = treeChain(t, n);
-    if (c.length && !ps.has(c[c.length - 1])) return 'lock';
-  }
+  const req = nodeReq(t, n);
+  if (req && !ps.has(req)) return 'lock';
   if (n.k === 'X' && t.nodes.filter(x => ps.has(x.n)).length < 10) return 'lock';
   return '';
 }
@@ -3491,9 +3496,9 @@ function cleanTree(wt, list) {
     for (const t of TREES[wt])
       for (const n of t.nodes) {
         if (!ps.has(n.n)) continue;
-        const pre = treeChain(t, n);
+        const req = nodeReq(t, n);
         const bad =
-          (pre.length && !ps.has(pre[pre.length - 1])) ||
+          (req && !ps.has(req)) ||
           (n.k === 'X' && t.nodes.filter(x => ps.has(x.n) && x.k !== 'X').length < 10);
         if (bad) {
           l = l.filter(x => x !== n.n);
@@ -3562,6 +3567,16 @@ function skillTreeHTML(wt, picks, slotN) {
         const P = 50,
           C = 22;
         const lines = [];
+        const line = (p, q) =>
+          lines.push(
+            `<line x1="${p.c * P + C}" y1="${p.r * P + C}" x2="${q.c * P + C}" y2="${q.r * P + C}" class="${ps.has(p.n) && ps.has(q.n) ? 'lit' : ''}"/>`
+          );
+        if (t.nodes.some(n => 'q' in n))
+          // the game's own links: one line from each node to the node it needs
+          t.nodes.forEach(n => {
+            if (n.q && at[n.q]) line(at[n.q], n);
+          });
+        else
         t.nodes
           .filter(n => n.k === 'A')
           .forEach(a => {
@@ -3775,8 +3790,8 @@ function attrRowsHTML() {
       .map(b => `<span style="left:${b.n / 5}%" class="${v >= b.n ? 'on' : ''}" title="${b.n}"></span>`)
       .join('');
     return `<div class="attrrow">
-      <div class="attrctl"><div class="attrhd"><span>${l}</span><output id="av-${k}">${v}</output></div>
-        <div class="attrtrack"><input type="range" min="0" max="500" step="5" value="${v}" data-gr="${k}" aria-label="${l}"><div class="attrmarks">${marks}</div></div></div>
+      <div class="attrctl"><div class="attrhd"><span>${l}</span><input type="number" class="attrnum" id="av-${k}" min="0" max="500" step="1" value="${v}" data-grn="${k}" aria-label="${l} points"></div>
+        <div class="attrtrack"><input type="range" min="0" max="500" step="1" value="${v}" data-gr="${k}" aria-label="${l}"><div class="attrmarks">${marks}</div></div></div>
       <ul class="attrbp" id="ab-${k}">${attrListHTML(c, v)}</ul></div>`;
   }).join('');
 }
@@ -3787,11 +3802,10 @@ function attrEvents() {
       c = ATTR_LIST.find(a => a[0] === k)[2];
     el.oninput = () => {
       const others = attrTotal() - (+G.attrs[k] || 0);
-      let v = Math.min(+el.value, Math.max(0, 500 - others));
-      v = Math.floor(v / 5) * 5;
+      let v = Math.min(Math.max(0, Math.round(+el.value) || 0), Math.max(0, 500 - others)); // steps of 1 point
       if (+el.value !== v) el.value = v;
       G.attrs[k] = v;
-      document.getElementById('av-' + k).textContent = v;
+      document.getElementById('av-' + k).value = v;
       document.getElementById('ab-' + k).innerHTML = attrListHTML(c, v);
       el.parentElement
         .querySelectorAll('.attrmarks span')
@@ -3807,6 +3821,16 @@ function attrEvents() {
       saveG();
       openView('gear', false);
     }; // totals and the summary card refresh when you let go
+  });
+  // the number box next to each slider: type an exact value (it moves the slider too)
+  document.querySelectorAll('[data-grn]').forEach(box => {
+    const slider = document.querySelector(`[data-gr="${box.dataset.grn}"]`);
+    box.oninput = () => {
+      if (box.value === '') return;
+      slider.value = box.value;
+      slider.oninput();
+    };
+    box.onchange = () => slider.onchange();
   });
 }
 /* ---- loadout builder: every heading folds. Open/closed is remembered (all open the first time) ---- */
@@ -3860,6 +3884,9 @@ function gearFold() {
 function perksFor(opt) {
   if (!PERKS) return [];
   return PERKS.filter(p => {
+    // jewellery takes the ward / calming / lucky gems (marked Amulet, Ring, Earring), never runeglass, which the game
+    // only allows on weapons and armour
+    if (opt.gem === 'Jewelry') return p.t === 'Gem' && ['Amulet', 'Ring', 'Earring'].some(x => p.s.includes(x));
     if (opt.gem) return p.t === 'Gem' && p.s.includes(opt.gem);
     if (opt.charmW) return p.t === 'SkillCharm' && p.w.includes(opt.charmW);
     if (opt.off) return p.t === 'OffensiveCharm' || p.t === 'DefensiveCharm';
@@ -3984,9 +4011,10 @@ const GENERIC_GEAR = [
   {
     n: 'World drop',
     k: 'AAA',
-    rp: 2,
+    rp: 3,
     gi: 1,
-    d: 'Up to 5 slots: up to 2 fixed perks and up to 3 sockets of any type (a gem takes one). Open-world drops vary'
+    flex: 1, // 2 fixed + 3 sockets, or 3 fixed + 2 sockets
+    d: 'Up to 5 slots: 2 fixed perks and 3 sockets, or 3 fixed perks and 2 sockets (a gem takes a socket). Open-world drops vary'
   },
   {
     n: 'Pre-Nighthaven gear',
@@ -4105,7 +4133,7 @@ function poolDLs(gemBase) {
     });
     add(L.cO, () => dl(L.cO, asP(sp.O || [])));
     add(L.cD, () => dl(L.cD, asP(sp.D || [])));
-    const S2 = (sp.S || []).filter(n => !x || skills.has(n));
+    const S2 = x ? (sp.S || []).filter(n => skills.has(n)).concat((sp.S || []).filter(n => !skills.has(n))) : sp.S || []; // armour / jewellery: any weapon, yours first
     add(L.cS, () => dl(L.cS, asP(S2)));
     add(L.cA, () => dl(L.cA, asP((sp.O || []).concat(sp.D || [], S2))));
   });
@@ -4208,7 +4236,9 @@ function sockHTML(kind, id, lists) {
     kp = L.kp.slice();
   const lastA = k.lastIndexOf('A');
   const gemOn = !L.ng && !!o[S.gem];
-  const shared = L.gi && !L.ng && lastA >= 0;
+  // World drop: 2 fixed perks + 3 sockets or 3 fixed perks + 2 sockets, so it uses the open 5-slot layout below
+  const flex = !!(L.generic && L.generic.flex);
+  const shared = L.gi && !L.ng && lastA >= 0 && !flex;
   const lastAOn = shared && !!o[S.charms[lastA]] && !kp[lastA];
   let gemHidden = false;
   if (shared && gemOn) {
@@ -4229,7 +4259,7 @@ function sockHTML(kind, id, lists) {
     );
     if (gemOn) used++;
   }
-  if (L.known) {
+  if (L.known && !flex) {
     S.perks.forEach((p, i) => {
       if (i < L.r) {
         h += rollField(
@@ -4266,13 +4296,13 @@ function sockHTML(kind, id, lists) {
     const pf = [],
       cf = [];
     S.perks.forEach((p, i) => {
-      if (o[p] && i < ROLL_MAX && room > 0) {
+      if (o[p] && i < (flex ? 3 : ROLL_MAX) && room > 0) {
         pf.push(i);
         room--;
       }
     });
     S.charms.forEach((c, i) => {
-      if (o[c] && i < SOCK_MAX && room > 0) {
+      if (o[c] && i < (flex ? 3 : SOCK_MAX) && room > 0) {
         cf.push(i);
         room--;
       }
@@ -4280,7 +4310,7 @@ function sockHTML(kind, id, lists) {
     const lastP = pf.length ? Math.max(...pf) : -1,
       lastC = cf.length ? Math.max(...cf) : -1;
     const openP = room > 0 && lastP + 1 < 3 ? lastP + 1 : -1; // offer one empty field of each while there is room
-    const openC = room > 0 && lastC + 1 < SOCK_MAX ? lastC + 1 : -1;
+    const openC = room > 0 && lastC + 1 < (flex ? 3 : SOCK_MAX) ? lastC + 1 : -1;
     S.perks.forEach((p, i) => {
       if (pf.includes(i) || i === openP) {
         h += rollField(S.path(p), o[p], lists.roll, 'Fixed perk ' + (i + 1) + ' (rolled or crafted)');
@@ -4317,6 +4347,10 @@ function sockHTML(kind, id, lists) {
       h += `<div class="misfitmsg">${esc(bad.join(', '))}: doesn't fit this item in the game data (wrong weapon or item type).</div>`;
     }
   }
+  if (!sp && kind === 'j' && !L.ng && o[S.gem] && !perksFor({ gem: 'Jewelry' }).some(p => p.n === o[S.gem])) {
+    over++;
+    h += `<div class="misfitmsg">${esc(o[S.gem])}: runeglass and weapon gems can't go on jewellery.</div>`;
+  }
   rollField.allowed = null;
   // the same perk or charm can't sit on one item twice
   const seen = {},
@@ -4340,7 +4374,7 @@ function sockHTML(kind, id, lists) {
     dups.push(...clash);
     h += `<div class="misfitmsg">${esc(clash.join('; '))} can't be on the same item: the game treats them as the same kind of perk.</div>`;
   }
-  h += `<div class="tiny socknote ${over ? 'slotover' : 'dimtx'}"><b class="slotct">${used} of ${cap} slots</b>${L.known ? (bits.length ? ' &middot; ' + bits.join(', ') : '') : ' &middot; No item picked: 5 slots in all (gem, fixed perks and charms). Charms can be swapped any time; fixed perks stay.'}${over && !dups.length ? ` &middot; ${over} perk${over === 1 ? '' : 's'} over the limit: clear ${over === 1 ? 'it' : 'them'}` : ''}</div>`;
+  h += `<div class="tiny socknote ${over ? 'slotover' : 'dimtx'}"><b class="slotct">${used} of ${cap} slots</b>${flex ? ' &middot; World drop: 2 fixed perks and 3 sockets, or 3 fixed perks and 2 sockets (a gem takes a socket)' : L.known ? (bits.length ? ' &middot; ' + bits.join(', ') : '') : ' &middot; No item picked: 5 slots in all (gem, fixed perks and charms). Charms can be swapped any time; fixed perks stay.'}${over && !dups.length ? ` &middot; ${over} perk${over === 1 ? '' : 's'} over the limit: clear ${over === 1 ? 'it' : 'them'}` : ''}</div>`;
   return `<div class="sockgrp" data-fx="${esc([L.inf, ...L.fx].filter(Boolean).join('|'))}">${h}</div>`;
 }
 // Every perk and charm chosen across the loadout.
@@ -4634,7 +4668,7 @@ function viewGear() {
   const load = counts.Heavy >= 3 ? 'Heavy' : counts.Light >= 4 ? 'Light' : 'Medium';
   const gemW = dl('gem_w', perksFor({ gem: 'Weapon' }));
   const gemA = dl('gem_a', perksFor({ gem: 'Armor' }));
-  const gemJ = dl('gem_j', perksFor({ gem: 'Jewelry' })); // jewelry takes the armour-style gem effects
+  const gemJ = dl('gem_j', perksFor({ gem: 'Jewelry' })); // jewellery gems (no runeglass)
   const charm1 = dl('ch1', perksFor({ charmW: G.w1 }));
   const charm2 = dl('ch2', perksFor({ charmW: G.w2 }));
   const offd = dl('offd', perksFor({ off: true }));
@@ -4645,17 +4679,19 @@ function viewGear() {
     perksFor({ off: true }).concat(perksFor({ charmW: G.w1 }), perksFor({ charmW: G.w2 }))
   );
   const byT = t => PERKS.filter(p => p.t === t),
-    skillFor = ws => PERKS.filter(p => p.t === 'SkillCharm' && ws.some(w => p.w.includes(w)));
+    skillFor = ws => PERKS.filter(p => p.t === 'SkillCharm' && ws.some(w => p.w.includes(w))),
+    // armour and jewellery take any weapon's skill charm: your two weapons' charms first, then the rest
+    skillAll = () => skillFor([G.w1, G.w2]).concat(PERKS.filter(p => p.t === 'SkillCharm' && ![G.w1, G.w2].some(w => p.w.includes(w))));
   const gen = f => PERKS.filter(p => p.t === 'Generated' && f(p.s));
   const sockDL =
     dl('cO', byT('OffensiveCharm')) +
     dl('cD', byT('DefensiveCharm')) +
     dl('cS1', skillFor([G.w1])) +
     dl('cS2', skillFor([G.w2])) +
-    dl('cSx', skillFor([G.w1, G.w2])) +
+    dl('cSx', skillAll()) +
     dl('cA1', byT('OffensiveCharm').concat(byT('DefensiveCharm'), skillFor([G.w1]))) +
     dl('cA2', byT('OffensiveCharm').concat(byT('DefensiveCharm'), skillFor([G.w2]))) +
-    dl('cAx', byT('OffensiveCharm').concat(byT('DefensiveCharm'), skillFor([G.w1, G.w2]))) +
+    dl('cAx', byT('OffensiveCharm').concat(byT('DefensiveCharm'), skillAll())) +
     dl(
       'rW',
       gen(s => s.includes('Weapon'))
@@ -4937,9 +4973,16 @@ function pickerOpen(inp, typed) {
     if (taken.size || tl.size)
       all = all.filter(o => !taken.has(perkBase(o.v)) && !(labOf(o.v) && tl.has(labOf(o.v))));
   }
+  // a match is the typed text anywhere in the name or description, or every typed word starting a word of the name
+  // (so "stopping power ii" finds "Stopping Powered II")
+  const qw = q.split(/\s+/).filter(Boolean);
+  const wordsHit = v => {
+    const vw = v.toLowerCase().split(/[\s'-]+/);
+    return qw.every(w => vw.some(x => x.startsWith(w)));
+  };
   const hit = q
     ? all
-        .filter(o => o.v.toLowerCase().includes(q) || o.d.toLowerCase().includes(q))
+        .filter(o => o.v.toLowerCase().includes(q) || o.d.toLowerCase().includes(q) || wordsHit(o.v))
         .sort((a, b) => (a.v.toLowerCase().startsWith(q) ? 0 : 1) - (b.v.toLowerCase().startsWith(q) ? 0 : 1))
     : all;
   const rows = hit.slice(0, 80);
