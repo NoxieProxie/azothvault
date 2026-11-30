@@ -18,7 +18,7 @@
    being edited, see gear.js), LS (localStorage helper), CFG (site-config.json: worker address etc.).
    ===================================================================================================== */
 
-const BUILD_AT = '2026-11-30 16:53';
+const BUILD_AT = '2026-11-30 17:02';
 let DATA = {},
   META = {},
   NAMES = {},
@@ -3449,7 +3449,7 @@ function resolveBis(txt) {
     11. My loadouts + webhooks . viewMyLo, hookApi, postToMyDiscord
    Data: G = the loadout being edited (saved to localStorage as nw_gear), PERKS = gear_perks.json,
          POOLS = perk_pools.json, ITEMDB = items.json, TREES = trees.json.
-   Last edited: 2026/11/30 16:55 - item search lists every item for the slot (plain drops and crafted gear too, e.g. Gorgon's Rapier); closing the popup no longer runs an item change twice; Drop / Crafted tag on the gear-score buttons. Before that, 29 Nov 2026 - quick filter buttons in the item popup and Admin > Site editor tab (siteedit.js); skill tree lines from the game data (nodeReq); attributes in steps of 1; jewellery gems without runeglass; any skill charm on armour and jewellery; World drop 2 or 3 fixed perks; word search in the picker; simpler builder (tabs, slot cards, a popup under each card, plain items by gear score, 1-3 fixed perks on plain drops); 5-slot rule, Season 10 vs pre-Nighthaven gear, no duplicate perks, per-item perk lists (perk_pools.json); tidied and commented.
+   Last edited: 2026/11/30 16:55 - item search lists every item for the slot (plain drops and crafted gear too, e.g. Gorgon's Rapier); closing the popup no longer runs an item change twice; Drop / Crafted tag on the gear-score buttons; a quick filter unselects the gear-score buttons; the slot popup and option lists stay open while the Site editor edits them. Before that, 29 Nov 2026 - quick filter buttons in the item popup and Admin > Site editor tab (siteedit.js); skill tree lines from the game data (nodeReq); attributes in steps of 1; jewellery gems without runeglass; any skill charm on armour and jewellery; World drop 2 or 3 fixed perks; word search in the picker; simpler builder (tabs, slot cards, a popup under each card, plain items by gear score, 1-3 fixed perks on plain drops); 5-slot rule, Season 10 vs pre-Nighthaven gear, no duplicate perks, per-item perk lists (perk_pools.json); tidied and commented.
    ===================================================================================================== */
 
 let PERKS = null,
@@ -4088,7 +4088,7 @@ function genericOptions(kind, id) {
 function itemPicker(kind, id, path, val, listId) {
   const opts = genericOptions(kind, id);
   return `<div class="ipick"><div class="ipl">Plain item by gear score</div><div class="gsbtns">${opts
-    .map(o => `<button type="button" class="gsbtn ${val === o.n ? 'on' : ''}" data-gsitem="${esc(path)}|${esc(o.n)}" title="${esc(o.n)} (${o.src === 'Crafted' ? 'crafted' : 'dropped'}): ${esc(o.d)}"><span class="gstop"><b>${o.g}</b><em class="gssrc ${o.src === 'Crafted' ? 'craft' : 'drop'}">${o.src}</em></span><span>${esc(o.d)}</span></button>`)
+    .map(o => `<button type="button" class="gsbtn ${val === o.n && !(SLOTEDIT && SLOTEDIT.qf) ? 'on' : ''}" data-gsitem="${esc(path)}|${esc(o.n)}" title="${esc(o.n)} (${o.src === 'Crafted' ? 'crafted' : 'dropped'}): ${esc(o.d)}"><span class="gstop"><b>${o.g}</b><em class="gssrc ${o.src === 'Crafted' ? 'craft' : 'drop'}">${o.src}</em></span><span>${esc(o.d)}</span></button>`)
     .join('')}</div>
     ${typeof seQuickHTML === 'function' ? seQuickHTML(kind, id, path) : ''}
     ${(() => {
@@ -4892,6 +4892,7 @@ function gearUiEvents() {
       if (!inp) return;
       const S = slotRef(SLOTEDIT.k, SLOTEDIT.id);
       S.o[S.fp] = ''; // a new item starts with its usual number of fixed perks
+      SLOTEDIT.qf = ''; // picking by gear score switches the quick filter off
       inp.value = name;
       inp.dispatchEvent(new Event('change', { bubbles: true }));
     }));
@@ -4929,6 +4930,7 @@ function gearUiEvents() {
       if (!SLOTEDIT) return;
       const t = e.target;
       if (t.closest('#gmodal, .pkpop, #pickbox, [data-sloted]')) return;
+      if (typeof SE !== 'undefined' && SE && (!SE.browse || t.closest('.se-ui'))) return; // Site editor: keep it open to edit it
       close();
     });
   }
@@ -4936,6 +4938,7 @@ function gearUiEvents() {
     // Escape closes the popup (unless the perk picker is open, which Escape closes first)
     window.__gmKey = 1;
     document.addEventListener('keydown', e => {
+      if (typeof SE !== 'undefined' && SE && !SE.browse) return; // Site editor uses Escape itself
       if (e.key === 'Escape' && SLOTEDIT && !(typeof PKPOP !== 'undefined' && PKPOP && PKPOP.inp)) close();
     });
   }
@@ -5365,8 +5368,10 @@ function pickerPick(v) {
   inp.dispatchEvent(new Event('change', { bubbles: true }));
 }
 // Close the picker.
-function pickerClose() {
+function pickerClose(force) {
   if (!PKPOP) return;
+  // Site editor: an open option list stays open while you edit it (Browse mode, or "Done", closes it again)
+  if (!force && typeof SE !== 'undefined' && SE && (!SE.browse || (document.activeElement && document.activeElement.closest && document.activeElement.closest('.se-ui')))) return;
   PKPOP.el.style.display = 'none';
   if (PKPOP.inp) {
     PKPOP.inp.setAttribute('aria-expanded', 'false');
@@ -14129,7 +14134,8 @@ function talkModEvents() {
    - applySiteCfg  writes the styles and texts onto the page; runs again after every page change (MutationObserver)
    - seFilterList / seMatch   the quick filter buttons and their rules
    - siteEditHTML / siteEditEvents   the Admin > Site editor tab
-   Last edited: 29 Nov 2026 - new: Site editor (live layout, text and quick filter buttons saved through the helper).
+   Last edited: 2026/11/30 17:15 - popups can be edited: the builder's slot popup and option lists stay open while editing, clicks
+     in Select mode no longer close them, and text changes apply inside popups too. (Before: 29 Nov 2026, new Site editor.)
    ===================================================================================================================== */
 
 let SITECFG = { styles: [], texts: [], filters: [] },
@@ -14201,6 +14207,15 @@ async function loadSiteCfg() {
       });
     });
     main.__seObs.observe(main, { childList: true, subtree: true });
+    // popups (the builder's slot popup, option lists) live outside the main area: watch those too
+    new MutationObserver(ms => {
+      if (queued || ms.every(m => m.target.closest && m.target.closest('.se-ui'))) return;
+      queued = true;
+      requestAnimationFrame(() => {
+        queued = false;
+        applySiteCfg();
+      });
+    }).observe(document.body, { childList: true, subtree: false });
   }
   applySiteCfg();
   if (SITECFG.filters.length && current?.kind === 'view' && ['items', 'gear'].includes(current.v)) openView(current.v, false);
@@ -14295,6 +14310,8 @@ function seStart() {
   document.body.classList.add('se-on');
   document.addEventListener('mousemove', seHover, true);
   document.addEventListener('click', seClick, true);
+  window.addEventListener('mousedown', seDown, true);
+  window.addEventListener('pointerdown', seDown, true);
   document.addEventListener('keydown', seKey, true);
   window.addEventListener('scroll', seDrawBox, true);
   window.addEventListener('resize', seDrawBox);
@@ -14307,7 +14324,10 @@ function seStop() {
   document.body.classList.remove('se-on');
   document.removeEventListener('mousemove', seHover, true);
   document.removeEventListener('click', seClick, true);
+  window.removeEventListener('mousedown', seDown, true);
+  window.removeEventListener('pointerdown', seDown, true);
   document.removeEventListener('keydown', seKey, true);
+  if (typeof pickerClose === 'function') pickerClose(true);
   window.removeEventListener('scroll', seDrawBox, true);
   window.removeEventListener('resize', seDrawBox);
   document.querySelectorAll('.se-ui').forEach(x => x.remove());
@@ -14340,7 +14360,7 @@ function seToolbar() {
   }
   t.innerHTML = `<b>Site editor</b>
     <span class="seseg"><button class="${SE.browse ? '' : 'on'}" data-se="select">Select</button><button class="${SE.browse ? 'on' : ''}" data-se="browse">Browse</button></span>
-    <span class="dimtx tiny">${SE.browse ? 'Clicks work normally, so you can open another page' : 'Click anything to change it. Arrow keys nudge it'}</span>
+    <span class="dimtx tiny">${SE.browse ? 'Clicks work normally: open another page, or open a popup, then switch back to Select to edit it' : 'Click anything to change it (popups too). Arrow keys nudge it'}</span>
     <span class="setoolr"><span class="dimtx tiny">${SE.dirty ? SE.dirty + ' unsaved change' + (SE.dirty === 1 ? '' : 's') : 'No unsaved changes'}</span>
     <button data-se="undo" ${SE.undo.length ? '' : 'disabled'}>Undo</button>
     <button data-se="discard" ${SE.dirty ? '' : 'disabled'}>Discard</button>
@@ -14418,6 +14438,13 @@ function seHover(e) {
 function seLabel(el) {
   const c = [...el.classList].filter(x => !seSkipCls(x))[0];
   return el.tagName.toLowerCase() + (c ? '.' + c : '');
+}
+// In Select mode, pressing on the page doesn't reach the site at all: no focus change, nothing closes, so popups and option
+// lists stay open while you select things inside them.
+function seDown(e) {
+  if (!SE || SE.browse || seIsUI(e.target) || e.target.isContentEditable) return;
+  e.preventDefault();
+  e.stopPropagation();
 }
 // Clicks in Select mode pick an element instead of doing what they normally do.
 function seClick(e) {
@@ -14610,7 +14637,7 @@ function sePopup() {
   if (!p) {
     p = document.createElement('div');
     p.id = 'sepop';
-    p.className = 'se-ui gmodal gmbox sepop';
+    p.className = 'se-ui gmbox sepop'; // not .gmodal, so closing the builder's popup leaves this one alone
     p.setAttribute('role', 'dialog');
     p.setAttribute('aria-label', 'Change this element');
     document.body.appendChild(p);
