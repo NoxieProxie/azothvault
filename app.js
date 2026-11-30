@@ -18,7 +18,7 @@
    being edited, see gear.js), LS (localStorage helper), CFG (site-config.json: worker address etc.).
    ===================================================================================================== */
 
-const BUILD_AT = '2026-11-30 22:09';
+const BUILD_AT = '2026-11-30 22:19';
 let DATA = {},
   META = {},
   NAMES = {},
@@ -3814,7 +3814,7 @@ function attrListHTML(c, v) {
 // Draw all five attribute rows.
 function attrRowsHTML() {
   return ATTR_LIST.map(([k, l, c]) => {
-    const v = +G.attrs[k] || 0; //Attributes start at 5, not 0
+    const v = +G.attrs[k] || 5; //Attributes start at 5, not 0
     const marks = attrBps(c)
       .map(b => `<span style="left:${b.n / 5}%" class="${v >= b.n ? 'on' : ''}" title="${b.n}"></span>`)
       .join('');
@@ -3829,7 +3829,7 @@ function attrRowsHTML() {
 function attrEvents() {
   document.querySelectorAll('[data-gr]').forEach(el => {
     const k = el.dataset.gr,
-      c = ATTR_LIST.find(a => a[0] === k)[2]; //ensures that the index/calculation starts at 0 as you have 500 pointsd to spend
+      c = ATTR_LIST.find(a => a[0] === k)[5]; //ensures that the index/calculation starts at 0 as you have 500 pointsd to spend
     el.oninput = () => {
       const others = attrTotal() - (+G.attrs[k] || 5);
       let v = Math.min(Math.max(5, Math.round(+el.value) || 5), Math.max(5, 500 - others)); // steps of 1 point, 5 is the minimum value
