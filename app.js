@@ -1,7 +1,7 @@
 /* ============ Azoth Vault browser v2 ============
    Azoth Vault (https://azothvault.com) · © 2026 NoxieProxie. All rights reserved.
    Copying or re-hosting this code, design or the written guides is not allowed without permission. azv-2ue53jgfm6
-   Last edited: 29 Nov 2026 - Seasonal home banner (detailed scenes, own pictures, countdown ring, welcome fade), boss strips, build card role colours and weapon pictures; loads perk_pools.json; tidied and commented.
+   Last edited: 2026/11/30 17:00 - closeGModal: closing the slot popup no longer runs an item change twice. Before that, 29 Nov 2026 - Seasonal home banner (detailed scenes, own pictures, countdown ring, welcome fade), boss strips, build card role colours and weapon pictures; loads perk_pools.json; tidied and commented.
    ================================================== */
 
 /* =====================================================================================================
@@ -18,7 +18,7 @@
    being edited, see gear.js), LS (localStorage helper), CFG (site-config.json: worker address etc.).
    ===================================================================================================== */
 
-const BUILD_AT = '2026-11-30 14:55';
+const BUILD_AT = '2026-11-30 16:53';
 let DATA = {},
   META = {},
   NAMES = {},
@@ -1571,9 +1571,24 @@ window.addEventListener('popstate', e => {
   } else routeHash((location.hash || '').replace('#', ''));
   backState();
 });
+// Close the builder's slot popup. Typing in it and then leaving would make the browser send a late "changed" event
+// while the popup is being removed, which used to run the item change twice; GM_CLOSING tells that handler to skip it.
+let GM_CLOSING = false;
+function closeGModal() {
+  const gm = [...document.querySelectorAll('body > .gmodal')];
+  if (!gm.length || GM_CLOSING) return;
+  GM_CLOSING = true;
+  try {
+    const a = document.activeElement;
+    if (a && gm.some(x => x.contains(a))) a.blur();
+    gm.forEach(x => x.isConnected && x.remove());
+  } finally {
+    GM_CLOSING = false;
+  }
+}
 // Show a vault page.
 function openNote(name, push = true) {
-  document.querySelectorAll('body > .gmodal').forEach(x => x.remove()); // close the builder's slot popup when leaving
+  closeGModal(); // close the builder's slot popup when leaving
   const p = NAMES[name];
   if (!p) return;
   if (push && current && current.kind === 'note' && current.name === name) push = false; // clicking the page you're on isn't a new step
@@ -1689,7 +1704,7 @@ function openSec(sec, o) {
 }
 // Show one of the site's own pages (builder, calculator, admin ...).
 function openView(v, push = true) {
-  document.querySelectorAll('body > .gmodal').forEach(x => x.remove()); // close the builder's slot popup when leaving
+  closeGModal(); // close the builder's slot popup when leaving
   if (v === 'review') v = 'admin';
   // editors (not the owner) get an Admin page with one section: suggesting changes in their area
   if (
@@ -3434,7 +3449,7 @@ function resolveBis(txt) {
     11. My loadouts + webhooks . viewMyLo, hookApi, postToMyDiscord
    Data: G = the loadout being edited (saved to localStorage as nw_gear), PERKS = gear_perks.json,
          POOLS = perk_pools.json, ITEMDB = items.json, TREES = trees.json.
-   Last edited: 29 Nov 2026 - quick filter buttons in the item popup and Admin > Site editor tab (siteedit.js); skill tree lines from the game data (nodeReq); attributes in steps of 1; jewellery gems without runeglass; any skill charm on armour and jewellery; World drop 2 or 3 fixed perks; word search in the picker; simpler builder (tabs, slot cards, a popup under each card, plain items by gear score, 1-3 fixed perks on plain drops); 5-slot rule, Season 10 vs pre-Nighthaven gear, no duplicate perks, per-item perk lists (perk_pools.json); tidied and commented.
+   Last edited: 2026/11/30 16:55 - item search lists every item for the slot (plain drops and crafted gear too, e.g. Gorgon's Rapier); closing the popup no longer runs an item change twice; Drop / Crafted tag on the gear-score buttons. Before that, 29 Nov 2026 - quick filter buttons in the item popup and Admin > Site editor tab (siteedit.js); skill tree lines from the game data (nodeReq); attributes in steps of 1; jewellery gems without runeglass; any skill charm on armour and jewellery; World drop 2 or 3 fixed perks; word search in the picker; simpler builder (tabs, slot cards, a popup under each card, plain items by gear score, 1-3 fixed perks on plain drops); 5-slot rule, Season 10 vs pre-Nighthaven gear, no duplicate perks, per-item perk lists (perk_pools.json); tidied and commented.
    ===================================================================================================== */
 
 let PERKS = null,
@@ -3956,10 +3971,13 @@ function itemField(path, val, listId) {
 function itemDL(id, filt) {
   if (!ITEMDB) return '';
   const old = LS.get('nw_showold', false); // pre-Nighthaven items only when asked for
+  // every item for the slot, named or not (plain drops and crafted gear like Gorgon's Rapier too); Season 10 first
+  const kindOf = i => (i.r === 'Loot' ? 'Plain drop' : i.r === 'Crafting' ? 'Crafted' : i.r);
   const l = ITEMDB.items
-    .filter(i => filt(i) && !GENERIC_RAR.includes(i.r) && (old || !i.pre))
-    .slice(0, 700);
-  return `<datalist id="${id}">${l.map(i => `<option value="${esc(i.n)}">${i.rp === undefined ? '' : i.pre ? 'Pre-Nighthaven · ' : 'Season 10 · '}${esc(i.r)} · GS ${i.g}${i.w ? ' · ' + i.w : ''}</option>`).join('')}</datalist>`;
+    .filter(i => filt(i) && (old || !i.pre))
+    .sort((a, b) => !!a.pre - !!b.pre || b.g - a.g || a.n.localeCompare(b.n))
+    .slice(0, 1500);
+  return `<datalist id="${id}">${l.map(i => `<option value="${esc(i.n)}">${i.rp === undefined ? '' : i.pre ? 'Pre-Nighthaven · ' : 'Season 10 · '}${esc(kindOf(i))} · GS ${i.g}${i.w ? ' · ' + i.w : ''}</option>`).join('')}</datalist>`;
 }
 // A gem or perk input with its picture and an x to clear it.
 function pin2(path, val, listId, ph) {
@@ -4060,16 +4078,17 @@ function genericOptions(kind, id) {
   const out = Object.values(byGs).map(i => ({
     n: i.n,
     g: i.g,
+    src: i.r === 'Crafting' ? 'Crafted' : 'Drop', // shown as a tag on the button
     d: `${i.inf ? 'infix ' + i.inf + ', ' : ''}${i.rp} fixed perk${i.rp === 1 ? '' : 's'}, ${(i.k || '').length} socket${(i.k || '').length === 1 ? '' : 's'}${i.gi ? ' (the gem takes one)' : ''}`
   }));
-  if (!out.some(o => o.g === 730)) out.push({ n: 'Crafted gear (730 GS)', g: 730, d: '2 fixed perks, 3 sockets (the gem takes one)' });
+  if (!out.some(o => o.g === 730)) out.push({ n: 'Crafted gear (730 GS)', g: 730, src: 'Crafted', d: '2 fixed perks, 3 sockets (the gem takes one)' });
   return out.sort((a, b) => b.g - a.g);
 }
 // The item part of a slot's popup: plain item by gear score, or search for a named item.
 function itemPicker(kind, id, path, val, listId) {
   const opts = genericOptions(kind, id);
   return `<div class="ipick"><div class="ipl">Plain item by gear score</div><div class="gsbtns">${opts
-    .map(o => `<button type="button" class="gsbtn ${val === o.n ? 'on' : ''}" data-gsitem="${esc(path)}|${esc(o.n)}" title="${esc(o.n)}: ${esc(o.d)}"><b>${o.g}</b><span>${esc(o.d)}</span></button>`)
+    .map(o => `<button type="button" class="gsbtn ${val === o.n ? 'on' : ''}" data-gsitem="${esc(path)}|${esc(o.n)}" title="${esc(o.n)} (${o.src === 'Crafted' ? 'crafted' : 'dropped'}): ${esc(o.d)}"><span class="gstop"><b>${o.g}</b><em class="gssrc ${o.src === 'Crafted' ? 'craft' : 'drop'}">${o.src}</em></span><span>${esc(o.d)}</span></button>`)
     .join('')}</div>
     ${typeof seQuickHTML === 'function' ? seQuickHTML(kind, id, path) : ''}
     ${(() => {
@@ -4080,7 +4099,7 @@ function itemPicker(kind, id, path, val, listId) {
         cur = itemLayout(it, val, S.o[S.fp]).r;
       return `<div class="ipl">Fixed perks on this drop <span class="dimtx">(drops vary: the rest of its 5 lines are sockets, and the gem takes one)</span></div><div class="fpbtns">${ch.map(n => `<button type="button" class="fpbtn ${cur === n ? 'on' : ''}" data-fpset="${n}">${n} fixed &middot; ${5 - (itemLayout(it, val, n).inf ? 1 : 0) - itemLayout(it, val, n).fx.length - n} socket${5 - (itemLayout(it, val, n).inf ? 1 : 0) - itemLayout(it, val, n).fx.length - n === 1 ? '' : 's'}</button>`).join('')}</div>`;
     })()}
-    <div class="ipl">Or a named item</div>${itemField(path, GENERIC_RAR.includes((itemByName(val) || {}).r) || genericGear(val) ? '' : val, listId)}
+    <div class="ipl">Or search any item by name <span class="dimtx">(named, plain drops and crafted, e.g. Gorgon's Rapier)</span></div>${itemField(path, opts.some(o => o.n === val) || genericGear(val) ? '' : val, listId)}
     <label class="dimtx tiny oldtog"><input type="checkbox" data-showold ${LS.get('nw_showold', false) ? 'checked' : ''}> Also list older (pre-Nighthaven) items</label></div>`;
 }
 const SLOT_CAP = 5; // no item ever has more than 5 perk lines (gem, infix, fixed perks and charm sockets together)
@@ -4851,7 +4870,7 @@ function gearUiEvents() {
     SLOTEDIT = { k, id };
     openView('gear', false);
   }));
-  document.querySelectorAll('body > .gmodal').forEach(x => x.remove()); // the previous render's popup
+  closeGModal(); // the previous render's popup
   const m = document.getElementById('gmodal');
   if (m) {
     document.body.appendChild(m); // out of <main>, so it covers the whole page above the header
@@ -5378,6 +5397,7 @@ function gearEvents() {
   );
   document.querySelectorAll('[data-gi]').forEach(el => {
     el.onchange = () => {
+      if (GM_CLOSING) return; // a late "changed" from the popup being closed (see closeGModal)
       const it = itemByName(el.value);
       if (it) {
         equipItem(it, true);
