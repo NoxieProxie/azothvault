@@ -18,7 +18,7 @@
    being edited, see gear.js), LS (localStorage helper), CFG (site-config.json: worker address etc.).
    ===================================================================================================== */
 
-const BUILD_AT = '2026-11-30 22:03';
+const BUILD_AT = '2026-11-30 22:09';
 let DATA = {},
   META = {},
   NAMES = {},
@@ -3729,7 +3729,7 @@ const G = Object.assign(
     runev: 'Stalwart',
     note: '',
     abil: { 1: [], 2: [] },
-    attrs: { STR: 5, DEX: 5, INT: 5, FOC: 5, CON: 5 },
+    attrs: { STR: 5, DEX: 5, INT: 5, FOC: 5, CON: 5 }, // all attrs start at 5
     trees: { 1: [], 2: [] }
   },
   LS.get('nw_gear', {})
@@ -3742,7 +3742,7 @@ const G = Object.assign(
 });
 if (!G.abil) G.abil = { 1: [], 2: [] };
 if (!G.trees) G.trees = { 1: [], 2: [] };
-if (!G.attrs) G.attrs = { STR: 5, DEX: 5, INT: 5, FOC: 5, CON: 5 };
+if (!G.attrs) G.attrs = { STR: 5, DEX: 5, INT: 5, FOC: 5, CON: 5 }; // all attrs start at 5
 // Save the loadout being edited.
 const saveG = () => LS.set('nw_gear', G);
 const RUNES = [
@@ -3832,7 +3832,7 @@ function attrEvents() {
       c = ATTR_LIST.find(a => a[0] === k)[2]; //ensures that the index/calculation starts at 0 as you have 500 pointsd to spend
     el.oninput = () => {
       const others = attrTotal() - (+G.attrs[k] || 5);
-      let v = Math.min(Math.max(0, Math.round(+el.value) || 0), Math.max(0, 500 - others)); // steps of 1 point, 0 makes sure the slider stays back on the 0 point
+      let v = Math.min(Math.max(5, Math.round(+el.value) || 5), Math.max(5, 500 - others)); // steps of 1 point, 5 is the minimum value
       G.attrs[k] = v;
       document.getElementById('av-' + k).value = v;
       document.getElementById('ab-' + k).innerHTML = attrListHTML(c, v);
