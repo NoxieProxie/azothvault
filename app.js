@@ -18,7 +18,7 @@
    being edited, see gear.js), LS (localStorage helper), CFG (site-config.json: worker address etc.).
    ===================================================================================================== */
 
-const BUILD_AT = '2026-11-30 17:31';
+const BUILD_AT = '2026-11-30 22:03';
 let DATA = {},
   META = {},
   NAMES = {},
@@ -3449,7 +3449,7 @@ function resolveBis(txt) {
     11. My loadouts + webhooks . viewMyLo, hookApi, postToMyDiscord
    Data: G = the loadout being edited (saved to localStorage as nw_gear), PERKS = gear_perks.json,
          POOLS = perk_pools.json, ITEMDB = items.json, TREES = trees.json.
-   Last edited: 2026/11/30 16:55 - item search lists every item for the slot (plain drops and crafted gear too, e.g. Gorgon's Rapier); closing the popup no longer runs an item change twice; Drop / Crafted tag on the gear-score buttons; skill tree lines join the nearest earlier node in the chain (treeLineFrom); a quick filter unselects the gear-score buttons; the slot popup and option lists stay open while the Site editor edits them. Before that, 29 Nov 2026 - quick filter buttons in the item popup and Admin > Site editor tab (siteedit.js); skill tree lines from the game data (nodeReq); attributes in steps of 1; jewellery gems without runeglass; any skill charm on armour and jewellery; World drop 2 or 3 fixed perks; word search in the picker; simpler builder (tabs, slot cards, a popup under each card, plain items by gear score, 1-3 fixed perks on plain drops); 5-slot rule, Season 10 vs pre-Nighthaven gear, no duplicate perks, per-item perk lists (perk_pools.json); tidied and commented.
+   Last edited: 29 Nov 2026 - quick filter buttons in the item popup and Admin > Site editor tab (siteedit.js); skill tree lines from the game data (nodeReq); attributes in steps of 1; jewellery gems without runeglass; any skill charm on armour and jewellery; World drop 2 or 3 fixed perks; word search in the picker; simpler builder (tabs, slot cards, a popup under each card, plain items by gear score, 1-3 fixed perks on plain drops); 5-slot rule, Season 10 vs pre-Nighthaven gear, no duplicate perks, per-item perk lists (perk_pools.json); tidied and commented.
    ===================================================================================================== */
 
 let PERKS = null,
@@ -3503,26 +3503,6 @@ function nodeReq(t, n) {
   if ('q' in n) return n.q;
   const c = treeChain(t, n);
   return c.length ? c[c.length - 1] : '';
-}
-// Where a skill tree node's line comes from. All nodes that need the same ability form a chain: the ability, then its
-// nodes from top to bottom (the upgrade under it before a side node on the same row). A node joins the nearest node
-// earlier in that chain, so e.g. Spiky Reach joins Deadly Path next to it instead of a long line up to Ice Spikes.
-// Which nodes are locked still follows the game data (nodeReq); this only changes the drawing.
-function treeLineFrom(t, n, at) {
-  const root = n.q && at[n.q];
-  if (!root) return null;
-  const order = x => (x === root ? -1 : x.r * 10 + (x.k === 'P' ? 5 : 0) + Math.abs(x.c - root.c) / 10);
-  const before = [root, ...t.nodes.filter(x => x !== n && x.q === n.q && order(x) < order(n))];
-  let best = root,
-    bd = Infinity;
-  for (const x of before) {
-    const d = Math.hypot(x.r - n.r, x.c - n.c) + (x.r === n.r ? 0.01 : 0); // a tie goes to the node above
-    if (d < bd) {
-      bd = d;
-      best = x;
-    }
-  }
-  return best;
 }
 // Is a skill tree node picked, available or locked?
 function treeNodeState(t, n, ps) {
@@ -3620,11 +3600,9 @@ function skillTreeHTML(wt, picks, slotN) {
             `<line x1="${p.c * P + C}" y1="${p.r * P + C}" x2="${q.c * P + C}" y2="${q.r * P + C}" class="${ps.has(p.n) && ps.has(q.n) ? 'lit' : ''}"/>`
           );
         if (t.nodes.some(n => 'q' in n))
-          // the game's own links, drawn like the game: each node joins the nearest node before it in the same chain
-          // (the ability it needs, or another node that needs the same ability), not straight back to the ability
+          // the game's own links: one line from each node to the node it needs
           t.nodes.forEach(n => {
-            const from = treeLineFrom(t, n, at);
-            if (from) line(from, n);
+            if (n.q && at[n.q]) line(at[n.q], n);
           });
         else
         t.nodes
@@ -3751,7 +3729,7 @@ const G = Object.assign(
     runev: 'Stalwart',
     note: '',
     abil: { 1: [], 2: [] },
-    attrs: { STR: 0, DEX: 0, INT: 0, FOC: 0, CON: 0 },
+    attrs: { STR: 5, DEX: 5, INT: 5, FOC: 5, CON: 5 },
     trees: { 1: [], 2: [] }
   },
   LS.get('nw_gear', {})
@@ -3764,7 +3742,7 @@ const G = Object.assign(
 });
 if (!G.abil) G.abil = { 1: [], 2: [] };
 if (!G.trees) G.trees = { 1: [], 2: [] };
-if (!G.attrs) G.attrs = { STR: 0, DEX: 0, INT: 0, FOC: 0, CON: 0 };
+if (!G.attrs) G.attrs = { STR: 5, DEX: 5, INT: 5, FOC: 5, CON: 5 };
 // Save the loadout being edited.
 const saveG = () => LS.set('nw_gear', G);
 const RUNES = [
@@ -3797,7 +3775,8 @@ const ATTR_LIST = [
   ['CON', 'Constitution', 'Con']
 ];
 // Points spent on attributes.
-const attrTotal = () => Object.values(G.attrs).reduce((a, b) => a + (+b || 0), 0);
+const negativeattrtot = (-25);
+const attrTotal = () => Object.values(G.attrs).reduce((a, b) => a + (+b || 0), 0) + negativeattrtot; // nagativeattrtot is the negative points you start with to ensure it all starts at 0
 // Breakpoints for an attribute (what you get at 50, 100, 150 ...).
 function attrBps(c) {
   const t = (CALC && CALC.attrs && CALC.attrs[c]) || {};
@@ -3835,10 +3814,11 @@ function attrListHTML(c, v) {
 // Draw all five attribute rows.
 function attrRowsHTML() {
   return ATTR_LIST.map(([k, l, c]) => {
-    const v = +G.attrs[k] || 5;
+    const v = +G.attrs[k] || 0; //Attributes start at 5, not 0
     const marks = attrBps(c)
       .map(b => `<span style="left:${b.n / 5}%" class="${v >= b.n ? 'on' : ''}" title="${b.n}"></span>`)
       .join('');
+      // below physically shows the slider at 5
     return `<div class="attrrow">
       <div class="attrctl"><div class="attrhd"><span>${l}</span><input type="number" class="attrnum" id="av-${k}" min="5" max="500" step="1" value="${v}" data-grn="${k}" aria-label="${l} points"></div>
         <div class="attrtrack"><input type="range" min="5" max="500" step="1" value="${v}" data-gr="${k}" aria-label="${l}"><div class="attrmarks">${marks}</div></div></div>
@@ -3849,11 +3829,10 @@ function attrRowsHTML() {
 function attrEvents() {
   document.querySelectorAll('[data-gr]').forEach(el => {
     const k = el.dataset.gr,
-      c = ATTR_LIST.find(a => a[0] === k)[2];
+      c = ATTR_LIST.find(a => a[0] === k)[2]; //ensures that the index/calculation starts at 0 as you have 500 pointsd to spend
     el.oninput = () => {
-      const others = attrTotal() - (+G.attrs[k] || 0);
-      let v = Math.min(Math.max(0, Math.round(+el.value) || 0), Math.max(0, 500 - others)); // steps of 1 point
-      if (+el.value !== v) el.value = v;
+      const others = attrTotal() - (+G.attrs[k] || 5);
+      let v = Math.min(Math.max(0, Math.round(+el.value) || 0), Math.max(0, 500 - others)); // steps of 1 point, 0 makes sure the slider stays back on the 0 point
       G.attrs[k] = v;
       document.getElementById('av-' + k).value = v;
       document.getElementById('ab-' + k).innerHTML = attrListHTML(c, v);
@@ -3993,13 +3972,10 @@ function itemField(path, val, listId) {
 function itemDL(id, filt) {
   if (!ITEMDB) return '';
   const old = LS.get('nw_showold', false); // pre-Nighthaven items only when asked for
-  // every item for the slot, named or not (plain drops and crafted gear like Gorgon's Rapier too); Season 10 first
-  const kindOf = i => (i.r === 'Loot' ? 'Plain drop' : i.r === 'Crafting' ? 'Crafted' : i.r);
   const l = ITEMDB.items
-    .filter(i => filt(i) && (old || !i.pre))
-    .sort((a, b) => !!a.pre - !!b.pre || b.g - a.g || a.n.localeCompare(b.n))
-    .slice(0, 1500);
-  return `<datalist id="${id}">${l.map(i => `<option value="${esc(i.n)}">${i.rp === undefined ? '' : i.pre ? 'Pre-Nighthaven · ' : 'Season 10 · '}${esc(kindOf(i))} · GS ${i.g}${i.w ? ' · ' + i.w : ''}</option>`).join('')}</datalist>`;
+    .filter(i => filt(i) && !GENERIC_RAR.includes(i.r) && (old || !i.pre))
+    .slice(0, 700);
+  return `<datalist id="${id}">${l.map(i => `<option value="${esc(i.n)}">${i.rp === undefined ? '' : i.pre ? 'Pre-Nighthaven · ' : 'Season 10 · '}${esc(i.r)} · GS ${i.g}${i.w ? ' · ' + i.w : ''}</option>`).join('')}</datalist>`;
 }
 // A gem or perk input with its picture and an x to clear it.
 function pin2(path, val, listId, ph) {
@@ -4100,17 +4076,16 @@ function genericOptions(kind, id) {
   const out = Object.values(byGs).map(i => ({
     n: i.n,
     g: i.g,
-    src: i.r === 'Crafting' ? 'Crafted' : 'Drop', // shown as a tag on the button
     d: `${i.inf ? 'infix ' + i.inf + ', ' : ''}${i.rp} fixed perk${i.rp === 1 ? '' : 's'}, ${(i.k || '').length} socket${(i.k || '').length === 1 ? '' : 's'}${i.gi ? ' (the gem takes one)' : ''}`
   }));
-  if (!out.some(o => o.g === 730)) out.push({ n: 'Crafted gear (730 GS)', g: 730, src: 'Crafted', d: '2 fixed perks, 3 sockets (the gem takes one)' });
+  if (!out.some(o => o.g === 730)) out.push({ n: 'Crafted gear (730 GS)', g: 730, d: '2 fixed perks, 3 sockets (the gem takes one)' });
   return out.sort((a, b) => b.g - a.g);
 }
 // The item part of a slot's popup: plain item by gear score, or search for a named item.
 function itemPicker(kind, id, path, val, listId) {
   const opts = genericOptions(kind, id);
   return `<div class="ipick"><div class="ipl">Plain item by gear score</div><div class="gsbtns">${opts
-    .map(o => `<button type="button" class="gsbtn ${val === o.n && !(SLOTEDIT && SLOTEDIT.qf) ? 'on' : ''}" data-gsitem="${esc(path)}|${esc(o.n)}" title="${esc(o.n)} (${o.src === 'Crafted' ? 'crafted' : 'dropped'}): ${esc(o.d)}"><span class="gstop"><b>${o.g}</b><em class="gssrc ${o.src === 'Crafted' ? 'craft' : 'drop'}">${o.src}</em></span><span>${esc(o.d)}</span></button>`)
+    .map(o => `<button type="button" class="gsbtn ${val === o.n ? 'on' : ''}" data-gsitem="${esc(path)}|${esc(o.n)}" title="${esc(o.n)}: ${esc(o.d)}"><b>${o.g}</b><span>${esc(o.d)}</span></button>`)
     .join('')}</div>
     ${typeof seQuickHTML === 'function' ? seQuickHTML(kind, id, path) : ''}
     ${(() => {
@@ -4121,7 +4096,7 @@ function itemPicker(kind, id, path, val, listId) {
         cur = itemLayout(it, val, S.o[S.fp]).r;
       return `<div class="ipl">Fixed perks on this drop <span class="dimtx">(drops vary: the rest of its 5 lines are sockets, and the gem takes one)</span></div><div class="fpbtns">${ch.map(n => `<button type="button" class="fpbtn ${cur === n ? 'on' : ''}" data-fpset="${n}">${n} fixed &middot; ${5 - (itemLayout(it, val, n).inf ? 1 : 0) - itemLayout(it, val, n).fx.length - n} socket${5 - (itemLayout(it, val, n).inf ? 1 : 0) - itemLayout(it, val, n).fx.length - n === 1 ? '' : 's'}</button>`).join('')}</div>`;
     })()}
-    <div class="ipl">Or search any item by name <span class="dimtx">(named, plain drops and crafted, e.g. Gorgon's Rapier)</span></div>${itemField(path, opts.some(o => o.n === val) || genericGear(val) ? '' : val, listId)}
+    <div class="ipl">Or a named item</div>${itemField(path, GENERIC_RAR.includes((itemByName(val) || {}).r) || genericGear(val) ? '' : val, listId)}
     <label class="dimtx tiny oldtog"><input type="checkbox" data-showold ${LS.get('nw_showold', false) ? 'checked' : ''}> Also list older (pre-Nighthaven) items</label></div>`;
 }
 const SLOT_CAP = 5; // no item ever has more than 5 perk lines (gem, infix, fixed perks and charm sockets together)
@@ -4780,7 +4755,7 @@ function applyLoadout(name, L) {
     if (w === G.w1) G.abil[1] = x.a.slice(0, 3);
     else if (w === G.w2) G.abil[2] = x.a.slice(0, 3);
   });
-  G.attrs = Object.assign({ STR: 0, DEX: 0, INT: 0, FOC: 0, CON: 0 }, L.attrs);
+  G.attrs = Object.assign({ STR: 5, DEX: 5, INT: 5, FOC: 5, CON: 5 }, L.attrs);
   const tp = treePicksFromNote(name);
   G.trees = { 1: tp[G.w1] || [], 2: tp[G.w2] || [] };
   [1, 2].forEach(n => {
@@ -4819,7 +4794,7 @@ function gtabsHTML() {
   return `<div class="gtabs" role="tablist">${[
     ['gear', '&#9876; Gear'],
     ['trees', `&#127795; Skill trees <span class="dimtx">${pts}</span>`],
-    ['attrs', `&#128202; Attributes <span class="dimtx ${attrTotal() > 500 ? 'bad' : ''}" id="dimtx">${attrTotal()} / 500 points</span>`]
+    ['attrs', `&#128202; Attributes <span class="dimtx">${attrTotal()}/500</span>`]
   ]
     .map(([k, l]) => `<button type="button" role="tab" class="gtab ${GTAB === k ? 'on' : ''}" aria-selected="${GTAB === k}" data-gtab="${k}">${l}</button>`)
     .join('')}</div>`;
@@ -4892,7 +4867,7 @@ function gearUiEvents() {
     SLOTEDIT = { k, id };
     openView('gear', false);
   }));
-  closeGModal(); // the previous render's popup
+  document.querySelectorAll('body > .gmodal').forEach(x => x.remove()); // the previous render's popup
   const m = document.getElementById('gmodal');
   if (m) {
     document.body.appendChild(m); // out of <main>, so it covers the whole page above the header
@@ -4914,7 +4889,6 @@ function gearUiEvents() {
       if (!inp) return;
       const S = slotRef(SLOTEDIT.k, SLOTEDIT.id);
       S.o[S.fp] = ''; // a new item starts with its usual number of fixed perks
-      SLOTEDIT.qf = ''; // picking by gear score switches the quick filter off
       inp.value = name;
       inp.dispatchEvent(new Event('change', { bubbles: true }));
     }));
@@ -4952,7 +4926,6 @@ function gearUiEvents() {
       if (!SLOTEDIT) return;
       const t = e.target;
       if (t.closest('#gmodal, .pkpop, #pickbox, [data-sloted]')) return;
-      if (typeof SE !== 'undefined' && SE && (!SE.browse || t.closest('.se-ui'))) return; // Site editor: keep it open to edit it
       close();
     });
   }
@@ -4960,7 +4933,6 @@ function gearUiEvents() {
     // Escape closes the popup (unless the perk picker is open, which Escape closes first)
     window.__gmKey = 1;
     document.addEventListener('keydown', e => {
-      if (typeof SE !== 'undefined' && SE && !SE.browse) return; // Site editor uses Escape itself
       if (e.key === 'Escape' && SLOTEDIT && !(typeof PKPOP !== 'undefined' && PKPOP && PKPOP.inp)) close();
     });
   }
@@ -5390,10 +5362,8 @@ function pickerPick(v) {
   inp.dispatchEvent(new Event('change', { bubbles: true }));
 }
 // Close the picker.
-function pickerClose(force) {
+function pickerClose() {
   if (!PKPOP) return;
-  // Site editor: an open option list stays open while you edit it (Browse mode, or "Done", closes it again)
-  if (!force && typeof SE !== 'undefined' && SE && (!SE.browse || (document.activeElement && document.activeElement.closest && document.activeElement.closest('.se-ui')))) return;
   PKPOP.el.style.display = 'none';
   if (PKPOP.inp) {
     PKPOP.inp.setAttribute('aria-expanded', 'false');
@@ -5424,7 +5394,6 @@ function gearEvents() {
   );
   document.querySelectorAll('[data-gi]').forEach(el => {
     el.onchange = () => {
-      if (GM_CLOSING) return; // a late "changed" from the popup being closed (see closeGModal)
       const it = itemByName(el.value);
       if (it) {
         equipItem(it, true);
