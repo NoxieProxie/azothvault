@@ -18,7 +18,7 @@
    being edited, see gear.js), LS (localStorage helper), CFG (site-config.json: worker address etc.).
    ===================================================================================================== */
 
-const BUILD_AT = '2026-11-29 21:58';
+const BUILD_AT = '2026-11-30 14:47';
 let DATA = {},
   META = {},
   NAMES = {},
@@ -3798,13 +3798,13 @@ function attrListHTML(c, v) {
 // Draw all five attribute rows.
 function attrRowsHTML() {
   return ATTR_LIST.map(([k, l, c]) => {
-    const v = +G.attrs[k] || 0;
+    const v = +G.attrs[k] || 5;
     const marks = attrBps(c)
       .map(b => `<span style="left:${b.n / 5}%" class="${v >= b.n ? 'on' : ''}" title="${b.n}"></span>`)
       .join('');
     return `<div class="attrrow">
-      <div class="attrctl"><div class="attrhd"><span>${l}</span><input type="number" class="attrnum" id="av-${k}" min="0" max="500" step="1" value="${v}" data-grn="${k}" aria-label="${l} points"></div>
-        <div class="attrtrack"><input type="range" min="0" max="500" step="1" value="${v}" data-gr="${k}" aria-label="${l}"><div class="attrmarks">${marks}</div></div></div>
+      <div class="attrctl"><div class="attrhd"><span>${l}</span><input type="number" class="attrnum" id="av-${k}" min="5" max="500" step="1" value="${v}" data-grn="${k}" aria-label="${l} points"></div>
+        <div class="attrtrack"><input type="range" min="5" max="500" step="1" value="${v}" data-gr="${k}" aria-label="${l}"><div class="attrmarks">${marks}</div></div></div>
       <ul class="attrbp" id="ab-${k}">${attrListHTML(c, v)}</ul></div>`;
   }).join('');
 }
@@ -4778,7 +4778,7 @@ function gtabsHTML() {
   return `<div class="gtabs" role="tablist">${[
     ['gear', '&#9876; Gear'],
     ['trees', `&#127795; Skill trees <span class="dimtx">${pts}</span>`],
-    ['attrs', `&#128202; Attributes <span class="dimtx">${attrTotal()}/500</span>`]
+    ['attrs', `&#128202; Attributes <span class="dimtx ${attrTotal() > 500 ? 'bad' : ''}" id="dimtx">${attrTotal()} / 500 points</span>`]
   ]
     .map(([k, l]) => `<button type="button" role="tab" class="gtab ${GTAB === k ? 'on' : ''}" aria-selected="${GTAB === k}" data-gtab="${k}">${l}</button>`)
     .join('')}</div>`;
