@@ -18,7 +18,7 @@
    being edited, see gear.js), LS (localStorage helper), CFG (site-config.json: worker address etc.).
    ===================================================================================================== */
 
-const BUILD_AT = '2026-11-30 17:02';
+const BUILD_AT = '2026-11-30 17:31';
 let DATA = {},
   META = {},
   NAMES = {},
@@ -3449,7 +3449,7 @@ function resolveBis(txt) {
     11. My loadouts + webhooks . viewMyLo, hookApi, postToMyDiscord
    Data: G = the loadout being edited (saved to localStorage as nw_gear), PERKS = gear_perks.json,
          POOLS = perk_pools.json, ITEMDB = items.json, TREES = trees.json.
-   Last edited: 2026/11/30 16:55 - item search lists every item for the slot (plain drops and crafted gear too, e.g. Gorgon's Rapier); closing the popup no longer runs an item change twice; Drop / Crafted tag on the gear-score buttons; a quick filter unselects the gear-score buttons; the slot popup and option lists stay open while the Site editor edits them. Before that, 29 Nov 2026 - quick filter buttons in the item popup and Admin > Site editor tab (siteedit.js); skill tree lines from the game data (nodeReq); attributes in steps of 1; jewellery gems without runeglass; any skill charm on armour and jewellery; World drop 2 or 3 fixed perks; word search in the picker; simpler builder (tabs, slot cards, a popup under each card, plain items by gear score, 1-3 fixed perks on plain drops); 5-slot rule, Season 10 vs pre-Nighthaven gear, no duplicate perks, per-item perk lists (perk_pools.json); tidied and commented.
+   Last edited: 2026/11/30 16:55 - item search lists every item for the slot (plain drops and crafted gear too, e.g. Gorgon's Rapier); closing the popup no longer runs an item change twice; Drop / Crafted tag on the gear-score buttons; skill tree lines join the nearest earlier node in the chain (treeLineFrom); a quick filter unselects the gear-score buttons; the slot popup and option lists stay open while the Site editor edits them. Before that, 29 Nov 2026 - quick filter buttons in the item popup and Admin > Site editor tab (siteedit.js); skill tree lines from the game data (nodeReq); attributes in steps of 1; jewellery gems without runeglass; any skill charm on armour and jewellery; World drop 2 or 3 fixed perks; word search in the picker; simpler builder (tabs, slot cards, a popup under each card, plain items by gear score, 1-3 fixed perks on plain drops); 5-slot rule, Season 10 vs pre-Nighthaven gear, no duplicate perks, per-item perk lists (perk_pools.json); tidied and commented.
    ===================================================================================================== */
 
 let PERKS = null,
@@ -3503,6 +3503,26 @@ function nodeReq(t, n) {
   if ('q' in n) return n.q;
   const c = treeChain(t, n);
   return c.length ? c[c.length - 1] : '';
+}
+// Where a skill tree node's line comes from. All nodes that need the same ability form a chain: the ability, then its
+// nodes from top to bottom (the upgrade under it before a side node on the same row). A node joins the nearest node
+// earlier in that chain, so e.g. Spiky Reach joins Deadly Path next to it instead of a long line up to Ice Spikes.
+// Which nodes are locked still follows the game data (nodeReq); this only changes the drawing.
+function treeLineFrom(t, n, at) {
+  const root = n.q && at[n.q];
+  if (!root) return null;
+  const order = x => (x === root ? -1 : x.r * 10 + (x.k === 'P' ? 5 : 0) + Math.abs(x.c - root.c) / 10);
+  const before = [root, ...t.nodes.filter(x => x !== n && x.q === n.q && order(x) < order(n))];
+  let best = root,
+    bd = Infinity;
+  for (const x of before) {
+    const d = Math.hypot(x.r - n.r, x.c - n.c) + (x.r === n.r ? 0.01 : 0); // a tie goes to the node above
+    if (d < bd) {
+      bd = d;
+      best = x;
+    }
+  }
+  return best;
 }
 // Is a skill tree node picked, available or locked?
 function treeNodeState(t, n, ps) {
@@ -3600,9 +3620,11 @@ function skillTreeHTML(wt, picks, slotN) {
             `<line x1="${p.c * P + C}" y1="${p.r * P + C}" x2="${q.c * P + C}" y2="${q.r * P + C}" class="${ps.has(p.n) && ps.has(q.n) ? 'lit' : ''}"/>`
           );
         if (t.nodes.some(n => 'q' in n))
-          // the game's own links: one line from each node to the node it needs
+          // the game's own links, drawn like the game: each node joins the nearest node before it in the same chain
+          // (the ability it needs, or another node that needs the same ability), not straight back to the ability
           t.nodes.forEach(n => {
-            if (n.q && at[n.q]) line(at[n.q], n);
+            const from = treeLineFrom(t, n, at);
+            if (from) line(from, n);
           });
         else
         t.nodes
