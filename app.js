@@ -18,7 +18,7 @@
    being edited, see gear.js), LS (localStorage helper), CFG (site-config.json: worker address etc.).
    ===================================================================================================== */
 
-const BUILD_AT = '2026-11-30 14:47';
+const BUILD_AT = '2026-11-30 14:55';
 let DATA = {},
   META = {},
   NAMES = {},
@@ -11881,10 +11881,15 @@ function favsEvents() {
 /* =====================================================================================================
    feedback.js - the "Ideas and problems" form, the owner's feedback inbox in Admin, and the changelog.
    Messages go to the helper worker (/feedback).
-   Last edited: 29 Nov 2026 - tidied layout and added notes.
+   Screenshots: up to 3 per message, pasted (Ctrl+V), dragged in or chosen from a folder. Each one is redrawn in the browser
+   (fbShrink) to at most 1600px and about 600 KB, which also removes hidden photo data such as location. Only the owner
+   can see them (Admin > Ideas and problems > Show screenshots); the helper keeps them for 90 days.
+   Last edited: 30 Nov 2026 - screenshots on ideas and problem reports (paste, drag or choose files).
    ===================================================================================================== */
 
-let FB = { kind: 'idea', page: '', sent: false };
+let FB = { kind: 'idea', page: '', sent: false, imgs: [] }; // imgs: screenshots waiting to be sent (data: URLs)
+const FB_MAXIMG = 3,
+  FB_IMGBYTES = 600e3; // the helper refuses pictures over 900 KB; this leaves room
 let FBLIST = null,
   FBERR = '',
   FBFILT = { kind: '', status: 'open' };
@@ -11912,6 +11917,7 @@ async function fbApi(body) {
 function openFeedback(kind) {
   FB.kind = kind === 'problem' ? 'problem' : 'idea';
   FB.sent = false;
+  FB.imgs = [];
   FB.page =
     current && current.kind === 'note'
       ? location.href.split('?')[0]
@@ -11959,10 +11965,100 @@ function viewFeedback() {
       <button class="fbkind ${FB.kind === 'problem' ? 'on' : ''}" data-fbk="problem" role="radio" aria-checked="${FB.kind === 'problem'}"><b>&#128030; A problem</b><span>Something broken, wrong or out of date</span></button></div>
     <label class="lof"><span>Title</span><input id="fbt" class="pk" maxlength="100" placeholder="${FB.kind === 'problem' ? 'e.g. The Hive of Gorgons boss table shows the wrong weakness' : 'e.g. Add a timer for respawning bosses'}"></label>
     <label class="lof"><span>Details</span><textarea id="fbb" class="pk" rows="6" maxlength="2000" placeholder="${FB.kind === 'problem' ? 'What happened, and what did you expect? Which item, build or page?' : 'What would it do, and how would you use it?'}"></textarea></label>
+    <div class="fbshots" id="fbshots">
+      <div class="fbdrop">&#128206; <b>Screenshots</b> <span>paste one (Ctrl+V), drag them here, or</span> <button type="button" class="mini" id="fbpick">choose files</button>
+        <span class="dimtx tiny">Up to ${FB_MAXIMG}. Only the site owner sees them.</span></div>
+      <input type="file" id="fbfile" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>
+      <div class="fbthumbs" id="fbthumbs">${fbThumbsHTML()}</div></div>
     ${FB.page ? `<label class="amon"><input type="checkbox" id="fbp" checked> Include the page I was on <span class="dimtx tiny">${esc(decodeURIComponent(FB.page.replace(/^https?:\/\/[^/]+\/?/, '')).slice(0, 80) || 'home')}</span></label>` : ''}
     <div class="lbtns"><button class="mini go" id="fbsend">Send to the site owner</button><span class="dimtx tiny">Sent as ${esc(u.name)}. See the <a href="privacy.html">Privacy Policy</a>.</span></div></div>`
   );
 }
+// The screenshots waiting to be sent, each with a remove button.
+function fbThumbsHTML() {
+  return FB.imgs
+    .map((d, i) => `<figure class="fbthumb"><img src="${d}" alt="Screenshot ${i + 1}"><button type="button" class="mini" data-fbrm="${i}" aria-label="Remove screenshot ${i + 1}">&times;</button></figure>`)
+    .join('');
+}
+// Redraw the thumbnails only (so whatever you've typed stays put).
+function fbThumbsDraw() {
+  const t = document.getElementById('fbthumbs');
+  if (!t) return;
+  t.innerHTML = fbThumbsHTML();
+  t.querySelectorAll('[data-fbrm]').forEach(
+    b =>
+      (b.onclick = () => {
+        FB.imgs.splice(+b.dataset.fbrm, 1);
+        fbThumbsDraw();
+      })
+  );
+}
+// Load a picture file so it can be redrawn.
+function fbLoadImg(file) {
+  return new Promise((ok, bad) => {
+    const u = URL.createObjectURL(file),
+      im = new Image();
+    im.onload = () => {
+      URL.revokeObjectURL(u);
+      ok(im);
+    };
+    im.onerror = () => {
+      URL.revokeObjectURL(u);
+      bad(new Error("that file isn't a picture this browser can read"));
+    };
+    im.src = u;
+  });
+}
+// Make a screenshot small enough to send: at most 1600px on its longest side, about 600 KB, WebP (JPEG if the browser
+// can't make WebP). Redrawing it also drops hidden photo data (camera, location).
+async function fbShrink(file) {
+  if (!/^image\/(png|jpe?g|webp|gif)$/i.test(file.type)) throw new Error('only PNG, JPEG, WebP or GIF pictures');
+  if (file.size > 20e6) throw new Error('that picture is over 20 MB');
+  const im = await fbLoadImg(file);
+  let max = 1600,
+    q = 0.85,
+    out = '';
+  for (let k = 0; k < 7; k++) {
+    const s = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight)),
+      c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(im.naturalWidth * s));
+    c.height = Math.max(1, Math.round(im.naturalHeight * s));
+    c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+    out = c.toDataURL('image/webp', q);
+    if (!out.startsWith('data:image/webp')) out = c.toDataURL('image/jpeg', q);
+    if (out.length * 0.75 <= FB_IMGBYTES) return out;
+    q = Math.max(0.5, q - 0.1);
+    max = Math.round(max * 0.82);
+  }
+  return out;
+}
+// Add pictures from a paste, a drop or the file picker (up to the limit).
+async function fbAddFiles(files) {
+  const list = [...files].filter(f => f && /^image\//.test(f.type));
+  if (!list.length) return;
+  for (const f of list) {
+    if (FB.imgs.length >= FB_MAXIMG) {
+      toast(`Up to ${FB_MAXIMG} screenshots`);
+      break;
+    }
+    try {
+      FB.imgs.push(await fbShrink(f));
+    } catch (e) {
+      toast("Couldn't add " + (f.name || 'that picture') + ': ' + e.message);
+    }
+  }
+  fbThumbsDraw();
+}
+// Pasting a picture anywhere on the Ideas and problems page adds it (text pastes work as normal).
+document.addEventListener('paste', e => {
+  if (!(current && current.kind === 'view' && current.v === 'feedback') || !document.getElementById('fbshots')) return;
+  const files = [...((e.clipboardData && e.clipboardData.items) || [])]
+    .filter(i => i.kind === 'file' && /^image\//.test(i.type))
+    .map(i => i.getAsFile());
+  if (!files.length) return;
+  e.preventDefault();
+  fbAddFiles(files);
+});
 // Wire up the feedback form.
 function feedbackEvents() {
   const m = document.getElementById('main');
@@ -11977,6 +12073,30 @@ function feedbackEvents() {
         document.getElementById('fbb').value = d;
       })
   );
+  // screenshots: choose files, drag and drop
+  const pick = document.getElementById('fbpick'),
+    file = document.getElementById('fbfile'),
+    zone = document.getElementById('fbshots');
+  if (pick && file) {
+    pick.onclick = () => file.click();
+    file.onchange = () => {
+      fbAddFiles(file.files);
+      file.value = '';
+    };
+  }
+  if (zone) {
+    zone.ondragover = e => {
+      e.preventDefault();
+      zone.classList.add('drag');
+    };
+    zone.ondragleave = () => zone.classList.remove('drag');
+    zone.ondrop = e => {
+      e.preventDefault();
+      zone.classList.remove('drag');
+      fbAddFiles(e.dataTransfer.files);
+    };
+  }
+  fbThumbsDraw();
   const lg = m.querySelector('[data-fblogin]');
   if (lg) lg.addEventListener('click', () => LS.set('nw_after_login', 'feedback'));
   const s = document.getElementById('fbsend');
@@ -11992,8 +12112,9 @@ function feedbackEvents() {
     s.disabled = true;
     s.textContent = 'Sending…';
     try {
-      await fbApi({ op: 'send', kind: FB.kind, title, body, page: pg && pg.checked ? FB.page : '' });
+      await fbApi({ op: 'send', kind: FB.kind, title, body, page: pg && pg.checked ? FB.page : '', imgs: FB.imgs });
       FB.sent = true;
+      FB.imgs = [];
       openView('feedback', false);
     } catch (e) {
       s.disabled = false;
@@ -12042,6 +12163,7 @@ function fbAdminHTML() {
         x => `<div class="locard fbitem ${x.kind}"><div class="fbmain">
       <div class="fbtop"><span class="fbtag ${x.kind}">${x.kind === 'problem' ? '&#128030; Problem' : '&#128161; Idea'}</span><b>${esc(x.title)}</b></div>
       ${x.body ? `<div class="fbbody">${esc(x.body)}</div>` : ''}
+      ${x.imgs ? `<div class="fbimgs" data-fbimgs="${esc(x.id)}">${FBIMG[x.id] ? FBIMG[x.id].map((d, i) => `<button type="button" class="fbimgbtn" data-fbbig="${esc(x.id)}:${i}" aria-label="Open screenshot ${i + 1}"><img src="${d}" alt=""></button>`).join('') : `<button class="mini" data-fbshow="${esc(x.id)}" data-n="${x.imgs}">&#128206; Show ${x.imgs} screenshot${x.imgs === 1 ? '' : 's'}</button>`}</div>` : ''}
       <div class="dimtx tiny">From ${esc((x.by && x.by.name) || 'someone')} (@${esc((x.by && x.by.user) || '')}) &middot; ${new Date(x.at).toLocaleString()}${x.page ? ` &middot; <a href="${esc(x.page)}">the page they were on</a>` : ''}</div></div>
     <div class="lobtns"><select class="mini" data-fbst="${esc(x.id)}" aria-label="Status">${Object.entries(
       FB_STATUS
@@ -12053,9 +12175,54 @@ function fbAdminHTML() {
       .join('') || '<p class="empty">Nothing here.</p>'
   }`;
 }
+const FBIMG = {}; // screenshots loaded in the inbox, by report id
+// Owner: a screenshot full size, over the page (click or Escape closes it).
+function fbBig(src) {
+  const o = document.createElement('div');
+  o.className = 'fbbig';
+  o.setAttribute('role', 'dialog');
+  o.setAttribute('aria-label', 'Screenshot');
+  o.innerHTML = `<img src="${src}" alt="Screenshot"><button class="mini" aria-label="Close">&times;</button>`;
+  const close = () => {
+    o.remove();
+    removeEventListener('keydown', key);
+  };
+  const key = e => e.key === 'Escape' && close();
+  o.onclick = close;
+  addEventListener('keydown', key);
+  document.body.appendChild(o);
+}
 // Owner: buttons in the feedback inbox (mark done, delete, reply).
 function fbAdminEvents() {
   const m = document.getElementById('main');
+  m.querySelectorAll('[data-fbshow]').forEach(
+    b =>
+      (b.onclick = async () => {
+        const id = b.dataset.fbshow,
+          n = +b.dataset.n;
+        b.disabled = true;
+        b.textContent = 'Loading…';
+        try {
+          const out = [];
+          for (let i = 0; i < n; i++) {
+            const d = await fbApi({ op: 'img', id, n: i });
+            if (d.data) out.push(d.data);
+          }
+          FBIMG[id] = out;
+          if (!out.length) toast('Those screenshots have expired (they are kept for 90 days)');
+        } catch (e) {
+          toast("Couldn't load them: " + e.message);
+        }
+        openView('admin', false);
+      })
+  );
+  m.querySelectorAll('[data-fbbig]').forEach(
+    b =>
+      (b.onclick = () => {
+        const [id, i] = b.dataset.fbbig.split(':');
+        fbBig(FBIMG[id][+i]);
+      })
+  );
   const r = document.getElementById('fbref');
   if (r)
     r.onclick = () => {

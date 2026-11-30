@@ -5,7 +5,7 @@
    panel can recolour the site. Rough order: page layout and menu, note pages and tables, item / perk
    pictures, the loadout builder (sockets .skt-O/D/S/A, red .misfit warnings, the .pkpop picker),
    calculators, Admin, then phone layout (@media max-width 900px) at the end.
-   Last edited: 29 Nov 2026 - site editor toolbar, outlines and popup; quick filter buttons; seasonal home banner, rarity glows, build card colours, section dividers, boss strips, countdown ring, attribute number box, builder tabs and slot cards; tidied layout and added notes.
+   Last edited: 30 Nov 2026 - screenshots on ideas and problem reports. Before that, 29 Nov 2026 - site editor toolbar, outlines and popup; quick filter buttons; seasonal home banner, rarity glows, build card colours, section dividers, boss strips, countdown ring, attribute number box, builder tabs and slot cards; tidied layout and added notes.
    ===================================================================================================== */
 
 * {
@@ -6431,4 +6431,92 @@ article h2::after {
   .segrid {
     grid-template-columns: 1fr;
   }
+}
+
+/* screenshots on ideas and problem reports */
+.fbshots {
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin: 10px 0;
+}
+.fbshots.drag {
+  border-color: var(--gold);
+  background: rgba(207, 165, 87, 0.06);
+}
+.fbdrop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+.fbthumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.fbthumbs:not(:empty) {
+  margin-top: 10px;
+}
+.fbthumb {
+  position: relative;
+  margin: 0;
+}
+.fbthumb img {
+  display: block;
+  height: 90px;
+  max-width: 180px;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+}
+.fbthumb button {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  padding: 0 7px;
+}
+.fbimgs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0;
+}
+.fbimgbtn {
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: none;
+  cursor: zoom-in;
+}
+.fbimgbtn:hover,
+.fbimgbtn:focus-visible {
+  border-color: var(--gold);
+}
+.fbimgbtn img {
+  display: block;
+  height: 110px;
+  max-width: 220px;
+  object-fit: cover;
+  border-radius: 5px;
+}
+.fbbig {
+  position: fixed;
+  inset: 0;
+  z-index: 1500;
+  background: rgba(0, 0, 0, 0.85);
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  cursor: zoom-out;
+}
+.fbbig img {
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 6px;
+}
+.fbbig button {
+  position: absolute;
+  top: 16px;
+  right: 16px;
 }
