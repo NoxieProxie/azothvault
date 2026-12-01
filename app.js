@@ -1,8 +1,20 @@
 /* ============ Azoth Vault browser v2 ============
    Azoth Vault (https://azothvault.com) · © 2026 NoxieProxie. All rights reserved.
    Copying or re-hosting this code, design or the written guides is not allowed without permission. azv-2ue53jgfm6
-   Last edited: 2026/11/30 17:00 - closeGModal: closing the slot popup no longer runs an item change twice. Before that, 29 Nov 2026 - Seasonal home banner (detailed scenes, own pictures, countdown ring, welcome fade), boss strips, build card role colours and weapon pictures; loads perk_pools.json; tidied and commented.
+   Last edited: 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 2026/11/30 17:00 - closeGModal: closing the slot popup no longer runs an item change twice. Before that, 29 Nov 2026 - Seasonal home banner (detailed scenes, own pictures, countdown ring, welcome fade), boss strips, build card role colours and weapon pictures; loads perk_pools.json; tidied and commented.
    ================================================== */
+
+/* ---------------- DATA KEYS (the game data uses one-letter keys to keep files small) ----------------
+   Items (ITEMS / items.json):
+     n name     i id        s slot      w weight      t weapon type   r kind       g gear score
+     p perks    e set       d description             x icon          src sources  k sockets
+     kp charms already in the sockets    fx fixed perks    inf infix      gi gem takes an any-type socket
+     gp gem already in place             ng no gem slot    pre pre-Nighthaven item
+     rp number of rolled perks           pl / pc pool indexes into perk_pools.json
+   Perks (PERKS):  n name  t type (Gem / OffensiveCharm / DefensiveCharm / SkillCharm / Generated)
+                   s slots  w weapons  d description  f effects
+   Local names in this file are full words; only these data keys stay short.
+   -------------------------------------------------------------------------------------------------------- */
 
 /* =====================================================================================================
    app2.js - the core of Azoth Vault. Everything else (calc.js, gear.js, ...) is pasted into this file just
@@ -18,7 +30,7 @@
    being edited, see gear.js), LS (localStorage helper), CFG (site-config.json: worker address etc.).
    ===================================================================================================== */
 
-const BUILD_AT = '2026-12-01 11:11';
+const BUILD_AT = '2026-12-01 13:40';
 let DATA = {},
   META = {},
   NAMES = {},
@@ -30,26 +42,26 @@ let current = null,
 
 /* ---------- storage ---------- */
 const LS = {
-  get(k, d) {
+  get(key, d) {
     try {
-      const v = localStorage.getItem(k);
-      return v === null ? d : JSON.parse(v);
-    } catch (e) {
+      const value = localStorage.getItem(key);
+      return value === null ? d : JSON.parse(value);
+    } catch (error) {
       return d;
     }
   },
-  set(k, v) {
+  set(key, value) {
     try {
-      localStorage.setItem(k, JSON.stringify(v));
+      localStorage.setItem(key, JSON.stringify(value));
       return true;
-    } catch (e) {
+    } catch (error) {
       return false;
     }
   },
-  del(k) {
+  del(key) {
     try {
-      localStorage.removeItem(k);
-    } catch (e) {}
+      localStorage.removeItem(key);
+    } catch (error) {}
   }
 };
 let pins = LS.get('nw_pins', []);
@@ -75,11 +87,11 @@ const WALIAS = [
   [/^flail\b/i, 'Flail']
 ];
 // Weapon name aliases (e.g. "SnS" -> Sword and Shield).
-function walias(t) {
-  t = stripTags(t || '')
+function walias(weaponText) {
+  weaponText = stripTags(weaponText || '')
     .replace(/\*/g, '')
     .trim();
-  for (const [re, w] of WALIAS) if (re.test(t)) return w;
+  for (const [pattern, w] of WALIAS) if (pattern.test(weaponText)) return w;
   return '';
 }
 // icons ship as one WebP sprite sheet; cut it into small images once at load
@@ -88,16 +100,16 @@ async function sliceSprite(url, meta) {
   const bmp = await createImageBitmap(blob);
   const T = meta.tile,
     C = meta.cols,
-    cv = document.createElement('canvas');
-  cv.width = T;
-  cv.height = T;
-  const cx = cv.getContext('2d'),
+    element = document.createElement('canvas');
+  element.width = T;
+  element.height = T;
+  const ctx = element.getContext('2d'),
     out = {};
-  for (const k in meta.idx) {
-    const i = meta.idx[k];
-    cx.clearRect(0, 0, T, T);
-    cx.drawImage(bmp, (i % C) * T, Math.floor(i / C) * T, T, T, 0, 0, T, T);
-    out[k] = cv.toDataURL('image/webp');
+  for (const key in meta.idx) {
+    const index = meta.idx[key];
+    ctx.clearRect(0, 0, T, T);
+    ctx.drawImage(bmp, (index % C) * T, Math.floor(index / C) * T, T, T, 0, 0, T, T);
+    out[key] = element.toDataURL('image/webp');
   }
   return out;
 }
@@ -108,8 +120,8 @@ function icoFor(n, w) {
     .replace(/&amp;/g, '&')
     .trim()
     .replace(/\s+II$/, '');
-  const k = (w && ICO.ab[w + '|' + n]) || ICO.perk[n] || ICO.perk[n + ' II'] || ICO.ab[n];
-  return k && ICO.img[k] ? ICO.img[k] : '';
+  const key = (w && ICO.ab[w + '|' + n]) || ICO.perk[n] || ICO.perk[n + ' II'] || ICO.ab[n];
+  return key && ICO.img[key] ? ICO.img[key] : '';
 }
 // An <img> tag for a small picture.
 const IMG = (src, n) => `<img class="ico" src="${src}" alt="" title="${esc(n)}">`;
@@ -123,34 +135,34 @@ function noteIcon(n, size = 22) {
   const T = NOTEICO.tile,
     C = NOTEICO.cols,
     sheet = Math.floor(x / NOTEICO.per),
-    j = x % NOTEICO.per,
+    innerIndex = x % NOTEICO.per,
     sc = size / T;
-  return `<span class="iic" style="width:${size}px;height:${size}px;background-image:url(${NOTEICO.urls[sheet]});background-size:${C * T * sc}px auto;background-position:-${(j % C) * T * sc}px -${Math.floor(j / C) * T * sc}px" title="${esc(n)}"></span>`;
+  return `<span class="iic" style="width:${size}px;height:${size}px;background-image:url(${NOTEICO.urls[sheet]});background-size:${C * T * sc}px auto;background-position:-${(innerIndex % C) * T * sc}px -${Math.floor(innerIndex / C) * T * sc}px" title="${esc(n)}"></span>`;
 }
 // Picture for an item name written in a note.
 function itemIco(n) {
   n = stripTags(n).replace(/&amp;/g, '&').replace(/&#39;/g, "'").trim();
   if (n.length < 3 || n.length > 60) return '';
-  const ni = noteIcon(n);
-  if (ni) return ni;
+  const iconUrl = noteIcon(n);
+  if (iconUrl) return iconUrl;
   if (typeof ITEMDB !== 'undefined' && ITEMDB) {
     if (!ITEMDB.byLc) {
       ITEMDB.byLc = {};
-      ITEMDB.items.forEach(i => {
-        const k = i.n.toLowerCase();
-        if (!ITEMDB.byLc[k]) ITEMDB.byLc[k] = i;
+      ITEMDB.items.forEach(innerItem => {
+        const key = innerItem.n.toLowerCase();
+        if (!ITEMDB.byLc[key]) ITEMDB.byLc[key] = innerItem;
       });
     }
-    const it = ITEMDB.byLc[n.toLowerCase()];
-    if (it && it.x >= 0) return itemIcon(it, 22);
+    const item = ITEMDB.byLc[n.toLowerCase()];
+    if (item && item.x >= 0) return itemIcon(item, 22);
   }
   if (typeof CR !== 'undefined' && CR && CRSHEETS.length) {
     if (!CR.byName) {
       CR.byName = {};
-      for (const [id, v] of Object.entries(CR.items))
-        if (v[2] >= 0) {
-          const k = v[0].toLowerCase();
-          if (!CR.byName[k]) CR.byName[k] = id;
+      for (const [key, value] of Object.entries(CR.items))
+        if (value[2] >= 0) {
+          const innerKey = value[0].toLowerCase();
+          if (!CR.byName[innerKey]) CR.byName[innerKey] = key;
         }
     }
     const id = CR.byName[n.toLowerCase()];
@@ -161,20 +173,20 @@ function itemIco(n) {
 /* gem perks ("Cruel IV") and charms ("Gravity Well" skill charm, "Slash Harnessing") get their gem/charm picture, with hover text saying which gem or charm it is */
 let GCRX = null;
 // Picture for a gem or charm (with hover text).
-function gcIcon(k) {
-  const g = NOTEICO.gc[k];
+function gcIcon(key) {
+  const g = NOTEICO.gc[key];
   if (!g) return '';
   const T = NOTEICO.tile,
     C = NOTEICO.cols,
     sheet = Math.floor(g[0] / NOTEICO.per),
-    j = g[0] % NOTEICO.per,
+    innerIndex = g[0] % NOTEICO.per,
     size = 22,
     sc = size / T;
-  return `<span class="iic gci" style="width:${size}px;height:${size}px;background-image:url(${NOTEICO.urls[sheet]});background-size:${C * T * sc}px auto;background-position:-${(j % C) * T * sc}px -${Math.floor(j / C) * T * sc}px" title="${esc(g[1])}" aria-label="${esc(g[1].split('\n')[0])}"></span>`;
+  return `<span class="iic gci" style="width:${size}px;height:${size}px;background-image:url(${NOTEICO.urls[sheet]});background-size:${C * T * sc}px auto;background-position:-${(innerIndex % C) * T * sc}px -${Math.floor(innerIndex / C) * T * sc}px" title="${esc(g[1])}" aria-label="${esc(g[1].split('\n')[0])}"></span>`;
 }
 // Picture for a trade skill material name.
-function tsNameIcon(k) {
-  const g = TSD.names[k];
+function tsNameIcon(key) {
+  const g = TSD.names[key];
   if (!g) return '';
   const T = TSD.tile,
     C = TSD.cols,
@@ -186,13 +198,13 @@ function tsNameIcon(k) {
 function gcDeco(html) {
   if (!NOTEICO || !NOTEICO.gc) return html; // (gem/charm data and the tradeskill names both arrive at start-up)
   if (!GCRX) {
-    const q = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const ks = Object.keys(NOTEICO.gc).sort((a, b) => b.length - a.length);
+    const q = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const keys = Object.keys(NOTEICO.gc).sort((first, second) => second.length - first.length);
     GCRX = {
       gem: new RegExp(
         '\\b(' +
-          ks
-            .filter(k => NOTEICO.gc[k][2] === 'gem')
+          keys
+            .filter(key => NOTEICO.gc[key][2] === 'gem')
             .map(q)
             .join('|') +
           ')\\b',
@@ -200,8 +212,8 @@ function gcDeco(html) {
       ),
       charm: new RegExp(
         '\\b(' +
-          ks
-            .filter(k => NOTEICO.gc[k][2] === 'charm')
+          keys
+            .filter(key => NOTEICO.gc[key][2] === 'charm')
             .map(q)
             .join('|') +
           ')\\b',
@@ -210,11 +222,11 @@ function gcDeco(html) {
     };
   }
   if (typeof TSD !== 'undefined' && TSD && TSD.names && !GCRX.ts) {
-    const q = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const q = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     GCRX.ts = new RegExp(
       '\\b(' +
         Object.keys(TSD.names)
-          .sort((a, b) => b.length - a.length)
+          .sort((first, second) => second.length - first.length)
           .map(q)
           .join('|') +
         ')\\b',
@@ -226,23 +238,23 @@ function gcDeco(html) {
   let inTag = 0,
     prevIco = false;
   return parts
-    .map(p => {
-      if (p.startsWith('<')) {
-        prevIco = /class="(ico|iic)/.test(p) || (prevIco && /^<\/span>$/.test(p));
-        return p;
+    .map(part => {
+      if (part.startsWith('<')) {
+        prevIco = /class="(ico|iic)/.test(part) || (prevIco && /^<\/span>$/.test(part));
+        return part;
       }
-      if (!p) return p;
-      let out = p.replace(GCRX.gem, (m, _, off) => (off === 0 && prevIco ? m : gcIcon(m.toLowerCase()) + m));
+      if (!part) return part;
+      let out = part.replace(GCRX.gem, (m, _, off) => (off === 0 && prevIco ? m : gcIcon(m.toLowerCase()) + m));
       if (charm) {
         out = out.replace(/\b(\w+)(?= or \w+ Harnessing\b)/g, m =>
           NOTEICO.gc[(m + ' harnessing').toLowerCase()] ? gcIcon((m + ' harnessing').toLowerCase()) + m : m
         );
         out = out
           .split(/(<[^>]+>)/)
-          .map(q =>
-            q.startsWith('<')
-              ? q
-              : q.replace(GCRX.charm, (m, _, off) => (off === 0 && prevIco ? m : gcIcon(m.toLowerCase()) + m))
+          .map(innerPart =>
+            innerPart.startsWith('<')
+              ? innerPart
+              : innerPart.replace(GCRX.charm, (m, _, off) => (off === 0 && prevIco ? m : gcIcon(m.toLowerCase()) + m))
           )
           .join('');
       }
@@ -250,14 +262,14 @@ function gcDeco(html) {
         const seen = new Set();
         out = out
           .split(/(<[^>]+>)/)
-          .map(q =>
-            q.startsWith('<')
-              ? q
-              : q.replace(GCRX.ts, (m, _, off) => {
-                  const k = m.toLowerCase();
-                  if (seen.has(k) || (off === 0 && prevIco)) return m;
-                  seen.add(k);
-                  return tsNameIcon(k) + m;
+          .map(innerPart =>
+            innerPart.startsWith('<')
+              ? innerPart
+              : innerPart.replace(GCRX.ts, (m, _, off) => {
+                  const key = m.toLowerCase();
+                  if (seen.has(key) || (off === 0 && prevIco)) return m;
+                  seen.add(key);
+                  return tsNameIcon(key) + m;
                 })
           )
           .join('');
@@ -351,83 +363,83 @@ function deco(html, w) {
   if (!ICO) return html;
   let done = false;
   html = html.replace(/<strong>([^<]{3,60})<\/strong>/g, (m, n) => {
-    const s = icoFor(n, w);
-    if (s) {
+    const innerIconUrl = icoFor(n, w);
+    if (innerIconUrl) {
       done = true;
-      return IMG(s, n) + m;
+      return IMG(innerIconUrl, n) + m;
     }
-    const ii = itemIco(n);
-    if (ii) {
+    const innerInnerIndex = itemIco(n);
+    if (innerInnerIndex) {
       done = true;
-      return ii + m;
+      return innerInnerIndex + m;
     }
     return m;
   });
   if (done || /<[^>]+>/.test(html)) return html;
-  const t = html.trim();
-  if (!t) return html;
-  const s = icoFor(t, w);
-  if (s) return IMG(s, t) + html;
-  const ii = itemIco(t);
-  if (ii) return ii + html;
-  if (t.includes(', '))
-    return t
+  const text = html.trim();
+  if (!text) return html;
+  const iconUrl = icoFor(text, w);
+  if (iconUrl) return IMG(iconUrl, text) + html;
+  const innerIndex = itemIco(text);
+  if (innerIndex) return innerIndex + html;
+  if (text.includes(', '))
+    return text
       .split(', ')
-      .map(x => {
-        const s2 = icoFor(x.replace(/\s*\(.*\)$/, ''), w);
-        return s2 ? IMG(s2, x) + x : x;
+      .map(part => {
+        const innerIconUrl = icoFor(part.replace(/\s*\(.*\)$/, ''), w);
+        return innerIconUrl ? IMG(innerIconUrl, part) + part : part;
       })
       .join(', ');
   return html;
 }
 
 /* ---------- markdown ---------- */
-const esc = s =>
-  String(s)
+const esc = text =>
+  String(text)
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
 // remove HTML tags completely (repeats until nothing is left, then drops any stray < or >)
-const unesc = s =>
-  String(s)
+const unesc = text =>
+  String(text)
     .replace(/&#39;/g, "'")
     .replace(/&quot;/g, '"')
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
     .replace(/&amp;/g, '&');
 // Remove HTML tags from a text.
-function stripTags(s) {
-  s = String(s == null ? '' : s);
-  let p;
+function stripTags(text) {
+  text = String(text == null ? '' : text);
+  let previous;
   do {
-    p = s;
-    s = s.replace(/<[^<>]*>/g, '');
-  } while (s !== p);
-  return s.replace(/[<>]/g, '');
+    previous = text;
+    text = text.replace(/<[^<>]*>/g, '');
+  } while (text !== previous);
+  return text.replace(/[<>]/g, '');
 }
 // Remove HTML comments from a text.
-function stripComments(s) {
-  s = String(s == null ? '' : s);
-  let p;
+function stripComments(text) {
+  text = String(text == null ? '' : text);
+  let previous;
   do {
-    p = s;
-    s = s.replace(/<!--[\s\S]*?-->/g, '');
-  } while (s !== p);
-  return s.replace(/<!--|-->/g, '');
+    previous = text;
+    text = text.replace(/<!--[\s\S]*?-->/g, '');
+  } while (text !== previous);
+  return text.replace(/<!--|-->/g, '');
 }
 // Turn a name into a safe id (lower case, dashes).
-const slug = s =>
-  String(s)
+const slug = text =>
+  String(text)
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
 // Markdown for one line: bold, italics, links, [[wiki links]], code.
-function inline(s) {
-  s = esc(s);
-  s = s.replace(/`([^`]+)`/g, (m, a) => `<code>${a}</code>`);
-  s = s.replace(/\[\[([^\]]+?)\]\]/g, (m, inner) => {
+function inline(text) {
+  text = esc(text);
+  text = text.replace(/`([^`]+)`/g, (m, a) => `<code>${a}</code>`);
+  text = text.replace(/\[\[([^\]]+?)\]\]/g, (m, inner) => {
     let [tgt, alias] = inner.split(/\\?\|/);
     tgt = unesc((tgt || '').trim());
     alias = (alias || esc(tgt.startsWith('#') ? tgt.slice(1) : tgt)).trim();
@@ -436,23 +448,23 @@ function inline(s) {
     if (NAMES[base]) return `<a class="wl" href="#" data-note="${esc(base)}">${alias}</a>`;
     return `<span class="wl dead" title="no page called ${esc(base)}">${alias}</span>`;
   });
-  s = s.replace(
+  text = text.replace(
     /\[([^\]]+)\]\((https?:[^)]+)\)/g,
     (m, a, b) => `<a href="${esc(unesc(b))}" target="_blank" rel="noopener">${a} &#8599;</a>`
   );
-  s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
-  s = s.replace(/(^|[^*])\*([^*]+)\*/g, '$1<em>$2</em>');
-  return s.replace(/\\\|/g, '|');
+  text = text.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  text = text.replace(/(^|[^*])\*([^*]+)\*/g, '$1<em>$2</em>');
+  return text.replace(/\\\|/g, '|');
 }
 // Split a markdown table row into cells (ignoring | inside links and code).
 function splitRow(line) {
   const out = [];
   let cur = '';
-  for (let i = 0; i < line.length; i++) {
-    const c = line[i];
-    if (c === '\\' && line[i + 1] === '|') {
+  for (let index = 0; index < line.length; index++) {
+    const c = line[index];
+    if (c === '\\' && line[index + 1] === '|') {
       cur += '\\|';
-      i++;
+      index++;
       continue;
     }
     if (c === '|') {
@@ -465,7 +477,7 @@ function splitRow(line) {
   out.push(cur);
   if (out.length && !out[0].trim()) out.shift();
   if (out.length && !out[out.length - 1].trim()) out.pop();
-  return out.map(c => c.trim());
+  return out.map(entry => entry.trim());
 }
 const CALLOUT = {
   note: ['&#8505;', 'note'],
@@ -477,9 +489,9 @@ const CALLOUT = {
 };
 // Turn a whole Obsidian note (markdown) into HTML: headings, tables, lists, callouts.
 function md(src) {
-  const L = src.split('\n');
+  const parts = src.split('\n');
   const out = [];
-  let i = 0,
+  let index = 0,
     para = [],
     ctxW = '';
   const flush = () => {
@@ -488,45 +500,45 @@ function md(src) {
       para = [];
     }
   };
-  while (i < L.length) {
-    const ln = L[i];
-    if (!ln.trim()) {
+  while (index < parts.length) {
+    const line = parts[index];
+    if (!line.trim()) {
       flush();
-      i++;
+      index++;
       continue;
     }
-    const emb = ln.trim().match(/^!\[\[(.+?)\]\]$/);
+    const emb = line.trim().match(/^!\[\[(.+?)\]\]$/);
     if (emb) {
       flush();
       out.push(typeof embedHTML === 'function' ? embedHTML(emb[1]) : '');
-      i++;
+      index++;
       continue;
     }
-    if (/^\s*\|/.test(ln) && i + 1 < L.length && /^\s*\|[\s:|-]+\|?\s*$/.test(L[i + 1])) {
+    if (/^\s*\|/.test(line) && index + 1 < parts.length && /^\s*\|[\s:|-]+\|?\s*$/.test(parts[index + 1])) {
       flush();
-      const head = splitRow(ln);
-      i += 2;
+      const head = splitRow(line);
+      index += 2;
       const rows = [];
-      while (i < L.length && /^\s*\|/.test(L[i])) {
-        rows.push(splitRow(L[i]));
-        i++;
+      while (index < parts.length && /^\s*\|/.test(parts[index])) {
+        rows.push(splitRow(parts[index]));
+        index++;
       }
-      const wIdx = head.findIndex(h => /^weapon$/i.test(h.replace(/\*/g, '').trim()));
+      const wIdx = head.findIndex(entry => /^weapon$/i.test(entry.replace(/\*/g, '').trim()));
       // icons only where a column names things (items, perks, abilities, gems...): never in label or description columns
-      const noIco = head.map(h => NOICO_HEAD.test(stripTags(inline(h)).replace(/\*/g, '').trim()));
+      const noIco = head.map(entry => NOICO_HEAD.test(stripTags(inline(entry)).replace(/\*/g, '').trim()));
       out.push(
-        `<div class="tw"><table><thead><tr>${head.map(h => `<th>${inline(h)}</th>`).join('')}</tr></thead><tbody>` +
+        `<div class="tw"><table><thead><tr>${head.map(entry => `<th>${inline(entry)}</th>`).join('')}</tr></thead><tbody>` +
           rows
-            .map(r => {
-              const w = (wIdx >= 0 && walias(r[wIdx])) || ctxW;
+            .map(row => {
+              const w = (wIdx >= 0 && walias(row[wIdx])) || ctxW;
               const seen = new Set(); // the same name twice in a row gets one icon
-              return `<tr>${r
-                .map((c, ci) => {
-                  const h = inline(c),
-                    k = stripTags(h).trim().toLowerCase();
-                  if (ci === wIdx || noIco[ci] || isTypeWord(h) || seen.has(k)) return `<td>${h}</td>`;
+              return `<tr>${row
+                .map((entry, innerIndex) => {
+                  const h = inline(entry),
+                    key = stripTags(h).trim().toLowerCase();
+                  if (innerIndex === wIdx || noIco[innerIndex] || isTypeWord(h) || seen.has(key)) return `<td>${h}</td>`;
                   const d = gcDeco(deco(h, w));
-                  if (d !== h) seen.add(k);
+                  if (d !== h) seen.add(key);
                   return `<td>${d}</td>`;
                 })
                 .join('')}</tr>`;
@@ -536,72 +548,72 @@ function md(src) {
       );
       continue;
     }
-    const co = ln.match(/^>\s*\[!(\w+)\]\s*(.*)$/i);
-    if (co) {
+    const match = line.match(/^>\s*\[!(\w+)\]\s*(.*)$/i);
+    if (match) {
       flush();
-      const [ic, cls] = CALLOUT[co[1].toLowerCase()] || ['&#8505;', 'note'];
-      const txt = [co[2]];
-      i++;
-      while (i < L.length && /^>/.test(L[i])) {
-        txt.push(L[i].replace(/^>\s?/, ''));
-        i++;
+      const [icon, cls] = CALLOUT[match[1].toLowerCase()] || ['&#8505;', 'note'];
+      const txt = [match[2]];
+      index++;
+      while (index < parts.length && /^>/.test(parts[index])) {
+        txt.push(parts[index].replace(/^>\s?/, ''));
+        index++;
       }
       const lines = txt
         .join('\n')
         .split('\n')
-        .filter(x => x.trim());
-      const lis = lines.filter(x => /^\s*[-*]\s/.test(x));
-      const lead = lines.filter(x => !/^\s*[-*]\s/.test(x)).join(' ');
+        .filter(innerLine => innerLine.trim());
+      const lis = lines.filter(innerLine => /^\s*[-*]\s/.test(innerLine));
+      const lead = lines.filter(innerLine => !/^\s*[-*]\s/.test(innerLine)).join(' ');
       const body =
         (lead ? `<p>${inline(lead)}</p>` : '') +
         (lis.length
-          ? '<ul>' + lis.map(x => `<li>${inline(x.replace(/^\s*[-*]\s/, ''))}</li>`).join('') + '</ul>'
+          ? '<ul>' + lis.map(entry => `<li>${inline(entry.replace(/^\s*[-*]\s/, ''))}</li>`).join('') + '</ul>'
           : '');
-      out.push(`<div class="callout ${cls}"><span class="ci">${ic}</span><div>${body}</div></div>`);
+      out.push(`<div class="callout ${cls}"><span class="ci">${icon}</span><div>${body}</div></div>`);
       continue;
     }
-    if (/^>/.test(ln)) {
+    if (/^>/.test(line)) {
       flush();
-      const t = [];
-      while (i < L.length && /^>/.test(L[i])) {
-        t.push(L[i].replace(/^>\s?/, ''));
-        i++;
+      const list = [];
+      while (index < parts.length && /^>/.test(parts[index])) {
+        list.push(parts[index].replace(/^>\s?/, ''));
+        index++;
       }
-      out.push(`<blockquote>${inline(t.join(' '))}</blockquote>`);
+      out.push(`<blockquote>${inline(list.join(' '))}</blockquote>`);
       continue;
     }
-    const h = ln.match(/^(#{1,6})\s+(.*)$/);
-    if (h) {
+    const match2 = line.match(/^(#{1,6})\s+(.*)$/);
+    if (match2) {
       flush();
-      const tx = h[2].replace(/^-#\s*/, '');
-      const wa = walias(tx.replace(/^\d+\.\s*/, ''));
-      if (h[1].length <= 2) ctxW = wa || '';
+      const text = match2[2].replace(/^-#\s*/, '');
+      const wa = walias(text.replace(/^\d+\.\s*/, ''));
+      if (match2[1].length <= 2) ctxW = wa || '';
       else if (wa) ctxW = wa;
-      out.push(`<h${h[1].length} id="${slug(tx)}">${inline(tx)}</h${h[1].length}>`);
-      i++;
+      out.push(`<h${match2[1].length} id="${slug(text)}">${inline(text)}</h${match2[1].length}>`);
+      index++;
       continue;
     }
-    if (/^(-{3,}|\*{3,})\s*$/.test(ln)) {
+    if (/^(-{3,}|\*{3,})\s*$/.test(line)) {
       flush();
       out.push('<hr>');
-      i++;
+      index++;
       continue;
     }
-    if (/^\s*([-*]|\d+\.)\s+/.test(ln)) {
+    if (/^\s*([-*]|\d+\.)\s+/.test(line)) {
       flush();
-      const ord = /^\s*\d+\./.test(ln);
+      const ord = /^\s*\d+\./.test(line);
       const items = [];
-      while (i < L.length && /^\s*([-*]|\d+\.)\s+/.test(L[i])) {
-        items.push(L[i].replace(/^\s*([-*]|\d+\.)\s+/, ''));
-        i++;
+      while (index < parts.length && /^\s*([-*]|\d+\.)\s+/.test(parts[index])) {
+        items.push(parts[index].replace(/^\s*([-*]|\d+\.)\s+/, ''));
+        index++;
       }
       out.push(
-        `<${ord ? 'ol' : 'ul'}>${items.map(x => `<li>${deco(inline(x), ctxW)}</li>`).join('')}</${ord ? 'ol' : 'ul'}>`
+        `<${ord ? 'ol' : 'ul'}>${items.map(item => `<li>${deco(inline(item), ctxW)}</li>`).join('')}</${ord ? 'ol' : 'ul'}>`
       );
       continue;
     }
-    para.push(ln.replace(/^-#\s*/, ''));
-    i++;
+    para.push(line.replace(/^-#\s*/, ''));
+    index++;
   }
   flush();
   return out.join('\n');
@@ -621,10 +633,10 @@ const ICONS = [
   [/gear/i, 'grind'],
   [/reference/i, 'refs']
 ];
-const ui = (k, c = 'ui') =>
-  `<img class="${c}" src="ui/${k}.webp" alt="" width="64" height="64" decoding="async">`;
+const ui = (key, c = 'ui') =>
+  `<img class="${c}" src="ui/${key}.webp" alt="" width="64" height="64" decoding="async">`;
 // Folder name without its "1 " number prefix.
-const label = t => t.replace(/^\d+[\s._-]+/, '');
+const label = text => text.replace(/^\d+[\s._-]+/, '');
 let TOPS = [],
   TOP_BUILDS = 'Builds',
   TOP_BOSSES = 'Bosses';
@@ -632,58 +644,58 @@ let TOPS = [],
 function reindex() {
   META = {};
   NAMES = {};
-  for (const p in DATA) {
+  for (const key in DATA) {
     // anything wrapped in <!-- web-hide --> ... <!-- /web-hide --> stays in Obsidian only; other HTML comments are dropped too
     const raw = stripComments(
-      String(DATA[p]).replace(/<!--\s*web-hide[\s\S]*?<!--\s*\/web-hide\s*-->\n?/g, '')
+      String(DATA[key]).replace(/<!--\s*web-hide[\s\S]*?<!--\s*\/web-hide\s*-->\n?/g, '')
     );
     let body = raw,
       tags = [],
       source = '';
-    const fm = raw.match(/^---\n([\s\S]*?)\n---\n?/);
-    if (fm) {
-      body = raw.slice(fm[0].length);
-      const t = fm[1].match(/tags:\s*\[(.*?)\]/);
-      if (t)
-        tags = t[1]
+    const match = raw.match(/^---\n([\s\S]*?)\n---\n?/);
+    if (match) {
+      body = raw.slice(match[0].length);
+      const innerMatch = match[1].match(/tags:\s*\[(.*?)\]/);
+      if (innerMatch)
+        tags = innerMatch[1]
           .split(',')
-          .map(s => s.trim())
+          .map(part => part.trim())
           .filter(Boolean);
-      const s = fm[1].match(/source:\s*(.*)/);
-      if (s) source = s[1].trim();
+      const match2 = match[1].match(/source:\s*(.*)/);
+      if (match2) source = match2[1].trim();
     }
-    const parts = p.split('/');
+    const parts = key.split('/');
     const name = parts[parts.length - 1].replace(/\.md$/, '');
-    META[p] = { name, folder: parts.slice(0, -1).join('/'), tags, source, body, path: p };
-    NAMES[name] = p;
+    META[key] = { name, folder: parts.slice(0, -1).join('/'), tags, source, body, path: key };
+    NAMES[name] = key;
   }
   if (typeof injectCustom === 'function') injectCustom();
   TOPS = [
     ...new Set(
       Object.keys(META)
-        .filter(p => p.includes('/'))
-        .map(p => p.split('/')[0])
+        .filter(key => key.includes('/'))
+        .map(key => key.split('/')[0])
     )
   ].sort();
-  TOP_BUILDS = TOPS.find(t => /build/i.test(t)) || 'Builds';
-  TOP_BOSSES = TOPS.find(t => /boss/i.test(t)) || 'Bosses';
+  TOP_BUILDS = TOPS.find(entry => /build/i.test(entry)) || 'Builds';
+  TOP_BOSSES = TOPS.find(entry => /boss/i.test(entry)) || 'Bosses';
 }
 // Top-level section a page belongs to.
-const sectionOf = p => (p.includes('/') ? label(p.split('/')[0]) : 'Home');
+const sectionOf = notePath => (notePath.includes('/') ? label(notePath.split('/')[0]) : 'Home');
 // Menu picture for a section.
-const iconOf = t => ui((ICONS.find(([re]) => re.test(t)) || [, 'page'])[1]);
+const iconOf = title => ui((ICONS.find(([pattern]) => pattern.test(title)) || [, 'page'])[1]);
 
 /* ---------- top nav ---------- */
 function navTabs() {
   const hid = (typeof SITE !== 'undefined' && SITE.hidden) || [];
-  const T = [];
-  T.push({
+  const list = [];
+  list.push({
     k: 'Home',
     h: `<button class="nb" data-note="${esc(typeof SITE !== 'undefined' && NAMES[SITE.start] ? SITE.start : 'New World Home')}">${ui('home')}Home</button>`
   });
-  const tool = (v, n, d, i) =>
-    `<a class="mi tl2" data-view="${v}">${ui(i)}<div><b>${n}</b><span>${d}</span></div></a>`;
-  T.push({
+  const tool = (value, n, d, index) =>
+    `<a class="mi tl2" data-view="${value}">${ui(index)}<div><b>${n}</b><span>${d}</span></div></a>`;
+  list.push({
     k: 'Tools',
     h: `<div class="drop"><button class="nb">${ui('tools')}Tools <span class="car">&#9662;</span></button><div class="menu">
     ${tool('items', 'Items', 'Search every weapon, armour piece and perk', 'items')}
@@ -697,97 +709,97 @@ function navTabs() {
     ${tool('bosses', 'Boss browser', 'Filter bosses by expedition and weakness', 'bosses')}</div></div>`
   });
   if (typeof myLoMenu === 'function')
-    T.push({
+    list.push({
       k: 'Your loadouts',
       h: `<div class="drop"><button class="nb">${ui('loadouts')}Your loadouts <span class="car">&#9662;</span></button><div class="menu">${myLoMenu()}</div></div>`
     });
   if (typeof favMenu === 'function')
-    T.push({
+    list.push({
       k: 'Favourites',
       h: `<div class="drop"><button class="nb">&#9733; Favourites <span id="favcount" class="favn"></span><span class="car">&#9662;</span></button><div class="menu" id="favmenu">${favMenu()}</div></div>`
     });
   if (typeof openFeedback === 'function')
-    T.push({
+    list.push({
       k: 'Ideas & problems',
       h: `<button class="nb" data-fbopen="idea">Ideas &amp; problems</button>`
     });
   if (typeof edEnsure === 'function') {
     edEnsure();
     if (ED.roles.length && !edIsOwner())
-      T.push({ k: 'Admin', h: `<button class="nb calcnb admnb" data-view="admin">Admin</button>` });
+      list.push({ k: 'Admin', h: `<button class="nb calcnb admnb" data-view="admin">Admin</button>` });
   }
   if (typeof OWNER !== 'undefined' && OWNER && OWNER.owner)
-    T.push({
+    list.push({
       k: 'Admin',
       h: `<button class="nb calcnb admnb" data-view="admin">${ui('admin')}Admin</button>`
     });
   if (typeof canWrite === 'function' && canWrite() && !TOPS.includes('My Pages'))
-    T.push({
+    list.push({
       k: 'My Pages',
       h: `<div class="drop"><button class="nb">${ui('mypages')}My Pages <span class="car">&#9662;</span></button><div class="menu"><a class="mi hi" data-newpage="1">&#65291; New page</a><div class="mn">Pages you write yourself show up here.</div></div></div>`
     });
-  for (const t of TOPS) {
+  for (const topFolder of TOPS) {
     const paths = Object.keys(META)
-      .filter(p => p.startsWith(t + '/'))
+      .filter(key => key.startsWith(topFolder + '/'))
       .sort();
     const groups = {};
-    paths.forEach(p => {
-      const rel = p.slice(t.length + 1);
+    paths.forEach(path => {
+      const rel = path.slice(topFolder.length + 1);
       const sub = rel.includes('/') ? rel.split('/')[0] : '';
-      (groups[sub] = groups[sub] || []).push(p);
+      (groups[sub] = groups[sub] || []).push(path);
     });
-    const extra = /build/i.test(t)
+    const extra = /build/i.test(topFolder)
       ? `<a class="mi hi" data-view="builds">${ui('buildbrowser')}Build browser (filterable)</a>`
-      : /boss/i.test(t)
+      : /boss/i.test(topFolder)
         ? `<a class="mi hi" data-view="bosses">${ui('bosses')}Boss browser (filterable)</a>`
-        : /craft/i.test(t)
+        : /craft/i.test(topFolder)
           ? `<a class="mi hi" data-view="craft">${ui('recipe')}Recipe finder (every recipe, with shopping lists)</a><a class="mi hi" data-view="tslevel">${ui('recipe')}Tradeskill levelling planner</a>`
-          : /my pages/i.test(t) && typeof canWrite === 'function' && canWrite()
+          : /my pages/i.test(topFolder) && typeof canWrite === 'function' && canWrite()
             ? `<a class="mi hi" data-newpage="1">&#65291; New page</a>`
             : '';
     let menu = extra;
-    const fold = paths.length > 12 && Object.keys(groups).some(g => g); // long menus: sub-folders start folded, click a heading to open it
+    const fold = paths.length > 12 && Object.keys(groups).some(key => key); // long menus: sub-folders start folded, click a heading to open it
     const items = l =>
-      l.map(p => `<a class="mi" data-note="${esc(META[p].name)}">${esc(label(META[p].name))}</a>`).join('');
-    for (const g of Object.keys(groups).sort((a, b) => (a ? 1 : 0) - (b ? 1 : 0) || a.localeCompare(b))) {
-      if (!g) {
-        menu += items(groups[g]);
+      l.map(entry => `<a class="mi" data-note="${esc(META[entry].name)}">${esc(label(META[entry].name))}</a>`).join('');
+    for (const key of Object.keys(groups).sort((first, second) => (first ? 1 : 0) - (second ? 1 : 0) || first.localeCompare(second))) {
+      if (!key) {
+        menu += items(groups[key]);
         continue;
       }
       menu += fold
-        ? `<div class="fold"><button class="mh tg" aria-expanded="false">${esc(label(g))} <span class="cnt">${groups[g].length}</span></button><div class="grp">${items(groups[g])}</div></div>`
-        : `<div class="mh">${esc(label(g))}</div>` + items(groups[g]);
+        ? `<div class="fold"><button class="mh tg" aria-expanded="false">${esc(label(key))} <span class="cnt">${groups[key].length}</span></button><div class="grp">${items(groups[key])}</div></div>`
+        : `<div class="mh">${esc(label(key))}</div>` + items(groups[key]);
     }
-    T.push({
-      k: label(t),
-      h: `<div class="drop"><button class="nb">${iconOf(t)}${esc(label(t))} <span class="car">&#9662;</span></button><div class="menu">${menu}</div></div>`
+    list.push({
+      k: label(topFolder),
+      h: `<div class="drop"><button class="nb">${iconOf(topFolder)}${esc(label(topFolder))} <span class="car">&#9662;</span></button><div class="menu">${menu}</div></div>`
     });
   }
   const order = (typeof SITE !== 'undefined' && SITE.order) || [];
-  const pos = k => {
-    let i = order.indexOf(k);
-    if (i < 0 && k === 'Tools') i = order.indexOf('Items');
+  const pos = key => {
+    let position = order.indexOf(key);
+    if (position < 0 && key === 'Tools') position = order.indexOf('Items');
     const after = { Favourites: 0.5, 'Ideas & problems': 0.6, Editor: 0.7 };
-    if (i < 0 && after[k]) {
-      const y = order.indexOf('Your loadouts');
-      if (y >= 0) return y + after[k];
+    if (position < 0 && after[key]) {
+      const innerPosition = order.indexOf('Your loadouts');
+      if (innerPosition >= 0) return innerPosition + after[key];
     }
-    return i < 0 ? 1000 : i;
+    return position < 0 ? 1000 : position;
   };
-  const plain = h =>
-    /Favourites/.test(h.slice(0, 120))
-      ? h
-      : h.replace(/(<button class="nb[^"]*"[^>]*>)\s*(?:&#\d+;)+\s*/, '$1');
-  return T.map((t, i) => ({ ...t, h: plain(t.h), i }))
-    .sort((a, b) => pos(a.k) - pos(b.k) || a.i - b.i)
-    .map(t => ({ ...t, hidden: hid.includes(t.k) }));
+  const plain = text =>
+    /Favourites/.test(text.slice(0, 120))
+      ? text
+      : text.replace(/(<button class="nb[^"]*"[^>]*>)\s*(?:&#\d+;)+\s*/, '$1');
+  return list.map((entry, index) => ({ ...entry, h: plain(entry.h), i: index }))
+    .sort((first, second) => pos(first.k) - pos(second.k) || first.i - second.i)
+    .map(entry => ({ ...entry, hidden: hid.includes(entry.k) }));
 }
 // Draw the top menu.
 function topnav() {
   const own = typeof canWrite === 'function' && canWrite();
   let h = navTabs()
-    .filter(t => !t.hidden)
-    .map(t => `<span class="tabw" ${own ? 'draggable="true"' : ''} data-tabkey="${esc(t.k)}">${t.h}</span>`)
+    .filter(entry => !entry.hidden)
+    .map(entry => `<span class="tabw" ${own ? 'draggable="true"' : ''} data-tabkey="${esc(entry.k)}">${entry.h}</span>`)
     .join('');
   if (own) h += `<span class="dragtip">drag tabs to reorder</span>`;
   h += `<div class="drop right"><button class="nb">Data <span class="car">&#9662;</span></button><div class="menu" id="datamenu"></div></div>`;
@@ -800,49 +812,49 @@ function topnav() {
 let dragKey = null;
 // Owner: drag menu tabs to reorder them.
 function wireTabDrag() {
-  document.querySelectorAll('.tabw[draggable]').forEach(el => {
-    el.addEventListener('dragstart', e => {
-      dragKey = el.dataset.tabkey;
-      el.classList.add('dragging');
+  document.querySelectorAll('.tabw[draggable]').forEach(element => {
+    element.addEventListener('dragstart', event => {
+      dragKey = element.dataset.tabkey;
+      element.classList.add('dragging');
       try {
-        e.dataTransfer.setData('text/plain', dragKey);
-        e.dataTransfer.effectAllowed = 'move';
-      } catch (_) {}
-      document.querySelectorAll('.drop').forEach(x => x.classList.remove('open'));
+        event.dataTransfer.setData('text/plain', dragKey);
+        event.dataTransfer.effectAllowed = 'move';
+      } catch (error) {}
+      document.querySelectorAll('.drop').forEach(innerElement => innerElement.classList.remove('open'));
     });
-    el.addEventListener('dragend', () => {
-      el.classList.remove('dragging');
-      document.querySelectorAll('.tabw').forEach(x => x.classList.remove('over-l', 'over-r'));
+    element.addEventListener('dragend', () => {
+      element.classList.remove('dragging');
+      document.querySelectorAll('.tabw').forEach(innerElement => innerElement.classList.remove('over-l', 'over-r'));
       dragKey = null;
     });
-    el.addEventListener('dragover', e => {
-      if (!dragKey || dragKey === el.dataset.tabkey) return;
-      e.preventDefault();
-      const r = el.getBoundingClientRect(),
-        left = e.clientX < r.left + r.width / 2;
-      el.classList.toggle('over-l', left);
-      el.classList.toggle('over-r', !left);
+    element.addEventListener('dragover', event => {
+      if (!dragKey || dragKey === element.dataset.tabkey) return;
+      event.preventDefault();
+      const rect = element.getBoundingClientRect(),
+        left = event.clientX < rect.left + rect.width / 2;
+      element.classList.toggle('over-l', left);
+      element.classList.toggle('over-r', !left);
     });
-    el.addEventListener('dragleave', () => el.classList.remove('over-l', 'over-r'));
-    el.addEventListener('drop', e => {
-      e.preventDefault();
-      e.stopPropagation();
+    element.addEventListener('dragleave', () => element.classList.remove('over-l', 'over-r'));
+    element.addEventListener('drop', event => {
+      event.preventDefault();
+      event.stopPropagation();
       if (!dragKey) return;
-      const r = el.getBoundingClientRect(),
-        left = e.clientX < r.left + r.width / 2;
-      moveTab(dragKey, el.dataset.tabkey, left);
+      const rect = element.getBoundingClientRect(),
+        left = event.clientX < rect.left + rect.width / 2;
+      moveTab(dragKey, element.dataset.tabkey, left);
     });
   });
 }
 // Owner: save a new menu tab order.
 async function moveTab(from, to, before) {
   const keys = navTabs()
-    .map(t => t.k)
-    .filter(k => k !== from);
-  let i = keys.indexOf(to);
-  if (i < 0) return;
-  if (!before) i++;
-  keys.splice(i, 0, from);
+    .map(entry => entry.k)
+    .filter(entry => entry !== from);
+  let position = keys.indexOf(to);
+  if (position < 0) return;
+  if (!before) position++;
+  keys.splice(position, 0, from);
   await saveSite(Object.assign({}, SITE, { order: keys }));
   topnav();
 }
@@ -852,28 +864,28 @@ function seasonPickHTML() {
   let cur = 'auto';
   try {
     cur = localStorage.getItem('nw_season') || 'auto';
-  } catch (e) {}
+  } catch (error) {}
   const now = window.nwSeasonNow && nwSeasonNow();
-  const b = (k, n, c) =>
-    `<button type="button" data-season="${k}" aria-pressed="${cur === k}"><i style="background:${c}"></i>${esc(n)}</button>`;
+  const b = (key, n, c) =>
+    `<button type="button" data-season="${key}" aria-pressed="${cur === key}"><i style="background:${c}"></i>${esc(n)}</button>`;
   return `<div class="mn tiny">Automatic changes the look for each in-game event${now ? ` (now: <b>${esc(now.n)}</b>)` : ' (no event on right now)'}. Your pick is saved in this browser.</div>
-    <div class="sspick">${b('auto', 'Automatic', 'conic-gradient(#9fd0e6,#e8b04a,#e7a3be,#f2a65a,#f0913c,#9fd0e6)')}${b('off', 'Normal look', '#cfa557')}${NWSEASONS.map(x => b(x.k, x.n, x.c)).join('')}</div>
+    <div class="sspick">${b('auto', 'Automatic', 'conic-gradient(#9fd0e6,#e8b04a,#e7a3be,#f2a65a,#f0913c,#9fd0e6)')}${b('off', 'Normal look', '#cfa557')}${NWSEASONS.map(entry => b(entry.k, entry.n, entry.c)).join('')}</div>
     <label class="fxtog"><input type="checkbox" id="fxtog" ${window.nwFxOn && nwFxOn() ? 'checked' : ''}> Moving light, glow and seasonal effects</label>
     ${window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches && !document.body.classList.contains('fxforce') ? '<div class="mn tiny">Your device asks websites to reduce motion (on Windows: Settings → Accessibility → Visual effects → Animation effects), so these start switched off. Tick the box to turn them on anyway.</div>' : ''}`;
 }
-document.addEventListener('change', e => {
-  if (e.target && e.target.id === 'fxtog' && window.nwFx) nwFx(e.target.checked);
+document.addEventListener('change', event => {
+  if (event.target && event.target.id === 'fxtog' && window.nwFx) nwFx(event.target.checked);
 });
-document.addEventListener('click', e => {
-  const b = e.target.closest('[data-season]');
-  if (!b) return;
-  e.preventDefault();
-  e.stopPropagation();
+document.addEventListener('click', event => {
+  const element = event.target.closest('[data-season]');
+  if (!element) return;
+  event.preventDefault();
+  event.stopPropagation();
   try {
-    localStorage.setItem('nw_season', b.dataset.season);
-  } catch (_) {}
+    localStorage.setItem('nw_season', element.dataset.season);
+  } catch (error) {}
   if (window.nwApplySeason) nwApplySeason();
-  b.parentElement.querySelectorAll('[data-season]').forEach(x => x.setAttribute('aria-pressed', x === b));
+  element.parentElement.querySelectorAll('[data-season]').forEach(innerElement => innerElement.setAttribute('aria-pressed', innerElement === element));
 });
 // The data / vault menu (page count, reload).
 function renderDataMenu() {
@@ -889,11 +901,11 @@ function renderDataMenu() {
      <div class="mn tiny">${GHMODE ? 'The pages come from your Obsidian vault (Publish public site.bat). ' : ''}<b>&#9998; Edit</b> (top right of any page) changes that page. <b>Add your own notes</b> sits at the bottom of every page. <b>My Pages &rarr; New page</b> makes a page of your own. <b>&#9881;</b> changes the look.</div>`
          : ''
      }<div class="mh">Site look</div>${typeof seasonPickHTML === 'function' ? seasonPickHTML() : ''}<div class="mh">About</div>${typeof clAdmin === 'function' && clAdmin() ? '<a class="mi" data-view="changelog">Changelog</a>' : ''}<a class="mi" data-fbopen="idea">Send an idea or report a problem</a><a class="mi" href="terms.html">Terms of Service</a><a class="mi" href="privacy.html">Privacy Policy</a>`;
-  const pf = document.getElementById('pickfolder');
-  if (pf) pf.onclick = pickFolder;
-  const rd = document.getElementById('resetdata');
-  if (rd)
-    rd.onclick = async () => {
+  const element = document.getElementById('pickfolder');
+  if (element) element.onclick = pickFolder;
+  const element2 = document.getElementById('resetdata');
+  if (element2)
+    element2.onclick = async () => {
       LS.del('nw_vault');
       LS.del('nw_vault_at');
       if (typeof clearVaultDb === 'function') await clearVaultDb();
@@ -914,19 +926,19 @@ function pickFolder() {
   inp.setAttribute('webkitdirectory', '');
   inp.setAttribute('directory', '');
   inp.onchange = async () => {
-    const files = [...inp.files].filter(f => f.name.toLowerCase().endsWith('.md'));
+    const files = [...inp.files].filter(file => file.name.toLowerCase().endsWith('.md'));
     if (!files.length) {
       toast('No .md files in that folder');
       return;
     }
     const obj = {};
-    for (const f of files) {
-      let rel = f.webkitRelativePath || f.name;
+    for (const file of files) {
+      let rel = file.webkitRelativePath || file.name;
       const bits = rel.split('/');
       if (bits.length > 1) bits.shift();
       rel = bits.join('/');
       if (/(^|\/)\./.test(rel)) continue;
-      obj[rel] = await f.text();
+      obj[rel] = await file.text();
     }
     applyData(obj, 'folder', new Date().toLocaleString());
     const ok = LS.set('nw_vault', obj) && LS.set('nw_vault_at', SRC_AT);
@@ -974,16 +986,16 @@ function applyData(obj, src, at, keep) {
 }
 // Show a short message at the bottom of the screen.
 function toast(msg) {
-  let t = document.getElementById('toast');
-  if (!t) {
-    t = document.createElement('div');
-    t.id = 'toast';
-    document.body.appendChild(t);
+  let target = document.getElementById('toast');
+  if (!target) {
+    target = document.createElement('div');
+    target.id = 'toast';
+    document.body.appendChild(target);
   }
-  t.textContent = msg;
-  t.className = 'show';
-  clearTimeout(t._h);
-  t._h = setTimeout(() => (t.className = ''), 4200);
+  target.textContent = msg;
+  target.className = 'show';
+  clearTimeout(target._h);
+  target._h = setTimeout(() => (target.className = ''), 4200);
 }
 
 /* ---------- browsers ---------- */
@@ -1006,14 +1018,14 @@ const MODES = [
   'Influence races',
   'Open-world PvP',
   'Open-world PvE'
-].map(m => [m, m]);
+].map(entry => [entry, entry]);
 // the "| Modes |" row of a build note -> ['3v3 Arenas', 'Outpost Rush', ...]
 function noteModes(body) {
-  const m = body.match(/^\|\s*Modes\s*\|(.*)\|\s*$/m);
-  if (!m) return [];
-  return [...m[1].matchAll(/\[\[([^\]]+?)\]\]/g)].map(x => {
-    const s = x[1].split(/\\?\|/);
-    return (s[1] || s[0]).trim();
+  const match = body.match(/^\|\s*Modes\s*\|(.*)\|\s*$/m);
+  if (!match) return [];
+  return [...match[1].matchAll(/\[\[([^\]]+?)\]\]/g)].map(entry => {
+    const parts = entry[1].split(/\\?\|/);
+    return (parts[1] || parts[0]).trim();
   });
 }
 const WEAPONS = [
@@ -1038,16 +1050,16 @@ let filt = { role: new Set(), mode: new Set(), weapon: new Set() },
 // Every build page path.
 const buildPaths = () =>
   Object.keys(META).filter(
-    p =>
-      p.startsWith(TOP_BUILDS + '/') &&
-      META[p].tags.includes('builds') &&
-      !/Builds\.md$|Gear Basics|Gear Rules|Activities/.test(p)
+    key =>
+      key.startsWith(TOP_BUILDS + '/') &&
+      META[key].tags.includes('builds') &&
+      !/Builds\.md$|Gear Basics|Gear Rules|Activities/.test(key)
   );
 // Read "| key | value |" rows from a note into an object.
 function kv(body) {
   const o = {};
-  body.split('\n').forEach(l => {
-    const c = splitRow(l);
+  body.split('\n').forEach(line => {
+    const c = splitRow(line);
     if (c.length === 2) o[c[0].replace(/\*/g, '')] = c[1];
   });
   return o;
@@ -1055,47 +1067,47 @@ function kv(body) {
 // Draw the build browser.
 function viewBuilds() {
   if (typeof talkSummary === 'function') talkSummary();
-  const chips = (k, l) =>
+  const chips = (key, l) =>
     l
       .map(
-        ([v, t]) =>
-          `<button class="chip ${filt[k].has(v) ? 'on' : ''}" data-f="${k}" data-v="${v}">${t}</button>`
+        ([value, t]) =>
+          `<button class="chip ${filt[key].has(value) ? 'on' : ''}" data-f="${key}" data-v="${value}">${t}</button>`
       )
       .join('');
   const all = buildPaths();
-  const shown = all.filter(p => {
-    const t = META[p].tags;
-    const ok = k => filt[k].size === 0 || [...filt[k]].every(v => t.includes(v));
-    const md = noteModes(META[p].body);
-    const okm = filt.mode.size === 0 || [...filt.mode].some(v => md.includes(v));
+  const shown = all.filter(entry => {
+    const tags = META[entry].tags;
+    const ok = key => filt[key].size === 0 || [...filt[key]].every(innerEntry => tags.includes(innerEntry));
+    const modes = noteModes(META[entry].body);
+    const okm = filt.mode.size === 0 || [...filt.mode].some(innerEntry => modes.includes(innerEntry));
     return ok('role') && okm && ok('weapon');
   });
-  const card = p => {
-    const m = META[p];
-    const q = kv(m.body);
-    const title = (m.body.match(/^#\s+(.*)$/m) || [, m.name])[1];
+  const card = notePath => {
+    const note = META[notePath];
+    const q = kv(note.body);
+    const title = (note.body.match(/^#\s+(.*)$/m) || [, note.name])[1];
     const sum = (
-      m.body.split('\n').find(l => l.trim() && !/^[#>|]/.test(l) && !l.startsWith('Related')) || ''
+      note.body.split('\n').find(line => line.trim() && !/^[#>|]/.test(line) && !line.startsWith('Related')) || ''
     ).replace(/\*\*/g, '');
-    const hasLo = /\n## Full loadout/.test('\n' + m.body);
+    const hasLo = /\n## Full loadout/.test('\n' + note.body);
     // role: a role tag if the note has one, otherwise the first role word in its Role row or title
     const roleTxt = ((q.Role || '') + ' ' + title).toLowerCase();
     const role =
-      m.tags.find(t => ROLE_COL[t]) ||
-      [['tank', /tank/], ['healer', /heal|support/], ['caster', /mage|caster|fire staff|ice|void/], ['ranged', /ranged|bow|musket|sniper|blunderbuss/], ['bruiser', /bruiser|juggernaut/], ['melee', /melee|dps|duelist|assassin|cleaver|rapier|greatsword/]].find(([, re]) => re.test(roleTxt))?.[0] ||
+      note.tags.find(tag => ROLE_COL[tag]) ||
+      [['tank', /tank/], ['healer', /heal|support/], ['caster', /mage|caster|fire staff|ice|void/], ['ranged', /ranged|bow|musket|sniper|blunderbuss/], ['bruiser', /bruiser|juggernaut/], ['melee', /melee|dps|duelist|assassin|cleaver|rapier|greatsword/]].find(([, pattern]) => pattern.test(roleTxt))?.[0] ||
       '',
-      weaps = m.tags.filter(t => WEAPONS.some(([w]) => w === t)).slice(0, 2);
-    const top = weaps.length || role ? `<div class="cweap">${weaps.map(weaponPic).join('')}${role ? `<span class="rdot">&#9679; ${esc((ROLES.find(r => r[0] === role) || [, role])[1])}</span>` : ''}</div>` : '';
-    return `<div class="card${role ? ' rolecard' : ''}" data-note="${esc(m.name)}"${role ? ` style="--role:${ROLE_COL[role]}"` : ''}>${typeof favBtn === 'function' ? favBtn('note', m.name, 'card') : ''}${hasLo ? `<button class="peekbtn" data-peek="${esc(m.name)}" title="See the gear" aria-label="See the gear for ${esc(m.name)}"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M10 4C5.5 4 2.4 7.4 1.4 10c1 2.6 4.1 6 8.6 6s7.6-3.4 8.6-6C17.6 7.4 14.5 4 10 4zm0 10a4 4 0 110-8 4 4 0 010 8zm0-2.2a1.8 1.8 0 100-3.6 1.8 1.8 0 000 3.6z" fill="currentColor"/></svg> Gear</button>` : ''}${top}<div class="ct">${inline(title)}</div>
+      weaps = note.tags.filter(tag => WEAPONS.some(([w]) => w === tag)).slice(0, 2);
+    const top = weaps.length || role ? `<div class="cweap">${weaps.map(weaponPic).join('')}${role ? `<span class="rdot">&#9679; ${esc((ROLES.find(entry => entry[0] === role) || [, role])[1])}</span>` : ''}</div>` : '';
+    return `<div class="card${role ? ' rolecard' : ''}" data-note="${esc(note.name)}"${role ? ` style="--role:${ROLE_COL[role]}"` : ''}>${typeof favBtn === 'function' ? favBtn('note', note.name, 'card') : ''}${hasLo ? `<button class="peekbtn" data-peek="${esc(note.name)}" title="See the gear" aria-label="See the gear for ${esc(note.name)}"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M10 4C5.5 4 2.4 7.4 1.4 10c1 2.6 4.1 6 8.6 6s7.6-3.4 8.6-6C17.6 7.4 14.5 4 10 4zm0 10a4 4 0 110-8 4 4 0 010 8zm0-2.2a1.8 1.8 0 100-3.6 1.8 1.8 0 000 3.6z" fill="currentColor"/></svg> Gear</button>` : ''}${top}<div class="ct">${inline(title)}</div>
       <div class="cs">${inline(sum.slice(0, 165))}</div>
       <div class="cmeta">${['Role', 'Modes', 'Armor', 'Attributes']
-        .filter(k => q[k])
-        .map(k => `<span><b>${k}</b> ${inline(q[k])}</span>`)
+        .filter(entry => q[entry])
+        .map(entry => `<span><b>${entry}</b> ${inline(q[entry])}</span>`)
         .join('')}</div>
-      <div class="ctags">${m.tags
-        .filter(t => !['new-world', 'builds'].includes(t))
-        .map(t => `<span class="tag">${t}</span>`)
-        .join('')}${typeof talkBadge === 'function' ? talkBadge('note:' + m.name) : ''}</div></div>`;
+      <div class="ctags">${note.tags
+        .filter(tag => !['new-world', 'builds'].includes(tag))
+        .map(tag => `<span class="tag">${tag}</span>`)
+        .join('')}${typeof talkBadge === 'function' ? talkBadge('note:' + note.name) : ''}</div></div>`;
   };
   return `<h1>Build browser</h1><p class="lede">${all.length} builds. Stack the filters, then click one.</p>
    <div class="filters" data-h="Filter builds"><div class="frow"><span class="fl">Role</span>${chips('role', ROLES)}</div>
@@ -1108,71 +1120,71 @@ function viewBuilds() {
 // One row per boss page, for the Bosses table.
 function bossRows() {
   return Object.keys(META)
-    .filter(p => p.startsWith(TOP_BOSSES + '/') && p.split('/').length > 2)
-    .map(p => {
-      const m = META[p],
-        q = kv(m.body);
+    .filter(key => key.startsWith(TOP_BOSSES + '/') && key.split('/').length > 2)
+    .map(key => {
+      const note = META[key],
+        q = kv(note.body);
       return {
-        name: m.name,
-        exp: p.split('/')[1],
+        name: note.name,
+        exp: key.split('/')[1],
         exact: (q['Exact damage taken (nwdb)'] || '').replace(/\*/g, ''),
         mit: q['Damage mitigation'] || '',
         weak: q['Weak to (guide)'] || '',
-        tank: (m.body.match(/\*\*Your job as tank:\*\*\s*(.*)/) || [, ''])[1]
+        tank: (note.body.match(/\*\*Your job as tank:\*\*\s*(.*)/) || [, ''])[1]
       };
     })
-    .sort((a, b) => a.exp.localeCompare(b.exp) || a.name.localeCompare(b.name));
+    .sort((first, second) => first.exp.localeCompare(second.exp) || first.name.localeCompare(second.name));
 }
 // Draw the Bosses page.
 function viewBosses() {
   const rows = bossRows();
-  const exps = [...new Set(rows.map(r => r.exp))].sort();
+  const exps = [...new Set(rows.map(row => row.exp))].sort();
   const dmgs = ['Slash', 'Thrust', 'Strike', 'Fire', 'Ice', 'Nature', 'Lightning', 'Void', 'Arcane'];
   const shown = rows.filter(
-    r =>
-      (!bfilt.exp || r.exp === bfilt.exp) &&
-      (!bfilt.dmg || (r.exact + r.weak).toLowerCase().includes(bfilt.dmg.toLowerCase()))
+    row =>
+      (!bfilt.exp || row.exp === bfilt.exp) &&
+      (!bfilt.dmg || (row.exact + row.weak).toLowerCase().includes(bfilt.dmg.toLowerCase()))
   );
   return `<h1>Boss browser</h1><p class="lede">${rows.length} bosses. Filter by expedition, or by what they take extra damage from.</p>
   <div class="filters" data-h="Filter bosses"><div class="frow"><span class="fl">Expedition</span>${['', ...exps].map(e => `<button class="chip ${bfilt.exp === e ? 'on' : ''}" data-bf="exp" data-v="${esc(e)}">${esc(label(e)) || 'All'}</button>`).join('')}</div>
-  <div class="frow"><span class="fl">Weak to</span>${['', ...dmgs].map(d => `<button class="chip ${bfilt.dmg === d ? 'on' : ''}" data-bf="dmg" data-v="${d}">${d || 'All'}</button>`).join('')}</div></div>
+  <div class="frow"><span class="fl">Weak to</span>${['', ...dmgs].map(entry => `<button class="chip ${bfilt.dmg === entry ? 'on' : ''}" data-bf="dmg" data-v="${entry}">${entry || 'All'}</button>`).join('')}</div></div>
   <div class="count">${shown.length} of ${rows.length}</div>
   <div class="tw"><table><thead><tr><th>Boss</th><th>Expedition</th><th>Exact damage taken</th><th>Mitigation</th><th>Your job as tank</th></tr></thead><tbody>
-  ${shown.map(r => `<tr><td><a class="wl" href="#" data-note="${esc(r.name)}">${esc(r.name)}</a></td><td>${esc(label(r.exp))}</td><td>${esc(r.exact) || '&ndash;'}</td><td>${esc(r.mit) || '&ndash;'}</td><td class="small">${esc(r.tank)}</td></tr>`).join('')}
+  ${shown.map(entry => `<tr><td><a class="wl" href="#" data-note="${esc(entry.name)}">${esc(entry.name)}</a></td><td>${esc(label(entry.exp))}</td><td>${esc(entry.exact) || '&ndash;'}</td><td>${esc(entry.mit) || '&ndash;'}</td><td class="small">${esc(entry.tank)}</td></tr>`).join('')}
   </tbody></table></div>`;
 }
 
 /* ---------- search ---------- */
-function search(q) {
-  q = q.trim().toLowerCase();
-  if (!q) return null;
+function search(text) {
+  text = text.trim().toLowerCase();
+  if (!text) return null;
   const hits = [];
-  for (const p in META) {
-    const m = META[p];
-    const inName = m.name.toLowerCase().includes(q);
-    const idx = m.body.toLowerCase().indexOf(q);
+  for (const key in META) {
+    const note = META[key];
+    const inName = note.name.toLowerCase().includes(text);
+    const idx = note.body.toLowerCase().indexOf(text);
     if (!inName && idx < 0) continue;
     let snip = '';
     if (idx >= 0) {
-      const s = Math.max(0, idx - 70),
-        e = Math.min(m.body.length, idx + 130);
-      snip = m.body
-        .slice(s, e)
+      const snippetStart = Math.max(0, idx - 70),
+        e = Math.min(note.body.length, idx + 130);
+      snip = note.body
+        .slice(snippetStart, e)
         .replace(/\n/g, ' ')
         .replace(/:?-{3,}:?/g, ' ')
         .replace(/\s*\|[\s|]*/g, ' · ')
         .replace(/\s{2,}/g, ' ');
     }
-    hits.push({ m, p, score: inName ? 0 : 1, snip });
+    hits.push({ m: note, p: key, score: inName ? 0 : 1, snip });
   }
-  hits.sort((a, b) => a.score - b.score || a.m.name.localeCompare(b.m.name));
+  hits.sort((first, second) => first.score - second.score || first.m.name.localeCompare(second.m.name));
   return (
-    `<h1>Search</h1><p class="lede">${hits.length} page${hits.length === 1 ? '' : 's'} mentioning &ldquo;${esc(q)}&rdquo;</p>` +
+    `<h1>Search</h1><p class="lede">${hits.length} page${hits.length === 1 ? '' : 's'} mentioning &ldquo;${esc(text)}&rdquo;</p>` +
     hits
       .slice(0, 80)
       .map(
-        h => `<div class="hit" data-note="${esc(h.m.name)}"><div class="hp">${esc(sectionOf(h.p))}</div>
-      <div class="ct">${esc(h.m.name)}</div><div class="cs">${inline(h.snip)}</div></div>`
+        hit => `<div class="hit" data-note="${esc(hit.m.name)}"><div class="hp">${esc(sectionOf(hit.p))}</div>
+      <div class="ct">${esc(hit.m.name)}</div><div class="cs">${inline(hit.snip)}</div></div>`
       )
       .join('')
   );
@@ -1182,7 +1194,7 @@ function search(q) {
 function siblings(path) {
   const dir = path.split('/').slice(0, -1).join('/');
   return Object.keys(META)
-    .filter(p => p.split('/').slice(0, -1).join('/') === dir)
+    .filter(key => key.split('/').slice(0, -1).join('/') === dir)
     .sort();
 }
 
@@ -1199,45 +1211,45 @@ const BANNER_TXT = {
   none: ['Nighthaven', 'The last season of Aeternum: castles, catacombs and the Isle of Night.']
 };
 // Date of the next "MM-DD" on or after today (this year or next).
-function bannerNext(md, from) {
-  const d = from || new Date(),
-    [m, dd] = md.split('-').map(Number);
-  let t = new Date(d.getFullYear(), m - 1, dd);
-  if (t < new Date(d.getFullYear(), d.getMonth(), d.getDate())) t = new Date(d.getFullYear() + 1, m - 1, dd);
-  return t;
+function bannerNext(markdown, from) {
+  const date = from || new Date(),
+    [m, dd] = markdown.split('-').map(Number);
+  let date2 = new Date(date.getFullYear(), m - 1, dd);
+  if (date2 < new Date(date.getFullYear(), date.getMonth(), date.getDate())) date2 = new Date(date.getFullYear() + 1, m - 1, dd);
+  return date2;
 }
-const bannerDays = t => Math.max(0, Math.ceil((t - new Date(new Date().toDateString())) / 864e5));
-const bannerDate = t => t.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+const bannerDays = date => Math.max(0, Math.ceil((date - new Date(new Date().toDateString())) / 864e5));
+const bannerDate = date => date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 // Falling bits (snow, petals, leaves ...) placed at fixed spots so the scene looks the same on every visit.
 function bannerFall(shape, colours, n) {
   let h = '';
-  for (let i = 0; i < n; i++) {
-    const x = (i * 97) % 1200,
-      y = (i * 53) % 300,
-      s = 0.6 + ((i * 37) % 10) / 10,
-      c = colours[i % colours.length],
-      dur = 9 + ((i * 7) % 9),
-      del = -((i * 3) % 17);
-    h += `<g class="bnfall" style="animation-duration:${dur}s;animation-delay:${del}s"><g transform="translate(${x} ${y}) scale(${s})">${shape.replace(/COL/g, c)}</g></g>`;
+  for (let index = 0; index < n; index++) {
+    const x = (index * 97) % 1200,
+      y = (index * 53) % 300,
+      scale = 0.6 + ((index * 37) % 10) / 10,
+      c = colours[index % colours.length],
+      dur = 9 + ((index * 7) % 9),
+      del = -((index * 3) % 17);
+    h += `<g class="bnfall" style="animation-duration:${dur}s;animation-delay:${del}s"><g transform="translate(${x} ${y}) scale(${scale})">${shape.replace(/COL/g, c)}</g></g>`;
   }
   return h;
 }
 // Extra detail for each banner scene, as [back layer, front layer]. Back: distant hills and glows. Front: buildings with lit windows, fog. Kept mostly on
 // the right, so the words on the left stay easy to read.
-function bannerExtra(k) {
-  const id = n => `${n}-${k}`;
-  const glow = (x, y, r, c, o) =>
-    `<defs><radialGradient id="${id('glow' + x)}"><stop offset="0" stop-color="${c}" stop-opacity="${o}"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient></defs><circle cx="${x}" cy="${y}" r="${r}" fill="url(#${id('glow' + x)})"/>`;
+function bannerExtra(key) {
+  const id = n => `${n}-${key}`;
+  const glow = (x, y, radius, colour, opacity) =>
+    `<defs><radialGradient id="${id('glow' + x)}"><stop offset="0" stop-color="${colour}" stop-opacity="${opacity}"/><stop offset="1" stop-color="${colour}" stop-opacity="0"/></radialGradient></defs><circle cx="${x}" cy="${y}" r="${radius}" fill="url(#${id('glow' + x)})"/>`;
   const fog = (y, c, o) =>
     `<g class="bnfog"><path d="M-200 ${y} C0 ${y - 14} 200 ${y + 10} 400 ${y} S800 ${y - 12} 1000 ${y} S1300 ${y + 8} 1400 ${y} V${y + 26} H-200Z" fill="${c}" opacity="${o}"/></g>`;
   const hills = (pts, c) => `<path d="M0 300 ${pts} L1200 300Z" fill="${c}"/>`;
   // a little house: x, y = bottom-left; w, h = size; roof and wall colours; lit = window colour
-  const house = (x, y, w, h, wall, roof, lit, snow) =>
-    `<g><rect x="${x}" y="${y - h}" width="${w}" height="${h}" fill="${wall}"/><path d="M${x - 6} ${y - h} L${x + w / 2} ${y - h - w * 0.55} L${x + w + 6} ${y - h}Z" fill="${roof}"/>` +
-    (snow ? `<path d="M${x - 6} ${y - h} L${x + w / 2} ${y - h - w * 0.55} L${x + w + 6} ${y - h} L${x + w + 2} ${y - h + 4} L${x + w / 2} ${y - h - w * 0.55 + 6} L${x - 2} ${y - h + 4}Z" fill="#f2fbff"/>` : '') +
-    `<rect x="${x + w * 0.2}" y="${y - h * 0.62}" width="${w * 0.22}" height="${h * 0.26}" fill="${lit}"/><rect x="${x + w * 0.58}" y="${y - h * 0.62}" width="${w * 0.22}" height="${h * 0.26}" fill="${lit}"/>` +
-    `<rect x="${x + w * 0.4}" y="${y - h * 0.3}" width="${w * 0.2}" height="${h * 0.3}" fill="${roof}"/></g>`;
-  const birds = (list, c) => list.map(([x, y, s]) => `<path transform="translate(${x} ${y}) scale(${s})" d="M-10 0 Q-5 -6 0 0 Q5 -6 10 0" stroke="${c}" stroke-width="2" fill="none"/>`).join('');
+  const house = (x, y, width, height, wall, roof, lit, snow) =>
+    `<g><rect x="${x}" y="${y - height}" width="${width}" height="${height}" fill="${wall}"/><path d="M${x - 6} ${y - height} L${x + width / 2} ${y - height - width * 0.55} L${x + width + 6} ${y - height}Z" fill="${roof}"/>` +
+    (snow ? `<path d="M${x - 6} ${y - height} L${x + width / 2} ${y - height - width * 0.55} L${x + width + 6} ${y - height} L${x + width + 2} ${y - height + 4} L${x + width / 2} ${y - height - width * 0.55 + 6} L${x - 2} ${y - height + 4}Z" fill="#f2fbff"/>` : '') +
+    `<rect x="${x + width * 0.2}" y="${y - height * 0.62}" width="${width * 0.22}" height="${height * 0.26}" fill="${lit}"/><rect x="${x + width * 0.58}" y="${y - height * 0.62}" width="${width * 0.22}" height="${height * 0.26}" fill="${lit}"/>` +
+    `<rect x="${x + width * 0.4}" y="${y - height * 0.3}" width="${width * 0.2}" height="${height * 0.3}" fill="${roof}"/></g>`;
+  const birds = (list, c) => list.map(([x, y, scale]) => `<path transform="translate(${x} ${y}) scale(${scale})" d="M-10 0 Q-5 -6 0 0 Q5 -6 10 0" stroke="${c}" stroke-width="2" fill="none"/>`).join('');
   const smoke = (x, y) => `<path class="bnsmoke" d="M${x} ${y} c-6 -12 8 -18 2 -30 c-6 -12 8 -18 2 -30" stroke="#cfd8e3" stroke-width="5" fill="none" stroke-linecap="round" opacity=".25"/>`;
   const E = {
     none: () => [
@@ -1269,8 +1281,8 @@ function bannerExtra(k) {
       glow(900, 120, 180, '#ff6a3d', 0.25) +
       hills('L0 240 C200 220 300 236 420 226', '#2a0808'),
       // tiered rooftops with upturned eaves and lit windows
-      [[660, 246, 120, 40], [800, 246, 150, 60], [970, 246, 110, 36]].map(([x, y, w, h]) => `<g fill="#160404"><rect x="${x + 10}" y="${y - h}" width="${w - 20}" height="${h}"/><path d="M${x - 14} ${y - h} Q${x + w / 2} ${y - h - 26} ${x + w + 14} ${y - h} Q${x + w / 2} ${y - h - 10} ${x - 14} ${y - h}Z"/><path d="M${x} ${y - h - 22} Q${x + w / 2} ${y - h - 44} ${x + w} ${y - h - 22} Q${x + w / 2} ${y - h - 32} ${x} ${y - h - 22}Z"/></g>` + [0.25, 0.5, 0.75].map(f => `<rect x="${x + w * f - 5}" y="${y - h * 0.7}" width="10" height="14" fill="#ffb347" opacity=".85"/>`).join('')).join('') +
-      [0, 1, 2, 3].map(i => `<g transform="translate(${680 + i * 110} ${150 + (i % 2) * 14}) scale(.6)"><line y1="-30" y2="0" stroke="#e8b04a" stroke-width="2"/><ellipse cy="22" rx="20" ry="24" fill="#c92a1e"/></g>`).join('') +
+      [[660, 246, 120, 40], [800, 246, 150, 60], [970, 246, 110, 36]].map(([x, y, w, h]) => `<g fill="#160404"><rect x="${x + 10}" y="${y - h}" width="${w - 20}" height="${h}"/><path d="M${x - 14} ${y - h} Q${x + w / 2} ${y - h - 26} ${x + w + 14} ${y - h} Q${x + w / 2} ${y - h - 10} ${x - 14} ${y - h}Z"/><path d="M${x} ${y - h - 22} Q${x + w / 2} ${y - h - 44} ${x + w} ${y - h - 22} Q${x + w / 2} ${y - h - 32} ${x} ${y - h - 22}Z"/></g>` + [0.25, 0.5, 0.75].map(entry => `<rect x="${x + w * entry - 5}" y="${y - h * 0.7}" width="10" height="14" fill="#ffb347" opacity=".85"/>`).join('')).join('') +
+      [0, 1, 2, 3].map(index => `<g transform="translate(${680 + index * 110} ${150 + (index % 2) * 14}) scale(.6)"><line y1="-30" y2="0" stroke="#e8b04a" stroke-width="2"/><ellipse cy="22" rx="20" ry="24" fill="#c92a1e"/></g>`).join('') +
       glow(820, 70, 60, '#ffd166', 0.3)
     ],
     spring: () => [
@@ -1279,13 +1291,13 @@ function bannerExtra(k) {
       house(700, 232, 60, 36, '#f4ead8', '#b85c5c', '#ffd27a', false) + `<rect x="752" y="186" width="10" height="20" fill="#8a4040"/>` +
       `<path d="M640 240 Q700 232 760 240" stroke="#a87a5a" stroke-width="3" fill="none"/>` +
       [[600, 150], [640, 120], [820, 140]].map(([x, y]) => `<g transform="translate(${x} ${y})"><path d="M0 0 C-10 -12 -18 -2 -8 4Z M0 0 C10 -12 18 -2 8 4Z" fill="#f4a8c4"/><path d="M0 -4 V6" stroke="#5a3a4a" stroke-width="2"/></g>`).join('') +
-      Array.from({ length: 22 }, (_, i) => `<circle cx="${560 + ((i * 53) % 400)}" cy="${250 + ((i * 17) % 40)}" r="3" fill="${['#ffd166', '#ffffff', '#f7a8c4'][i % 3]}"/>`).join('')
+      Array.from({ length: 22 }, (_, index) => `<circle cx="${560 + ((index * 53) % 400)}" cy="${250 + ((index * 17) % 40)}" r="3" fill="${['#ffd166', '#ffffff', '#f7a8c4'][index % 3]}"/>`).join('')
     ],
     summer: () => [
       glow(880, 250, 240, '#ffd27a', 0.4),
       // striped festival tents with lit doorways, bunting between them
-      [[620, 262, 110, 80, '#e85d4a'], [760, 262, 90, 64, '#2a9d8f'], [1000, 262, 120, 86, '#e9c46a']].map(([x, y, w, h, c]) => `<g><path d="M${x} ${y} L${x + w / 2} ${y - h} L${x + w} ${y}Z" fill="${c}"/>` + [0.2, 0.4, 0.6, 0.8].map(f => `<path d="M${x + w / 2} ${y - h} L${x + w * f} ${y}" stroke="#fff" stroke-width="5" opacity=".35"/>`).join('') + `<path d="M${x + w / 2 - 12} ${y} L${x + w / 2} ${y - 30} L${x + w / 2 + 12} ${y}Z" fill="#ffcf6e"/><path d="M${x + w / 2} ${y - h} v-16 l14 6 -14 6" fill="${c}" stroke="#2b1630" stroke-width="1.5"/></g>`).join('') +
-      `<path d="M675 190 Q745 214 805 204" stroke="#2b1630" stroke-width="1.5" fill="none"/>` + [690, 710, 730, 750, 770, 790].map((x, i) => `<path d="M${x} ${198 + Math.sin(i) * 4} l6 12 l6 -12z" fill="${['#ffd166', '#ef476f', '#06d6a0'][i % 3]}"/>`).join('') +
+      [[620, 262, 110, 80, '#e85d4a'], [760, 262, 90, 64, '#2a9d8f'], [1000, 262, 120, 86, '#e9c46a']].map(([x, y, w, h, c]) => `<g><path d="M${x} ${y} L${x + w / 2} ${y - h} L${x + w} ${y}Z" fill="${c}"/>` + [0.2, 0.4, 0.6, 0.8].map(entry => `<path d="M${x + w / 2} ${y - h} L${x + w * entry} ${y}" stroke="#fff" stroke-width="5" opacity=".35"/>`).join('') + `<path d="M${x + w / 2 - 12} ${y} L${x + w / 2} ${y - 30} L${x + w / 2 + 12} ${y}Z" fill="#ffcf6e"/><path d="M${x + w / 2} ${y - h} v-16 l14 6 -14 6" fill="${c}" stroke="#2b1630" stroke-width="1.5"/></g>`).join('') +
+      `<path d="M675 190 Q745 214 805 204" stroke="#2b1630" stroke-width="1.5" fill="none"/>` + [690, 710, 730, 750, 770, 790].map((entry, index) => `<path d="M${entry} ${198 + Math.sin(index) * 4} l6 12 l6 -12z" fill="${['#ffd166', '#ef476f', '#06d6a0'][index % 3]}"/>`).join('') +
       birds([[640, 90, 1], [670, 80, 0.8], [1100, 100, 0.9]], '#2b1630')
     ],
     hallow: () => [
@@ -1310,16 +1322,16 @@ function bannerExtra(k) {
       fog(244, '#ffd9a0', 0.1)
     ]
   };
-  return (E[k] || E.none)(); // [behind the scene, in front of the scene]
+  return (E[key] || E.none)(); // [behind the scene, in front of the scene]
 }
 // The SVG scene for a season key (or 'none' for the Nighthaven look).
-function bannerScene(k) {
+function bannerScene(key) {
   const stars = n =>
-    Array.from({ length: n }, (_, i) => `<circle cx="${(i * 131) % 1200}" cy="${(i * 71) % 170}" r="${i % 3 ? 0.9 : 1.6}" fill="#fff" opacity="${0.35 + (i % 4) * 0.15}"/>`).join('');
-  const pine = (x, y, s, c) =>
-    `<path transform="translate(${x} ${y}) scale(${s})" fill="${c}" d="M0 0 L-16 34 H-6 L-22 62 H-8 L-28 96 H28 L8 62 H22 L6 34 H16 Z M-4 96 h8 v14 h-8z"/>`;
+    Array.from({ length: n }, (_, index) => `<circle cx="${(index * 131) % 1200}" cy="${(index * 71) % 170}" r="${index % 3 ? 0.9 : 1.6}" fill="#fff" opacity="${0.35 + (index % 4) * 0.15}"/>`).join('');
+  const pine = (x, y, scale, colour) =>
+    `<path transform="translate(${x} ${y}) scale(${scale})" fill="${colour}" d="M0 0 L-16 34 H-6 L-22 62 H-8 L-28 96 H28 L8 62 H22 L6 34 H16 Z M-4 96 h8 v14 h-8z"/>`;
   const sky = (a, b, c) =>
-    `<defs><linearGradient id="bnsky-${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset=".6" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></linearGradient></defs><rect width="1200" height="300" fill="url(#bnsky-${k})"/>`;  // the id includes the season so several banners on one page don't share a sky
+    `<defs><linearGradient id="bnsky-${key}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset=".6" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></linearGradient></defs><rect width="1200" height="300" fill="url(#bnsky-${key})"/>`;  // the id includes the season so several banners on one page don't share a sky
   const S = {
     winter: () =>
       sky('#071423', '#0f2c40', '#1c4a5e') + stars(60) +
@@ -1332,21 +1344,21 @@ function bannerScene(k) {
       bannerFall('<circle r="2.2" fill="COL"/>', ['#ffffff', '#dff2fb'], 70),
     lunar: () =>
       sky('#2a0707', '#5a1010', '#8c2a12') + stars(30) +
-      [0, 1, 2, 3, 4, 5].map(i => `<g transform="translate(${720 + i * 80} ${40 + (i % 2) * 30})"><line y1="-40" y2="0" stroke="#e8b04a" stroke-width="1.5"/><ellipse cy="22" rx="20" ry="24" fill="#e33a2a"/><rect x="-8" y="-4" width="16" height="6" fill="#e8b04a"/><rect x="-8" y="44" width="16" height="6" fill="#e8b04a"/><line y1="50" y2="66" stroke="#e8b04a"/></g>`).join('') +
-      [[200, 70], [420, 50], [560, 100]].map(([x, y]) => `<g transform="translate(${x} ${y})" stroke="#f5c96a" stroke-width="2" opacity=".7">${Array.from({ length: 12 }, (_, i) => `<line x2="${Math.cos(i * 0.52) * 34}" y2="${Math.sin(i * 0.52) * 34}"/>`).join('')}</g>`).join('') +
+      [0, 1, 2, 3, 4, 5].map(index => `<g transform="translate(${720 + index * 80} ${40 + (index % 2) * 30})"><line y1="-40" y2="0" stroke="#e8b04a" stroke-width="1.5"/><ellipse cy="22" rx="20" ry="24" fill="#e33a2a"/><rect x="-8" y="-4" width="16" height="6" fill="#e8b04a"/><rect x="-8" y="44" width="16" height="6" fill="#e8b04a"/><line y1="50" y2="66" stroke="#e8b04a"/></g>`).join('') +
+      [[200, 70], [420, 50], [560, 100]].map(([x, y]) => `<g transform="translate(${x} ${y})" stroke="#f5c96a" stroke-width="2" opacity=".7">${Array.from({ length: 12 }, (_, index) => `<line x2="${Math.cos(index * 0.52) * 34}" y2="${Math.sin(index * 0.52) * 34}"/>`).join('')}</g>`).join('') +
       `<path d="M0 250 L120 230 L200 240 L320 215 L420 238 L560 220 L700 246 L860 225 L1000 240 L1200 222 V300 H0Z" fill="#1d0505"/>`,
     spring: () =>
       sky('#f6c8d6', '#fbe3ea', '#fff4e8') +
       `<circle cx="1000" cy="80" r="40" fill="#fff6dc" opacity=".9"/>` +
       `<path d="M0 240 C200 210 360 230 560 215 S940 200 1200 222 V300 H0Z" fill="#a9d39a"/><path d="M0 268 C260 250 520 262 760 252 S1060 248 1200 256 V300 H0Z" fill="#8cc27e"/>` +
       `<path d="M1200 0 C1080 40 1010 90 960 160 M1100 30 C1060 70 1060 100 1080 130 M1020 110 C980 120 950 150 940 180" stroke="#6b4a3a" stroke-width="10" fill="none" stroke-linecap="round"/>` +
-      Array.from({ length: 30 }, (_, i) => `<circle cx="${940 + ((i * 47) % 260)}" cy="${10 + ((i * 29) % 170)}" r="${10 + (i % 4) * 4}" fill="${i % 2 ? '#f7a8c4' : '#fbd0de'}" opacity=".9"/>`).join('') +
+      Array.from({ length: 30 }, (_, index) => `<circle cx="${940 + ((index * 47) % 260)}" cy="${10 + ((index * 29) % 170)}" r="${10 + (index % 4) * 4}" fill="${index % 2 ? '#f7a8c4' : '#fbd0de'}" opacity=".9"/>`).join('') +
       bannerFall('<ellipse rx="4" ry="2.4" fill="COL"/>', ['#f7a8c4', '#fde1ea'], 45),
     summer: () =>
       sky('#3b1d4a', '#c4583a', '#f4b25c') +
       `<circle cx="880" cy="250" r="110" fill="#ffd27a" opacity=".85"/>` +
       `<path d="M0 40 Q300 80 600 40 T1200 40" stroke="#2b1630" stroke-width="2" fill="none"/>` +
-      Array.from({ length: 14 }, (_, i) => `<circle cx="${40 + i * 86}" cy="${48 + Math.sin(i / 2.2) * 18}" r="8" fill="${['#ffd166', '#ef476f', '#06d6a0', '#ffb703'][i % 4]}"/>`).join('') +
+      Array.from({ length: 14 }, (_, index) => `<circle cx="${40 + index * 86}" cy="${48 + Math.sin(index / 2.2) * 18}" r="8" fill="${['#ffd166', '#ef476f', '#06d6a0', '#ffb703'][index % 4]}"/>`).join('') +
       `<path d="M0 260 L80 200 L160 260 Z M150 260 L250 180 L350 260 Z M880 260 L980 190 L1080 260 Z M1040 260 L1120 210 L1200 260 Z" fill="#2b1630"/><rect y="258" width="1200" height="42" fill="#2b1630"/>`,
     hallow: () =>
       sky('#0b0614', '#1f0f33', '#3a1a3f') + stars(40) +
@@ -1354,13 +1366,13 @@ function bannerScene(k) {
       `<path d="M120 300 C130 220 110 170 70 130 M115 230 C150 190 190 180 220 150 M100 190 C70 170 40 175 20 160" stroke="#0a0510" stroke-width="12" fill="none" stroke-linecap="round"/>` +
       [[700, 80], [760, 120], [830, 70], [1100, 160]].map(([x, y]) => `<path transform="translate(${x} ${y})" fill="#0a0510" d="M0 0 C-8 -10 -20 -10 -28 -2 C-20 -4 -14 0 -10 6 C-6 2 -2 2 0 6 C2 2 6 2 10 6 C14 0 20 -4 28 -2 C20 -10 8 -10 0 0Z"/>`).join('') +
       `<path d="M0 262 H1200 V300 H0Z" fill="#0a0510"/>` +
-      [300, 360, 420, 520].map((x, i) => `<path transform="translate(${x} ${246 - i % 2 * 6})" d="M0 16 V0 A14 14 0 0 1 28 0 V16Z" fill="#160b22"/>`).join('') +
+      [300, 360, 420, 520].map((entry, index) => `<path transform="translate(${entry} ${246 - index % 2 * 6})" d="M0 16 V0 A14 14 0 0 1 28 0 V16Z" fill="#160b22"/>`).join('') +
       `<rect y="215" width="1200" height="60" fill="#c9b6e8" opacity=".08"/>`,
     harvest: () =>
       sky('#2a1408', '#7a3a12', '#d9852f') +
       `<circle cx="760" cy="110" r="64" fill="#ffb347" opacity=".9"/>` +
       `<path d="M0 220 C260 190 500 215 760 196 S1100 186 1200 200 V300 H0Z" fill="#5c3410"/><path d="M0 250 C300 232 640 252 940 236 S1150 236 1200 240 V300 H0Z" fill="#3e2109"/>` +
-      Array.from({ length: 18 }, (_, i) => `<path transform="translate(${30 + i * 66} ${238 + (i % 3) * 6})" d="M0 0 V-26 M-6 -18 L0 -26 L6 -18" stroke="#e0a446" stroke-width="2" fill="none"/>`).join('') +
+      Array.from({ length: 18 }, (_, index) => `<path transform="translate(${30 + index * 66} ${238 + (index % 3) * 6})" d="M0 0 V-26 M-6 -18 L0 -26 L6 -18" stroke="#e0a446" stroke-width="2" fill="none"/>`).join('') +
       `<g transform="translate(980 200)" fill="#1e0f04"><rect x="-3" y="-60" width="6" height="64"/><rect x="-34" y="-46" width="68" height="5"/><circle cy="-70" r="12"/><path d="M-14 -80 H14 L8 -92 H-8Z"/></g>` +
       bannerFall('<path d="M0 -5 C4 -2 4 2 0 5 C-4 2 -4 -2 0 -5Z" fill="COL"/>', ['#e0a446', '#c4572a', '#f2c46a'], 40),
     none: () =>
@@ -1371,8 +1383,8 @@ function bannerScene(k) {
       `<rect y="210" width="1200" height="70" fill="#9fb3d9" opacity=".07"/>`
   };
   // detail: the back layer goes just after the sky, the front layer in front of the scene but behind the falling bits
-  const [back, front] = bannerExtra(k);
-  let base = (S[k] || S.none)();
+  const [back, front] = bannerExtra(key);
+  let base = (S[key] || S.none)();
   const afterSky = base.indexOf('/>', base.indexOf('url(#bnsky')) + 2; // just after the sky
   base = base.slice(0, afterSky) + back + base.slice(afterSky);
   const cut = base.indexOf('<g class="bnfall"');
@@ -1383,8 +1395,8 @@ function bannerScene(k) {
 function seasonBanner() {
   const all = window.NWSEASONS || [],
     cur = window.NWSEASON || null,
-    k = cur ? cur.k : 'none',
-    [title, line] = BANNER_TXT[k] || BANNER_TXT.none;
+    key = cur ? cur.k : 'none',
+    [title, line] = BANNER_TXT[key] || BANNER_TXT.none;
   const now = new Date();
   let chips = '';
   if (cur) {
@@ -1393,13 +1405,13 @@ function seasonBanner() {
     chips += `<span class="bnchip">Until ${bannerDate(end)}${left ? ` &middot; ${left} day${left === 1 ? '' : 's'} left` : ' &middot; last day'}</span>`;
   }
   const next = all
-    .filter(s => !cur || s.k !== cur.k)
-    .map(s => ({ s, t: bannerNext(s.from, now) }))
-    .sort((a, b) => a.t - b.t)[0];
+    .filter(entry => !cur || entry.k !== cur.k)
+    .map(entry => ({ s: entry, t: bannerNext(entry.from, now) }))
+    .sort((first, second) => first.t - second.t)[0];
   if (next) chips += `<span class="bnchip dim">Next: ${esc(next.s.n)} in ${bannerDays(next.t)} days</span>`;
   // your own picture (nw-site/banners/<season>.webp, e.g. winter.webp or none.webp) goes over the drawn scene; if the file isn't there it quietly removes itself
-  const pic = `<img class="bnimg" src="banners/${k}.webp" alt="" loading="lazy" onerror="this.remove()">`;
-  return `<div class="banner bn-${k}${bannerFirstVisit() ? ' bnwelcome' : ''}">${bannerScene(k)}${pic}${closeRing()}<div class="bntext">
+  const pic = `<img class="bnimg" src="banners/${key}.webp" alt="" loading="lazy" onerror="this.remove()">`;
+  return `<div class="banner bn-${key}${bannerFirstVisit() ? ' bnwelcome' : ''}">${bannerScene(key)}${pic}${closeRing()}<div class="bntext">
     <span class="bnkick">${cur ? 'Seasonal look' : 'Season 10'}</span>
     <h2 class="bntitle">${esc(title)}</h2>
     <p class="bnline">${esc(line)}</p>
@@ -1411,13 +1423,13 @@ function seasonBanner() {
 // Ring that empties from Nighthaven's release (13 Oct 2025) to the servers closing (31 Jan 2027).
 function closeRing() {
   const start = Date.UTC(2025, 9, 13),
-    end = Date.UTC(2027, 0, 31),
+    end = Date.UTC(2027, 1, 1),
     now = Date.now();
   const days = Math.max(0, Math.ceil((end - now) / 864e5));
   const frac = Math.min(1, Math.max(0, (end - now) / (end - start)));
   const r = 30,
     c = 2 * Math.PI * r;
-  return `<div class="closering" title="New World: Aeternum's servers close on 31 January 2027"><svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="${r}" class="cr-bg"/><circle cx="36" cy="36" r="${r}" class="cr-fg" stroke-dasharray="${(c * frac).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 36 36)"/></svg><div class="cr-txt"><b>${days}</b><span>${days === 1 ? 'day' : 'days'}</span></div><div class="cr-cap">until servers close</div></div>`;
+  return `<div class="closering" title="New World: Azoth Project - Servers Open 1 February 2027"><svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="${r}" class="cr-bg"/><circle cx="36" cy="36" r="${r}" class="cr-fg" stroke-dasharray="${(c * frac).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 36 36)"/></svg><div class="cr-txt"><b>${days}</b><span>${days === 1 ? 'day' : 'days'}</span></div><div class="cr-cap"> Azoth Servers Go Live</div></div>`;
 }
 // True only the first time the home page is shown in this browser tab, so the banner fades in once.
 function bannerFirstVisit() {
@@ -1425,7 +1437,7 @@ function bannerFirstVisit() {
     if (sessionStorage.getItem('nw_bnseen')) return false;
     sessionStorage.setItem('nw_bnseen', '1');
     return true;
-  } catch (e) {
+  } catch (error) {
     return false;
   }
 }
@@ -1436,22 +1448,22 @@ const DMG_COL = {
   nature: '#6abf69', lightning: '#f2d14a', void: '#9b6bd6', arcane: '#6f8bff', corruption: '#b04a8a'
 };
 // The strip shown above a boss note (empty for other pages).
-function bossStrip(p, m) {
-  if (!p.startsWith(TOP_BOSSES + '/') || p.split('/').length < 3) return '';
+function bossStrip(notePath, m) {
+  if (!notePath.startsWith(TOP_BOSSES + '/') || notePath.split('/').length < 3) return '';
   const q = kv(m.body),
-    plain = t => stripTags(inline(String(t || ''))).replace(/\*\*/g, '').trim();
+    plain = text => stripTags(inline(String(text || ''))).replace(/\*\*/g, '').trim();
   const weak = plain(q['Weak to (guide)'])
     .replace(/\(.*?\)/g, '')
     .split(/,|\band\b/)
-    .map(x => x.trim())
-    .filter(x => DMG_COL[x.toLowerCase()]);
+    .map(part => part.trim())
+    .filter(part => DMG_COL[part.toLowerCase()]);
   const col = weak.length ? DMG_COL[weak[0].toLowerCase()] : 'var(--gold)';
   const facts = [
     ['Expedition', plain(q.Expedition).replace(/\(.*?\)/, '').trim()],
     ['Type', plain(q['Type (guide)'])],
     ['Level', plain(q['Level (normal)'])]
-  ].filter(([, v]) => v && !/not shown/i.test(v));
-  return `<div class="bossstrip" style="--boss:${col}"><div class="bsweak"><span class="bslab">Weak to</span>${weak.length ? weak.map(w => `<span class="dmgb" style="--dmg:${DMG_COL[w.toLowerCase()]}">${esc(w)}</span>`).join('') : '<span class="dimtx">not known</span>'}</div><div class="bsfacts">${facts.map(([k, v]) => `<span><b>${k}</b> ${esc(v)}</span>`).join('')}</div></div>`;
+  ].filter(([, value]) => value && !/not shown/i.test(value));
+  return `<div class="bossstrip" style="--boss:${col}"><div class="bsweak"><span class="bslab">Weak to</span>${weak.length ? weak.map(entry => `<span class="dmgb" style="--dmg:${DMG_COL[entry.toLowerCase()]}">${esc(entry)}</span>`).join('') : '<span class="dimtx">not known</span>'}</div><div class="bsfacts">${facts.map(([key, value]) => `<span><b>${key}</b> ${esc(value)}</span>`).join('')}</div></div>`;
 }
 
 /* ---------- build browser cards: role colour and the build's two weapons ---------- */
@@ -1460,13 +1472,13 @@ const WEAP_PIC = {};
 // A picture for a weapon type (a top crafted item of that type), from the item sprite sheets.
 function weaponPic(tag) {
   if (!ITEMDB) return '';
-  const t = tag === 'sword-and-shield' ? 'Sword' : tag.split('-').map(w => w[0].toUpperCase() + w.slice(1)).join(' ');
-  if (!(t in WEAP_PIC)) {
-    const l = ITEMDB.items.filter(i => i.s === 'Weapon' && i.t && i.t.toLowerCase() === t.toLowerCase() && i.x >= 0);
-    const best = l.filter(i => i.r === 'Crafting').sort((a, b) => b.g - a.g)[0] || l.sort((a, b) => b.g - a.g)[0];
-    WEAP_PIC[t] = best ? itemIcon(best, 30).replace('class="iic', `title="${esc(t)}" class="iic`) : '';
+  const text = tag === 'sword-and-shield' ? 'Sword' : tag.split('-').map(part => part[0].toUpperCase() + part.slice(1)).join(' ');
+  if (!(text in WEAP_PIC)) {
+    const items = ITEMDB.items.filter(item => item.s === 'Weapon' && item.t && item.t.toLowerCase() === text.toLowerCase() && item.x >= 0);
+    const best = items.filter(item => item.r === 'Crafting').sort((first, second) => second.g - first.g)[0] || items.sort((first, second) => second.g - first.g)[0];
+    WEAP_PIC[text] = best ? itemIcon(best, 30).replace('class="iic', `title="${esc(text)}" class="iic`) : '';
   }
-  return WEAP_PIC[t];
+  return WEAP_PIC[text];
 }
 
 function homeHero() {
@@ -1478,7 +1490,7 @@ function homeHero() {
         ? 'The servers close tomorrow, 31 January 2027.'
         : 'The servers closed on 31 January 2027. This vault stays up as a record.';
   const again = recent
-    .filter(n => NAMES[n] && n !== ((typeof SITE !== 'undefined' && SITE.start) || 'New World Home'))
+    .filter(entry => NAMES[entry] && entry !== ((typeof SITE !== 'undefined' && SITE.start) || 'New World Home'))
     .slice(0, 5);
   return `<section class="hero">
     ${seasonBanner()}
@@ -1491,7 +1503,7 @@ function homeHero() {
       <button class="tool" data-view="calc">${ui('calc', 'ti')}<b>Work out damage</b><span>Real hits and health for your build, against raid bosses too.</span></button>
       <button class="tool" data-view="craft">${ui('recipe', 'ti')}<b>Look up a recipe</b><span>Every recipe, with a shopping list.</span></button>
     </div>
-    ${again.length ? `<p class="again">Carry on reading: ${again.map(n => `<a href="#" data-note="${esc(n)}">${esc(n)}</a>`).join('')}</p>` : ''}
+    ${again.length ? `<p class="again">Carry on reading: ${again.map(entry => `<a href="#" data-note="${esc(entry)}">${esc(entry)}</a>`).join('')}</p>` : ''}
   </section>`;
 }
 /* ---------- browser history: every page you open is a step, so the browser's Back and Forward buttons move through the site ---------- */
@@ -1503,31 +1515,31 @@ function navWrite(url, st, push) {
       NAVD = ((history.state && history.state.nwd) || 0) + 1;
       history.pushState({ nw: 1, nwd: NAVD, ...st }, '', url);
     } else history.replaceState({ nw: 1, nwd: (history.state && history.state.nwd) || 0, ...st }, '', url);
-  } catch (e) {}
+  } catch (error) {}
   backState();
 }
 // The site's Back button.
 function goBack() {
   if (history.state && history.state.nwd > 0) history.back();
   else {
-    const p = hist.pop();
-    if (p) p.kind === 'note' ? openNote(p.name, false) : openView(p.v, false);
+    const view = hist.pop();
+    if (view) view.kind === 'note' ? openNote(view.name, false) : openView(view.v, false);
   }
 }
 // Enable or disable the Back button.
 function backState() {
-  const b = document.getElementById('back');
-  if (!b) return;
+  const button = document.getElementById('back');
+  if (!button) return;
   const can = (history.state && history.state.nwd > 0) || hist.length > 0;
-  b.disabled = !can;
-  b.title = can
+  button.disabled = !can;
+  button.title = can
     ? "Back to the previous page (or use your browser's Back button)"
     : 'Nothing to go back to yet';
 }
 // Open whatever the #address points at (a page, a view, a shared loadout, a recipe ...).
-function routeHash(h) {
-  if (h.startsWith('craft=')) {
-    CQ.sel = decodeURIComponent(h.slice(6));
+function routeHash(text) {
+  if (text.startsWith('craft=')) {
+    CQ.sel = decodeURIComponent(text.slice(6));
     CQ.all = true;
     openView('craft', false);
     return true;
@@ -1550,24 +1562,24 @@ function routeHash(h) {
       'editor',
       'changelog',
       'tslevel'
-    ].includes(h)
+    ].includes(text)
   ) {
-    openView(h, false);
+    openView(text, false);
     return true;
   }
-  const hit = Object.keys(NAMES).find(n => slug(n) === h);
+  const hit = Object.keys(NAMES).find(key => slug(key) === text);
   if (hit) {
     openNote(hit, false);
     return true;
   }
   return false;
 }
-window.addEventListener('popstate', e => {
+window.addEventListener('popstate', event => {
   if (typeof NAMES === 'undefined' || !Object.keys(NAMES).length) return;
-  const st = e.state;
-  if (st && st.nw) {
+  const view = event.state;
+  if (view && view.nw) {
     if (hist.length) hist.pop();
-    st.kind === 'note' ? openNote(st.name, false) : openView(st.v, false);
+    view.kind === 'note' ? openNote(view.name, false) : openView(view.v, false);
   } else routeHash((location.hash || '').replace('#', ''));
   backState();
 });
@@ -1580,8 +1592,8 @@ function closeGModal() {
   GM_CLOSING = true;
   try {
     const a = document.activeElement;
-    if (a && gm.some(x => x.contains(a))) a.blur();
-    gm.forEach(x => x.isConnected && x.remove());
+    if (a && gm.some(entry => entry.contains(a))) a.blur();
+    gm.forEach(entry => entry.isConnected && entry.remove());
   } finally {
     GM_CLOSING = false;
   }
@@ -1589,17 +1601,17 @@ function closeGModal() {
 // Show a vault page.
 function openNote(name, push = true) {
   closeGModal(); // close the builder's slot popup when leaving
-  const p = NAMES[name];
-  if (!p) return;
+  const notePath = NAMES[name];
+  if (!notePath) return;
   if (push && current && current.kind === 'note' && current.name === name) push = false; // clicking the page you're on isn't a new step
   if (push && current) hist.push(current);
   current = { kind: 'note', name };
-  recent = [name, ...recent.filter(n => n !== name)].slice(0, 12);
+  recent = [name, ...recent.filter(entry => entry !== name)].slice(0, 12);
   LS.set('nw_recent', recent);
-  const m = META[p],
+  const note = META[notePath],
     pinned = pins.includes(name);
   if (
-    /Game Data\/|Housing\//.test(p) &&
+    /Game Data\/|Housing\//.test(notePath) &&
     typeof loadCrafting === 'function' &&
     typeof CR !== 'undefined' &&
     !CR
@@ -1607,14 +1619,14 @@ function openNote(name, push = true) {
     loadCrafting().then(() => {
       if (current && current.kind === 'note' && current.name === name) openNote(name, false);
     });
-  const sib = siblings(p),
-    ix = sib.indexOf(p);
-  const prev = ix > 0 ? META[sib[ix - 1]].name : null,
-    next = ix < sib.length - 1 ? META[sib[ix + 1]].name : null;
-  const heads = [...m.body.matchAll(/^##\s+(.*)$/gm)].map(x => x[1]);
+  const sib = siblings(notePath),
+    position = sib.indexOf(notePath);
+  const prev = position > 0 ? META[sib[position - 1]].name : null,
+    next = position < sib.length - 1 ? META[sib[position + 1]].name : null;
+  const heads = [...note.body.matchAll(/^##\s+(.*)$/gm)].map(entry => entry[1]);
   const toc =
     heads.length > 2
-      ? `<aside class="toc"><div class="tl">On this page</div>${heads.map(h => `<a href="#" data-anchor="${esc(slug(h))}">${inline(h)}</a>`).join('')}</aside>`
+      ? `<aside class="toc"><div class="tl">On this page</div>${heads.map(head => `<a href="#" data-anchor="${esc(slug(head))}">${inline(head)}</a>`).join('')}</aside>`
       : '';
   const homeName =
     typeof SITE !== 'undefined' && SITE.start && NAMES[SITE.start] ? SITE.start : 'New World Home';
@@ -1622,18 +1634,18 @@ function openNote(name, push = true) {
   document.getElementById('main').classList.toggle('home', isHome);
   document.getElementById('main').innerHTML =
     (isHome ? homeHero() : '') +
-    `<div class="crumb"><span>${esc(sectionOf(p))}${m.folder.includes('/') ? ' &rsaquo; ' + esc(label(m.folder.split('/').slice(1).join(' / '))) : ''}</span>
-       ${typeof canWrite === 'function' && canWrite() ? (m.custom ? `<button class="pin" data-editpage="${esc(m.cid)}">&#9998; Edit</button>` : `<button class="pin" data-noteedit="${esc(name)}">&#9998; Edit</button>`) : ''}
+    `<div class="crumb"><span>${esc(sectionOf(notePath))}${note.folder.includes('/') ? ' &rsaquo; ' + esc(label(note.folder.split('/').slice(1).join(' / '))) : ''}</span>
+       ${typeof canWrite === 'function' && canWrite() ? (note.custom ? `<button class="pin" data-editpage="${esc(note.cid)}">&#9998; Edit</button>` : `<button class="pin" data-noteedit="${esc(name)}">&#9998; Edit</button>`) : ''}
        ${typeof edCanEdit === 'function' && edCanEdit(name) ? `<button class="pin" data-edsug="${esc(name)}">&#9998; Suggest a change</button>` : ''}
        ${typeof favBtn === 'function' ? favBtn('note', name, 'pin') : ''}</div>
      ${typeof editedBanner === 'function' ? editedBanner(name) : ''}
-     <div class="cols">${toc}<article>${bossStrip(p, m)}${md(m.body)}
+     <div class="cols">${toc}<article>${bossStrip(notePath, note)}${md(note.body)}
        <div class="pager">${prev ? `<button class="pg" data-note="${esc(prev)}">&larr; ${esc(label(prev))}</button>` : '<span></span>'}
          ${next ? `<button class="pg" data-note="${esc(next)}">${esc(label(next))} &rarr;</button>` : '<span></span>'}</div>
-       ${m.custom && typeof canWrite === 'function' && canWrite() ? `<div class="addbar"><button class="mini" data-editpage="${esc(m.cid)}">&#9998; Edit this page</button></div>` : ''}
-       ${!m.custom && typeof addendumHTML === 'function' ? addendumHTML(name) : ''}
-       ${m.source ? `<div class="srcline">Source: ${esc(m.source)}</div>` : ''}
-       ${typeof talkSlot === 'function' && p.startsWith(TOP_BUILDS + '/') && /\n## Full loadout/.test('\n' + m.body) ? talkSlot('note:' + name, name) : ''}
+       ${note.custom && typeof canWrite === 'function' && canWrite() ? `<div class="addbar"><button class="mini" data-editpage="${esc(note.cid)}">&#9998; Edit this page</button></div>` : ''}
+       ${!note.custom && typeof addendumHTML === 'function' ? addendumHTML(name) : ''}
+       ${note.source ? `<div class="srcline">Source: ${esc(note.source)}</div>` : ''}
+       ${typeof talkSlot === 'function' && notePath.startsWith(TOP_BUILDS + '/') && /\n## Full loadout/.test('\n' + note.body) ? talkSlot('note:' + name, name) : ''}
        ${typeof openFeedback === 'function' && !isHome ? `<div class="fbline">Spotted something wrong or out of date on this page? <a href="#" data-fbopen="problem">Report it</a> &middot; <a href="#" data-fbopen="idea">Suggest an idea</a></div>` : ''}</article></div>`;
   window.scrollTo(0, 0);
   navWrite('#' + slug(name), { kind: 'note', name }, push);
@@ -1647,32 +1659,32 @@ function foldSections(art) {
   if (!art) return;
   let body = null,
     n = 0;
-  for (const el of [...art.children]) {
-    if (el.matches('.pager,.addbar,.mine,.srcline,.fbline,.talk')) break;
-    if (el.tagName === 'H2') {
+  for (const element of [...art.children]) {
+    if (element.matches('.pager,.addbar,.mine,.srcline,.fbline,.talk')) break;
+    if (element.tagName === 'H2') {
       const sec = document.createElement('section');
       sec.className = 'sec';
       body = document.createElement('div');
       body.className = 'secb';
       body.setAttribute('hidden', 'until-found');
-      el.before(sec);
-      sec.append(el, body);
-      el.classList.add('sech');
-      el.tabIndex = 0;
-      el.setAttribute('role', 'button');
-      el.setAttribute('aria-expanded', 'false');
+      element.before(sec);
+      sec.append(element, body);
+      element.classList.add('sech');
+      element.tabIndex = 0;
+      element.setAttribute('role', 'button');
+      element.setAttribute('aria-expanded', 'false');
       body.addEventListener('beforematch', () => openSec(sec, true)); // the browser's own find (Ctrl+F) opens the section it finds text in
       n++;
       continue;
     }
-    if (body) body.append(el);
+    if (body) body.append(element);
   }
   if (!n) return;
   art.querySelectorAll('section.sec').forEach(sec => {
-    const b = sec.querySelector('.secb');
+    const button = sec.querySelector('.secb');
     const c =
-      b.querySelectorAll('tbody tr').length ||
-      b.querySelectorAll(':scope > ul > li, :scope > ol > li').length;
+      button.querySelectorAll('tbody tr').length ||
+      button.querySelectorAll(':scope > ul > li, :scope > ol > li').length;
     if (c > 1) sec.firstElementChild.insertAdjacentHTML('beforeend', `<span class="seccnt">${c}</span>`);
   });
   const bar = document.createElement('div');
@@ -1684,88 +1696,88 @@ function foldSections(art) {
 function openSec(sec, o) {
   if (!sec) return;
   const h = sec.firstElementChild,
-    b = sec.querySelector('.secb');
+    button = sec.querySelector('.secb');
   if (sec.dataset && sec.dataset.gf) {
     try {
-      const st = JSON.parse(localStorage.getItem('nw_gearfold') || '{}');
-      st[sec.dataset.gf] = !!o;
-      localStorage.setItem('nw_gearfold', JSON.stringify(st));
-    } catch (e) {}
+      const data = JSON.parse(localStorage.getItem('nw_gearfold') || '{}');
+      data[sec.dataset.gf] = !!o;
+      localStorage.setItem('nw_gearfold', JSON.stringify(data));
+    } catch (error) {}
   }
-  if (o) b.removeAttribute('hidden');
-  else b.setAttribute('hidden', 'until-found');
+  if (o) button.removeAttribute('hidden');
+  else button.setAttribute('hidden', 'until-found');
   sec.classList.toggle('open', o);
   h.setAttribute('aria-expanded', o);
   const all = document.querySelector('[data-secall]');
   if (all) {
-    const any = [...document.querySelectorAll('section.sec')].some(s => !s.classList.contains('open'));
+    const any = [...document.querySelectorAll('section.sec')].some(select => !select.classList.contains('open'));
     all.textContent = any ? 'Open all sections' : 'Close all sections';
   }
 }
 // Show one of the site's own pages (builder, calculator, admin ...).
-function openView(v, push = true) {
+function openView(value, push = true) {
   closeGModal(); // close the builder's slot popup when leaving
-  if (v === 'review') v = 'admin';
+  if (value === 'review') value = 'admin';
   // editors (not the owner) get an Admin page with one section: suggesting changes in their area
   if (
-    v === 'admin' &&
+    value === 'admin' &&
     typeof ED !== 'undefined' &&
     !(typeof OWNER !== 'undefined' && OWNER && OWNER.owner) &&
     (ED.roles.length || ED.loading)
   )
-    v = 'editor';
-  const same = current && current.kind === 'view' && current.v === v; // a re-render of the page you're on keeps your scroll position
+    value = 'editor';
+  const same = current && current.kind === 'view' && current.v === value; // a re-render of the page you're on keeps your scroll position
   if (push && same) push = false;
   if (push && current) hist.push(current);
-  current = { kind: 'view', v };
+  current = { kind: 'view', v: value };
   document.getElementById('main').classList.remove('home');
   document.getElementById('main').innerHTML =
-    v === 'builds'
+    value === 'builds'
       ? viewBuilds()
-      : v === 'calc'
+      : value === 'calc'
         ? viewCalc()
-        : v === 'gear'
+        : value === 'gear'
           ? viewGear()
-          : v === 'items'
+          : value === 'items'
             ? viewItems()
-            : v === 'myloadouts'
+            : value === 'myloadouts'
               ? viewMyLo()
-              : v === 'admin'
+              : value === 'admin'
                 ? viewReview()
-                : v === 'craft'
+                : value === 'craft'
                   ? viewCraft()
-                  : v === 'weight'
+                  : value === 'weight'
                     ? viewWeight()
-                    : v === 'trophyplanner'
+                    : value === 'trophyplanner'
                       ? viewTrophies()
-                      : v === 'favs'
+                      : value === 'favs'
                         ? viewFavs()
-                        : v === 'feedback'
+                        : value === 'feedback'
                           ? viewFeedback()
-                          : v === 'editor'
+                          : value === 'editor'
                             ? viewEditor()
-                            : v === 'changelog'
+                            : value === 'changelog'
                               ? viewChangelog()
-                              : v === 'tslevel'
+                              : value === 'tslevel'
                                 ? viewTS()
                                 : viewBosses();
-  if (v === 'items') itemsEvents();
-  if (v === 'calc') calcEvents();
-  if (v === 'gear') gearEvents();
-  if (v === 'myloadouts') myLoEvents();
-  if (v === 'admin') reviewEvents();
-  if (v === 'craft') craftEvents();
-  if (v === 'weight') weightEvents();
-  if (v === 'trophyplanner') trophyEvents();
-  if (v === 'favs') favsEvents();
-  if (v === 'feedback') feedbackEvents();
-  if (v === 'editor') editorEvents();
-  if (v === 'tslevel') tsEvents();
+  if (value === 'items') itemsEvents();
+  if (value === 'calc') calcEvents();
+  if (value === 'gear') gearEvents();
+  if (value === 'myloadouts') myLoEvents();
+  if (value === 'admin') reviewEvents();
+  if (value === 'craft') craftEvents();
+  if (value === 'weight') weightEvents();
+  if (value === 'trophyplanner') trophyEvents();
+  if (value === 'favs') favsEvents();
+  if (value === 'feedback') feedbackEvents();
+  if (value === 'editor') editorEvents();
+  if (value === 'tslevel') tsEvents();
   if (!same) window.scrollTo(0, 0);
-  navWrite('#' + v, { kind: 'view', v }, push);
-  const c = document.getElementById('clearf');
-  if (c)
-    c.onclick = () => {
+  navWrite('#' + value, { kind: 'view', v: value }, push);
+  const checkbox = document.getElementById('clearf');
+  if (checkbox)
+    checkbox.onclick = () => {
       filt = { role: new Set(), mode: new Set(), weapon: new Set() };
       openView('builds', false);
     };
@@ -1774,32 +1786,32 @@ function openView(v, push = true) {
 /* ---------- copies: a site running from another address says where the original is, and tells the helper ---------- */
 const AZV_MARK = 'azv-2ue53jgfm6';
 (function () {
-  const h = location.hostname.toLowerCase();
+  const text = location.hostname.toLowerCase();
   const ok =
-    h === 'azothvault.com' ||
-    h === 'www.azothvault.com' ||
-    h === 'project-azoth-vault.pages.dev' ||
-    h.endsWith('.project-azoth-vault.pages.dev') ||
-    h === 'localhost' ||
-    h === '127.0.0.1' ||
-    h === '[::1]' ||
-    h === 'noxieproxie.github.io';
+    text === 'azothvault.com' ||
+    text === 'www.azothvault.com' ||
+    text === 'project-azoth-vault.pages.dev' ||
+    text.endsWith('.project-azoth-vault.pages.dev') ||
+    text === 'localhost' ||
+    text === '127.0.0.1' ||
+    text === '[::1]' ||
+    text === 'noxieproxie.github.io';
   if (ok) return;
   try {
     if (location.protocol.startsWith('http'))
       new Image().src =
         'https://nw-vault-helper.volatilenox64.workers.dev/seen?m=' + AZV_MARK + '&t=' + Date.now();
-  } catch (e) {}
+  } catch (error) {}
   const show = () => {
     if (document.getElementById('azvcopy')) return;
-    const d = document.createElement('div');
-    d.id = 'azvcopy';
-    d.innerHTML =
+    const element = document.createElement('div');
+    element.id = 'azvcopy';
+    element.innerHTML =
       'This is a copy of <b>Azoth Vault</b>. The original, kept up to date, is at <a href="https://azothvault.com/" rel="noopener">azothvault.com</a>';
-    d.style.cssText =
+    element.style.cssText =
       'position:fixed;left:0;right:0;bottom:0;z-index:300;background:#d9a84e;color:#111;font:600 15px/1.4 system-ui,sans-serif;padding:10px 16px;text-align:center';
-    d.querySelector('a').style.cssText = 'color:#111;text-decoration:underline';
-    document.body.appendChild(d);
+    element.querySelector('a').style.cssText = 'color:#111;text-decoration:underline';
+    document.body.appendChild(element);
   };
   document.body ? show() : addEventListener('DOMContentLoaded', show);
 })();
@@ -1807,8 +1819,8 @@ const AZV_MARK = 'azv-2ue53jgfm6';
 /* ---------- phones: the Menu button ---------- */
 function setNav(open) {
   document.body.classList.toggle('navopen', open);
-  const b = document.getElementById('navbtn');
-  if (b) b.setAttribute('aria-expanded', open);
+  const button = document.getElementById('navbtn');
+  if (button) button.setAttribute('aria-expanded', open);
   if (open) {
     document.documentElement.style.setProperty(
       '--hdr0',
@@ -1820,188 +1832,188 @@ function setNav(open) {
 (function () {
   const bar = document.querySelector('header .bar1');
   if (!bar || document.getElementById('navbtn')) return;
-  const b = document.createElement('button');
-  b.id = 'navbtn';
-  b.type = 'button';
-  b.setAttribute('aria-controls', 'topnav');
-  b.setAttribute('aria-expanded', 'false');
-  b.innerHTML = '<span class="bars" aria-hidden="true"></span>Menu';
-  b.onclick = e => {
-    e.stopPropagation();
+  const button = document.createElement('button');
+  button.id = 'navbtn';
+  button.type = 'button';
+  button.setAttribute('aria-controls', 'topnav');
+  button.setAttribute('aria-expanded', 'false');
+  button.innerHTML = '<span class="bars" aria-hidden="true"></span>Menu';
+  button.onclick = event => {
+    event.stopPropagation();
     setNav(!document.body.classList.contains('navopen'));
   };
   const acct = document.getElementById('acct');
-  bar.insertBefore(b, acct || null);
-  const q = document.getElementById('q');
-  if (q && matchMedia('(pointer:coarse)').matches) q.placeholder = 'Search everything…';
+  bar.insertBefore(button, acct || null);
+  const element = document.getElementById('q');
+  if (element && matchMedia('(pointer:coarse)').matches) element.placeholder = 'Search everything…';
   addEventListener('popstate', () => setNav(false));
-  if (q) q.addEventListener('focus', () => setNav(false));
+  if (element) element.addEventListener('focus', () => setNav(false));
 })();
 /* phones: hover text (gem names and so on) shows on tap */
 document.addEventListener(
   'click',
-  e => {
-    document.querySelectorAll('.taptip').forEach(x => x.remove());
+  event => {
+    document.querySelectorAll('.taptip').forEach(innerElement => innerElement.remove());
     if (!matchMedia('(hover:none)').matches) return;
-    const t = e.target.closest('.gci[title]');
-    if (!t) return;
+    const element = event.target.closest('.gci[title]');
+    if (!element) return;
     const tip = document.createElement('div');
     tip.className = 'taptip';
-    tip.textContent = t.getAttribute('title');
+    tip.textContent = element.getAttribute('title');
     document.body.appendChild(tip);
-    const r = t.getBoundingClientRect(),
+    const rect = element.getBoundingClientRect(),
       w = tip.offsetWidth,
       h = tip.offsetHeight;
-    tip.style.left = Math.max(12, Math.min(innerWidth - w - 12, r.left + r.width / 2 - w / 2)) + 'px';
-    tip.style.top = (r.top > h + 16 ? r.top - h - 8 : r.bottom + 8) + 'px';
+    tip.style.left = Math.max(12, Math.min(innerWidth - w - 12, rect.left + rect.width / 2 - w / 2)) + 'px';
+    tip.style.top = (rect.top > h + 16 ? rect.top - h - 8 : rect.bottom + 8) + 'px';
     setTimeout(() => tip.remove(), 4000);
   },
   true
 );
-addEventListener('scroll', () => document.querySelectorAll('.taptip').forEach(x => x.remove()), {
+addEventListener('scroll', () => document.querySelectorAll('.taptip').forEach(element => element.remove()), {
   passive: true
 });
 
 /* ---------- events ---------- */
-document.addEventListener('click', e => {
-  const dd = e.target.closest('.drop > .nb');
-  if (dd) {
-    const d = dd.parentElement;
-    const was = d.classList.contains('open');
-    document.querySelectorAll('.drop').forEach(x => x.classList.remove('open'));
+document.addEventListener('click', event => {
+  const element = event.target.closest('.drop > .nb');
+  if (element) {
+    const innerElement = element.parentElement;
+    const was = innerElement.classList.contains('open');
+    document.querySelectorAll('.drop').forEach(element16 => element16.classList.remove('open'));
     if (!was) {
-      d.classList.add('open');
+      innerElement.classList.add('open');
       const hb = document.querySelector('header').getBoundingClientRect().bottom;
       document.documentElement.style.setProperty('--hdr', Math.round(hb) + 'px');
       // open the section that holds the page you're reading, and mark that page
-      d.querySelectorAll('.mi.cur').forEach(x => x.classList.remove('cur'));
+      innerElement.querySelectorAll('.mi.cur').forEach(element16 => element16.classList.remove('cur'));
       const cn = current && current.kind === 'note' ? current.name : '';
-      const here = cn ? [...d.querySelectorAll('.mi[data-note]')].find(x => x.dataset.note === cn) : null;
-      d.querySelectorAll('.fold').forEach(f => {
-        const o = !!(here && f.contains(here));
-        f.classList.toggle('open', o);
-        f.firstElementChild.setAttribute('aria-expanded', o);
+      const here = cn ? [...innerElement.querySelectorAll('.mi[data-note]')].find(element16 => element16.dataset.note === cn) : null;
+      innerElement.querySelectorAll('.fold').forEach(element16 => {
+        const o = !!(here && element16.contains(here));
+        element16.classList.toggle('open', o);
+        element16.firstElementChild.setAttribute('aria-expanded', o);
       });
       if (here) {
         here.classList.add('cur');
         here.scrollIntoView({ block: 'nearest' });
       }
     }
-    e.stopPropagation();
+    event.stopPropagation();
     return;
   }
-  const tg = e.target.closest('.mh.tg');
-  if (tg) {
-    const f = tg.parentElement;
-    const o = !f.classList.contains('open');
+  const element2 = event.target.closest('.mh.tg');
+  if (element2) {
+    const innerElement = element2.parentElement;
+    const o = !innerElement.classList.contains('open');
     // one section open at a time, so a long menu never runs past the bottom of the screen
     if (o)
-      f.parentElement.querySelectorAll(':scope > .fold.open').forEach(x => {
-        x.classList.remove('open');
-        x.firstElementChild.setAttribute('aria-expanded', 'false');
+      innerElement.parentElement.querySelectorAll(':scope > .fold.open').forEach(element16 => {
+        element16.classList.remove('open');
+        element16.firstElementChild.setAttribute('aria-expanded', 'false');
       });
-    f.classList.toggle('open', o);
-    tg.setAttribute('aria-expanded', o);
-    e.stopPropagation();
+    innerElement.classList.toggle('open', o);
+    element2.setAttribute('aria-expanded', o);
+    event.stopPropagation();
     return;
   }
-  if (!e.target.closest('.menu')) document.querySelectorAll('.drop').forEach(x => x.classList.remove('open'));
-  const pk = e.target.closest('[data-peek]');
-  if (pk) {
-    e.preventDefault();
-    e.stopPropagation();
-    if (typeof peekBuild === 'function') peekBuild(pk.dataset.peek);
+  if (!event.target.closest('.menu')) document.querySelectorAll('.drop').forEach(innerElement => innerElement.classList.remove('open'));
+  const element3 = event.target.closest('[data-peek]');
+  if (element3) {
+    event.preventDefault();
+    event.stopPropagation();
+    if (typeof peekBuild === 'function') peekBuild(element3.dataset.peek);
     return;
   }
-  const n = e.target.closest('[data-note]');
-  if (n) {
-    e.preventDefault();
-    document.querySelectorAll('.drop').forEach(x => x.classList.remove('open'));
+  const element4 = event.target.closest('[data-note]');
+  if (element4) {
+    event.preventDefault();
+    document.querySelectorAll('.drop').forEach(innerElement => innerElement.classList.remove('open'));
     setNav(false);
     document.getElementById('q').value = '';
-    openNote(n.dataset.note);
+    openNote(element4.dataset.note);
     return;
   }
-  const v = e.target.closest('[data-view]');
-  if (v) {
-    e.preventDefault();
-    document.querySelectorAll('.drop').forEach(x => x.classList.remove('open'));
+  const element5 = event.target.closest('[data-view]');
+  if (element5) {
+    event.preventDefault();
+    document.querySelectorAll('.drop').forEach(innerElement => innerElement.classList.remove('open'));
     setNav(false);
-    openView(v.dataset.view);
+    openView(element5.dataset.view);
     return;
   }
-  const f = e.target.closest('[data-f]');
-  if (f) {
-    const k = f.dataset.f,
-      val = f.dataset.v;
-    filt[k].has(val) ? filt[k].delete(val) : filt[k].add(val);
+  const element6 = event.target.closest('[data-f]');
+  if (element6) {
+    const key = element6.dataset.f,
+      val = element6.dataset.v;
+    filt[key].has(val) ? filt[key].delete(val) : filt[key].add(val);
     openView('builds', false);
     return;
   }
-  const b = e.target.closest('[data-bf]');
-  if (b) {
-    bfilt[b.dataset.bf] = bfilt[b.dataset.bf] === b.dataset.v ? '' : b.dataset.v;
+  const element7 = event.target.closest('[data-bf]');
+  if (element7) {
+    bfilt[element7.dataset.bf] = bfilt[element7.dataset.bf] === element7.dataset.v ? '' : element7.dataset.v;
     openView('bosses', false);
     return;
   }
-  const sh = e.target.closest('.sech');
-  if (sh) {
-    openSec(sh.parentElement, !sh.parentElement.classList.contains('open'));
+  const element8 = event.target.closest('.sech');
+  if (element8) {
+    openSec(element8.parentElement, !element8.parentElement.classList.contains('open'));
     return;
   }
-  const sa = e.target.closest('[data-secall]');
-  if (sa) {
-    const o = sa.textContent.startsWith('Open');
-    document.querySelectorAll('section.sec').forEach(s => openSec(s, o));
+  const element9 = event.target.closest('[data-secall]');
+  if (element9) {
+    const o = element9.textContent.startsWith('Open');
+    document.querySelectorAll('section.sec').forEach(select => openSec(select, o));
     return;
   }
-  const a = e.target.closest('[data-anchor]');
-  if (a) {
-    e.preventDefault();
-    const t = document.getElementById(a.dataset.anchor) || document.getElementById(slug(a.dataset.anchor));
-    if (t) openSec(t.closest('section.sec'), true);
-    if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const element10 = event.target.closest('[data-anchor]');
+  if (element10) {
+    event.preventDefault();
+    const anchorTarget = document.getElementById(element10.dataset.anchor) || document.getElementById(slug(element10.dataset.anchor));
+    if (anchorTarget) openSec(anchorTarget.closest('section.sec'), true);
+    if (anchorTarget) anchorTarget.scrollIntoView({ behavior: 'smooth', block: 'start' });
     return;
   }
-  const np = e.target.closest('[data-newpage]');
-  if (np) {
-    e.preventDefault();
-    document.querySelectorAll('.drop').forEach(x => x.classList.remove('open'));
+  const element11 = event.target.closest('[data-newpage]');
+  if (element11) {
+    event.preventDefault();
+    document.querySelectorAll('.drop').forEach(innerElement => innerElement.classList.remove('open'));
     openPageEditor(null);
     return;
   }
-  const ep = e.target.closest('[data-editpage]');
-  if (ep) {
-    openPageEditor(ep.dataset.editpage);
+  const element12 = event.target.closest('[data-editpage]');
+  if (element12) {
+    openPageEditor(element12.dataset.editpage);
     return;
   }
-  const ae = e.target.closest('[data-addedit]');
-  if (ae) {
-    openAddendumEditor(ae.dataset.addedit);
+  const element13 = event.target.closest('[data-addedit]');
+  if (element13) {
+    openAddendumEditor(element13.dataset.addedit);
     return;
   }
-  const ne = e.target.closest('[data-noteedit]');
-  if (ne) {
-    openNoteEditor(ne.dataset.noteedit);
+  const element14 = event.target.closest('[data-noteedit]');
+  if (element14) {
+    openNoteEditor(element14.dataset.noteedit);
     return;
   }
-  const so = e.target.closest('[data-showorig]');
-  if (so) {
-    const m = META[NAMES[so.dataset.showorig]];
-    if (m && m.orig != null) {
+  const element15 = event.target.closest('[data-showorig]');
+  if (element15) {
+    const note = META[NAMES[element15.dataset.showorig]];
+    if (note && note.orig != null) {
       const art = document.querySelector('article');
       if (art)
         art.innerHTML =
-          md(m.orig) +
-          `<div class="addbar"><button class="mini" data-note="${esc(m.name)}">&larr; Back to my version</button></div>`;
+          md(note.orig) +
+          `<div class="addbar"><button class="mini" data-note="${esc(note.name)}">&larr; Back to my version</button></div>`;
     }
     return;
   }
-  if (e.target.closest('#gearbtn')) {
+  if (event.target.closest('#gearbtn')) {
     openPanel();
     return;
   }
-  if (e.target.closest('#back')) {
+  if (event.target.closest('#back')) {
     goBack();
   }
 });
@@ -2016,34 +2028,34 @@ qEl.addEventListener('input', () => {
   }
   document.getElementById('main').innerHTML = r;
 });
-document.addEventListener('keydown', e => {
+document.addEventListener('keydown', event => {
   const typing =
     /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '') ||
     (document.activeElement || {}).isContentEditable;
-  if (e.key === '/' && !typing) {
-    e.preventDefault();
+  if (event.key === '/' && !typing) {
+    event.preventDefault();
     qEl.focus();
   }
   if (
-    (e.key === 'Enter' || e.key === ' ') &&
+    (event.key === 'Enter' || event.key === ' ') &&
     document.activeElement &&
     document.activeElement.classList.contains('sech')
   ) {
-    e.preventDefault();
-    const s = document.activeElement.parentElement;
-    openSec(s, !s.classList.contains('open'));
+    event.preventDefault();
+    const select = document.activeElement.parentElement;
+    openSec(select, !select.classList.contains('open'));
   }
-  if (e.key === 'Escape') {
+  if (event.key === 'Escape') {
     qEl.value = '';
     qEl.blur();
-    document.querySelectorAll('.drop').forEach(x => x.classList.remove('open'));
+    document.querySelectorAll('.drop').forEach(element => element.classList.remove('open'));
   }
 });
 /* drag a folder or files onto the page */
-['dragover', 'drop'].forEach(ev => document.addEventListener(ev, e => e.preventDefault()));
-document.addEventListener('drop', async e => {
+['dragover', 'drop'].forEach(event => document.addEventListener(event, innerEvent => innerEvent.preventDefault()));
+document.addEventListener('drop', async event => {
   if (!(typeof canWrite === 'function' && canWrite()) || GHMODE) return;
-  const items = [...(e.dataTransfer?.items || [])].map(i => i.webkitGetAsEntry?.()).filter(Boolean);
+  const items = [...(event.dataTransfer?.items || [])].map(index => index.webkitGetAsEntry?.()).filter(Boolean);
   if (!items.length) return;
   const obj = {};
   const walk = (entry, base = '') =>
@@ -2051,8 +2063,8 @@ document.addEventListener('drop', async e => {
       if (entry.isFile)
         entry.file(f => {
           if (f.name.toLowerCase().endsWith('.md'))
-            f.text().then(t => {
-              obj[base + f.name] = t;
+            f.text().then(result => {
+              obj[base + f.name] = result;
               res();
             });
           else res();
@@ -2060,17 +2072,17 @@ document.addEventListener('drop', async e => {
       else if (entry.isDirectory) {
         const rd = entry.createReader();
         rd.readEntries(async ents => {
-          for (const en of ents) await walk(en, base + entry.name + '/');
+          for (const ent of ents) await walk(ent, base + entry.name + '/');
           res();
         });
       } else res();
     });
-  for (const it of items) await walk(it);
+  for (const item of items) await walk(item);
   const clean = {};
-  Object.keys(obj).forEach(k => {
-    const b = k.split('/');
-    if (b.length > 1) b.shift();
-    clean[b.join('/')] = obj[k];
+  Object.keys(obj).forEach(key => {
+    const parts = key.split('/');
+    if (parts.length > 1) parts.shift();
+    clean[parts.join('/')] = obj[key];
   });
   if (!Object.keys(clean).length) {
     toast('No .md files found in what you dropped');
@@ -2086,50 +2098,50 @@ document.addEventListener('drop', async e => {
   const off = () => {
     try {
       return localStorage.getItem('nw_fx') === 'off';
-    } catch (e) {
+    } catch (error) {
       return false;
     }
   };
-  const fx = document.createElement('div');
-  fx.id = 'bgfx';
-  fx.innerHTML =
+  const element = document.createElement('div');
+  element.id = 'bgfx';
+  element.innerHTML =
     '<div class="aur a1"></div><div class="aur a2"></div><div class="aur a3"></div><div class="g2"></div><div class="g1"></div><div class="dots"></div><div class="grain"></div><div class="vig"></div>';
-  document.body.prepend(fx);
+  document.body.prepend(element);
   document.body.classList.toggle('nofx', off());
   try {
     document.body.classList.toggle('fxforce', localStorage.getItem('nw_fx') === 'on');
-  } catch (e) {}
+  } catch (error) {}
   let x = -999,
     y = -999,
     raf = 0,
     card = null,
-    cx = 0,
+    ctx = 0,
     cy = 0;
   const paint = () => {
     raf = 0;
-    fx.style.setProperty('--mx', x + 'px');
-    fx.style.setProperty('--my', y + 'px');
+    element.style.setProperty('--mx', x + 'px');
+    element.style.setProperty('--my', y + 'px');
     if (x > -999) {
-      fx.style.setProperty('--px', (x / innerWidth - 0.5).toFixed(3));
-      fx.style.setProperty('--py', (y / innerHeight - 0.5).toFixed(3));
+      element.style.setProperty('--px', (x / innerWidth - 0.5).toFixed(3));
+      element.style.setProperty('--py', (y / innerHeight - 0.5).toFixed(3));
     }
     if (card) {
-      card.style.setProperty('--cx', cx + 'px');
+      card.style.setProperty('--cx', ctx + 'px');
       card.style.setProperty('--cy', cy + 'px');
     }
   };
   document.addEventListener(
     'pointermove',
-    e => {
-      if (e.pointerType !== 'mouse' || document.body.classList.contains('nofx')) return;
-      x = e.clientX;
-      y = e.clientY;
-      const c = e.target.closest && e.target.closest('.slot,.card,.callout,.tw,.lcard,.panel');
+    event => {
+      if (event.pointerType !== 'mouse' || document.body.classList.contains('nofx')) return;
+      x = event.clientX;
+      y = event.clientY;
+      const c = event.target.closest && event.target.closest('.slot,.card,.callout,.tw,.lcard,.panel');
       card = c;
       if (c) {
-        const r = c.getBoundingClientRect();
-        cx = e.clientX - r.left;
-        cy = e.clientY - r.top;
+        const rect = c.getBoundingClientRect();
+        ctx = event.clientX - rect.left;
+        cy = event.clientY - rect.top;
       }
       if (!raf) raf = requestAnimationFrame(paint);
     },
@@ -2142,7 +2154,7 @@ document.addEventListener('drop', async e => {
   window.nwFx = on => {
     try {
       localStorage.setItem('nw_fx', on ? 'on' : 'off');
-    } catch (e) {}
+    } catch (error) {}
     document.body.classList.toggle('nofx', !on);
     document.body.classList.toggle('fxforce', !!on);
   };
@@ -2155,15 +2167,15 @@ document.addEventListener('drop', async e => {
 (function () {
   const hdr = document.querySelector('header');
   if (!hdr) return;
-  const cv = document.createElement('canvas');
-  cv.id = 'hdrfx';
-  cv.setAttribute('aria-hidden', 'true');
-  hdr.prepend(cv);
-  const cx = cv.getContext('2d');
+  const element = document.createElement('canvas');
+  element.id = 'hdrfx';
+  element.setAttribute('aria-hidden', 'true');
+  hdr.prepend(element);
+  const ctx = element.getContext('2d');
   let W = 0,
     H = 0,
     dpr = 1,
-    P = [],
+    list = [],
     kind = '',
     last = 0,
     run = true;
@@ -2171,93 +2183,93 @@ document.addEventListener('drop', async e => {
   const KINDS = {
     winter: {
       n: 1 / 14,
-      make: p =>
-        Object.assign(p, {
+      make: particle =>
+        Object.assign(particle, {
           r: 0.8 + Math.random() * 1.9,
           vy: 0.25 + Math.random() * 0.55,
           vx: 0,
           sw: Math.random() * 6.28,
           col: 'rgba(235,246,255,' + (0.45 + Math.random() * 0.45) + ')'
         }),
-      draw: p => {
-        cx.beginPath();
-        cx.arc(p.x, p.y, p.r, 0, 6.283);
-        cx.fillStyle = p.col;
-        cx.fill();
+      draw: particle => {
+        ctx.beginPath();
+        ctx.arc(particle.x, particle.y, particle.r, 0, 6.283);
+        ctx.fillStyle = particle.col;
+        ctx.fill();
       }
     },
-    harvest: { n: 1 / 38, make: p => leaf(p, ['#c9682b', '#e0a446', '#9a4a1f', '#d98a3a']), draw: drawLeaf },
-    hallow: { n: 1 / 40, make: p => leaf(p, ['#e2762a', '#b34a1c', '#7c3fb0', '#f0a040']), draw: drawLeaf },
+    harvest: { n: 1 / 38, make: particle => leaf(particle, ['#c9682b', '#e0a446', '#9a4a1f', '#d98a3a']), draw: drawLeaf },
+    hallow: { n: 1 / 40, make: particle => leaf(particle, ['#e2762a', '#b34a1c', '#7c3fb0', '#f0a040']), draw: drawLeaf },
     spring: {
       n: 1 / 34,
-      make: p =>
-        Object.assign(leaf(p, ['#f3b8cf', '#f7d3e2', '#e79ab9', '#fff0f5']), { s: 2.2 + Math.random() * 2 }),
+      make: particle =>
+        Object.assign(leaf(particle, ['#f3b8cf', '#f7d3e2', '#e79ab9', '#fff0f5']), { s: 2.2 + Math.random() * 2 }),
       draw: drawLeaf
     },
     summer: {
       n: 1 / 40,
       up: true,
-      make: p =>
-        Object.assign(p, {
+      make: particle =>
+        Object.assign(particle, {
           r: 1 + Math.random() * 1.6,
           vy: -(0.08 + Math.random() * 0.2),
           vx: (Math.random() - 0.5) * 0.15,
           tw: Math.random() * 6.28,
           col: Math.random() < 0.6 ? '255,213,120' : '120,230,220'
         }),
-      draw: p => {
-        const a = 0.35 + 0.45 * Math.sin((p.tw += 0.05));
-        const g = cx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 4);
-        g.addColorStop(0, 'rgba(' + p.col + ',' + a + ')');
-        g.addColorStop(1, 'rgba(' + p.col + ',0)');
-        cx.fillStyle = g;
-        cx.fillRect(p.x - p.r * 4, p.y - p.r * 4, p.r * 8, p.r * 8);
+      draw: particle => {
+        const a = 0.35 + 0.45 * Math.sin((particle.tw += 0.05));
+        const g = ctx.createRadialGradient(particle.x, particle.y, 0, particle.x, particle.y, particle.r * 4);
+        g.addColorStop(0, 'rgba(' + particle.col + ',' + a + ')');
+        g.addColorStop(1, 'rgba(' + particle.col + ',0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(particle.x - particle.r * 4, particle.y - particle.r * 4, particle.r * 8, particle.r * 8);
       }
     },
     lunar: {
       n: 1 / 36,
       up: true,
-      make: p =>
-        Object.assign(p, {
+      make: particle =>
+        Object.assign(particle, {
           r: 0.8 + Math.random() * 1.5,
           vy: -(0.15 + Math.random() * 0.35),
           vx: (Math.random() - 0.5) * 0.25,
           tw: Math.random() * 6.28,
           col: Math.random() < 0.5 ? '240,120,70' : '246,200,110'
         }),
-      draw: p => {
-        const a = 0.4 + 0.4 * Math.sin((p.tw += 0.08));
-        cx.beginPath();
-        cx.arc(p.x, p.y, p.r, 0, 6.283);
-        cx.fillStyle = 'rgba(' + p.col + ',' + a + ')';
-        cx.shadowColor = 'rgba(' + p.col + ',.8)';
-        cx.shadowBlur = 6;
-        cx.fill();
-        cx.shadowBlur = 0;
+      draw: particle => {
+        const a = 0.4 + 0.4 * Math.sin((particle.tw += 0.08));
+        ctx.beginPath();
+        ctx.arc(particle.x, particle.y, particle.r, 0, 6.283);
+        ctx.fillStyle = 'rgba(' + particle.col + ',' + a + ')';
+        ctx.shadowColor = 'rgba(' + particle.col + ',.8)';
+        ctx.shadowBlur = 6;
+        ctx.fill();
+        ctx.shadowBlur = 0;
       }
     },
     none: {
       n: 1 / 70,
       up: true,
-      make: p =>
-        Object.assign(p, {
+      make: particle =>
+        Object.assign(particle, {
           r: 0.7 + Math.random() * 1.1,
           vy: -(0.05 + Math.random() * 0.12),
           vx: (Math.random() - 0.5) * 0.1,
           tw: Math.random() * 6.28,
           col: '108,199,183'
         }),
-      draw: p => {
-        const a = 0.15 + 0.25 * Math.sin((p.tw += 0.03));
-        cx.beginPath();
-        cx.arc(p.x, p.y, p.r, 0, 6.283);
-        cx.fillStyle = 'rgba(' + p.col + ',' + a + ')';
-        cx.fill();
+      draw: particle => {
+        const a = 0.15 + 0.25 * Math.sin((particle.tw += 0.03));
+        ctx.beginPath();
+        ctx.arc(particle.x, particle.y, particle.r, 0, 6.283);
+        ctx.fillStyle = 'rgba(' + particle.col + ',' + a + ')';
+        ctx.fill();
       }
     }
   };
-  function leaf(p, cols) {
-    return Object.assign(p, {
+  function leaf(particle, cols) {
+    return Object.assign(particle, {
       s: 3 + Math.random() * 3,
       vy: 0.35 + Math.random() * 0.5,
       vx: 0.15 + Math.random() * 0.35,
@@ -2267,49 +2279,49 @@ document.addEventListener('drop', async e => {
       col: cols[(Math.random() * cols.length) | 0]
     });
   }
-  function drawLeaf(p) {
-    cx.save();
-    cx.translate(p.x, p.y);
-    cx.rotate(p.rot);
-    cx.scale(1, Math.abs(Math.cos(p.sw * 0.7)) * 0.6 + 0.4);
-    const s = p.s;
-    cx.beginPath();
-    cx.moveTo(-s, 0);
-    cx.quadraticCurveTo(0, -s * 0.75, s, 0);
-    cx.quadraticCurveTo(0, s * 0.75, -s, 0);
-    cx.fillStyle = p.col;
-    cx.globalAlpha = 0.85;
-    cx.fill();
-    if (s > 3) {
-      cx.beginPath();
-      cx.moveTo(-s * 1.25, 0);
-      cx.lineTo(s * 0.8, 0);
-      cx.strokeStyle = 'rgba(0,0,0,.25)';
-      cx.lineWidth = 0.6;
-      cx.stroke();
+  function drawLeaf(particle) {
+    ctx.save();
+    ctx.translate(particle.x, particle.y);
+    ctx.rotate(particle.rot);
+    ctx.scale(1, Math.abs(Math.cos(particle.sw * 0.7)) * 0.6 + 0.4);
+    const scale = particle.s;
+    ctx.beginPath();
+    ctx.moveTo(-scale, 0);
+    ctx.quadraticCurveTo(0, -scale * 0.75, scale, 0);
+    ctx.quadraticCurveTo(0, scale * 0.75, -scale, 0);
+    ctx.fillStyle = particle.col;
+    ctx.globalAlpha = 0.85;
+    ctx.fill();
+    if (scale > 3) {
+      ctx.beginPath();
+      ctx.moveTo(-scale * 1.25, 0);
+      ctx.lineTo(scale * 0.8, 0);
+      ctx.strokeStyle = 'rgba(0,0,0,.25)';
+      ctx.lineWidth = 0.6;
+      ctx.stroke();
     }
-    cx.globalAlpha = 1;
-    cx.restore();
+    ctx.globalAlpha = 1;
+    ctx.restore();
   }
   function size() {
-    const r = hdr.getBoundingClientRect();
+    const rect = hdr.getBoundingClientRect();
     dpr = Math.min(2, window.devicePixelRatio || 1);
-    W = r.width;
-    H = r.height;
-    cv.width = W * dpr;
-    cv.height = H * dpr;
-    cv.style.width = W + 'px';
-    cv.style.height = H + 'px';
-    cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    W = rect.width;
+    H = rect.height;
+    element.width = W * dpr;
+    element.height = H * dpr;
+    element.style.width = W + 'px';
+    element.style.height = H + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
   function reset() {
-    const k = KINDS[kind];
-    const n = Math.round(Math.min(90, W * k.n));
-    P = [];
-    for (let i = 0; i < n; i++) {
-      const p = { x: Math.random() * W, y: Math.random() * H };
-      k.make(p);
-      P.push(p);
+    const key = KINDS[kind];
+    const n = Math.round(Math.min(90, W * key.n));
+    list = [];
+    for (let index = 0; index < n; index++) {
+      const particle = { x: Math.random() * W, y: Math.random() * H };
+      key.make(particle);
+      list.push(particle);
     }
   }
   function off() {
@@ -2318,13 +2330,13 @@ document.addEventListener('drop', async e => {
       (reduce && reduce.matches && !document.body.classList.contains('fxforce'))
     );
   }
-  function tick(t) {
+  function tick(time) {
     if (!run) return;
     requestAnimationFrame(tick);
     const want = window.NWSEASON && KINDS[window.NWSEASON.k] ? window.NWSEASON.k : 'none';
     if (off()) {
       if (kind !== 'off') {
-        cx.clearRect(0, 0, W, H);
+        ctx.clearRect(0, 0, W, H);
         kind = 'off';
       }
       return;
@@ -2333,24 +2345,24 @@ document.addEventListener('drop', async e => {
       kind = want;
       reset();
     }
-    const dt = Math.min(3, (t - last) / 16.7 || 1);
-    last = t;
-    const k = KINDS[kind];
-    cx.clearRect(0, 0, W, H);
-    for (const p of P) {
-      if (p.sw !== undefined) {
-        p.sw += 0.02 * dt;
-        p.x += (p.vx + Math.sin(p.sw) * 0.35) * dt;
-      } else p.x += p.vx * dt;
-      p.y += p.vy * dt;
-      if (p.vr) p.rot += p.vr * dt;
-      if (k.up ? p.y < -6 : p.y > H + 6) {
-        p.y = k.up ? H + 4 : -4;
-        p.x = Math.random() * W;
+    const dataTransfer = Math.min(3, (time - last) / 16.7 || 1);
+    last = time;
+    const key = KINDS[kind];
+    ctx.clearRect(0, 0, W, H);
+    for (const entry of list) {
+      if (entry.sw !== undefined) {
+        entry.sw += 0.02 * dataTransfer;
+        entry.x += (entry.vx + Math.sin(entry.sw) * 0.35) * dataTransfer;
+      } else entry.x += entry.vx * dataTransfer;
+      entry.y += entry.vy * dataTransfer;
+      if (entry.vr) entry.rot += entry.vr * dataTransfer;
+      if (key.up ? entry.y < -6 : entry.y > H + 6) {
+        entry.y = key.up ? H + 4 : -4;
+        entry.x = Math.random() * W;
       }
-      if (p.x > W + 8) p.x = -8;
-      if (p.x < -8) p.x = W + 8;
-      k.draw(p);
+      if (entry.x > W + 8) entry.x = -8;
+      if (entry.x < -8) entry.x = W + 8;
+      key.draw(entry);
     }
   }
   size();
@@ -2370,7 +2382,7 @@ document.addEventListener('drop', async e => {
    calc.js - the damage and defence calculator. C = the calculator's settings (saved as nw_calc),
    CALC = calc.json (weapon scaling, attributes, bosses, gear score maths). offence() and defence() do the
    maths; viewCalc() draws the page; calcEvents() wires the inputs.
-   Last edited: 29 Nov 2026 - Stifling set bonus switched off (25 Mar 2026 patch); attributes in steps of 1; tidied and commented.
+   Last edited: 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 29 Nov 2026 - Stifling set bonus switched off (25 Mar 2026 patch); attributes in steps of 1; tidied and commented.
    ===================================================================================================== */
 
 let CALC = null;
@@ -2430,7 +2442,7 @@ const saveC = () => LS.set('nw_calc', C);
 let compareSnap = LS.get('nw_calc_cmp', null);
 
 // Keep a number between a minimum and a maximum.
-const clamp = (v, a, b) => Math.max(a, Math.min(b, isNaN(v) ? a : v));
+const clamp = (value, a, b) => Math.max(a, Math.min(b, isNaN(value) ? a : value));
 // Combine a base mitigation with extra mitigation.
 const mitFrom = (m0, plus) => {
   const r0 = m0 / (1 - m0 || 0.0001);
@@ -2505,55 +2517,55 @@ const SETS = {
 // Bonuses from the chosen gear set (Stifling is disabled since 25 Mar 2026).
 function setFx() {
   const s = SETS[C.set] || SETS[''];
-  const p = C.pieces | 0;
-  const fx = { base: 0, dmg: 0, taken: 0, rendYou: 0, txt: [] };
-  if (!C.set) return fx;
+  const pieces = C.pieces | 0;
+  const fixedPerks = { base: 0, dmg: 0, taken: 0, rendYou: 0, txt: [] };
+  if (!C.set) return fixedPerks;
   const magic = ELEM.includes((wData() || {}).type);
-  if (C.set === 'SecondWind' && p >= 2 && C.cond) {
-    fx.base += 20;
-    fx.txt.push('+20% base damage while exhausted');
+  if (C.set === 'SecondWind' && pieces >= 2 && C.cond) {
+    fixedPerks.base += 20;
+    fixedPerks.txt.push('+20% base damage while exhausted');
   }
-  if (C.set === 'Enrage' && p >= 1) {
-    const max = p >= 5 ? 25 : p >= 3 ? 15 : 10;
+  if (C.set === 'Enrage' && pieces >= 1) {
+    const max = pieces >= 5 ? 25 : pieces >= 3 ? 15 : 10;
     const n = clamp(C.stacks | 0, 0, max);
-    fx.dmg += n;
-    fx.taken += n * 0.5;
-    fx.txt.push(`${n} Enrage stacks: +${n}% damage, +${n * 0.5}% taken`);
-    if (p >= 5 && C.cond) {
-      fx.base += 8;
-      fx.txt.push('+8% below 70% health');
+    fixedPerks.dmg += n;
+    fixedPerks.taken += n * 0.5;
+    fixedPerks.txt.push(`${n} Enrage stacks: +${n}% damage, +${n * 0.5}% taken`);
+    if (pieces >= 5 && C.cond) {
+      fixedPerks.base += 8;
+      fixedPerks.txt.push('+8% below 70% health');
     }
   }
-  if (C.set === 'Overcharged' && p >= 3) {
-    const max = p >= 5 ? 5 : 3;
+  if (C.set === 'Overcharged' && pieces >= 3) {
+    const max = pieces >= 5 ? 5 : 3;
     const n = clamp(C.stacks | 0, 0, max);
-    fx.base += n * 5;
-    fx.rendYou += n * 4;
-    fx.txt.push(`${n} stacks: +${n * 5}% base damage, ${n * 4}% Rend on you`);
+    fixedPerks.base += n * 5;
+    fixedPerks.rendYou += n * 4;
+    fixedPerks.txt.push(`${n} stacks: +${n * 5}% base damage, ${n * 4}% Rend on you`);
   }
-  if (C.set === 'Protector' && p >= 4) {
+  if (C.set === 'Protector' && pieces >= 4) {
     const n = clamp(C.stacks | 0, 0, 5);
-    fx.base += n * 3;
-    if (n >= 5) fx.rendYou += 7;
-    fx.txt.push(`${n} stacks: +${n * 3}% base damage` + (n >= 5 ? ', 7% Rend on you' : ''));
+    fixedPerks.base += n * 3;
+    if (n >= 5) fixedPerks.rendYou += 7;
+    fixedPerks.txt.push(`${n} stacks: +${n * 3}% base damage` + (n >= 5 ? ', 7% Rend on you' : ''));
   }
-  if (C.set === 'Stifling' && p >= 4) {
-    fx.txt.push('Stifling set effects are disabled (25 Mar 2026 patch)');
+  if (C.set === 'Stifling' && pieces >= 4) {
+    fixedPerks.txt.push('Stifling set effects are disabled (25 Mar 2026 patch)');
   }
-  if (C.set === 'Elemental' && p >= 2) {
+  if (C.set === 'Elemental' && pieces >= 2) {
     if (magic) {
-      fx.base -= 7;
-      fx.txt.push('Magic weapon: −7% base damage');
+      fixedPerks.base -= 7;
+      fixedPerks.txt.push('Magic weapon: −7% base damage');
     } else if (C.cond) {
-      fx.base += 10;
-      fx.txt.push('Stored charge: +10% weapon damage');
+      fixedPerks.base += 10;
+      fixedPerks.txt.push('Stored charge: +10% weapon damage');
     }
   }
-  if (C.set === 'Tenacity' && p >= 2 && C.cond) {
-    fx.taken += 5;
-    fx.txt.push('Grit up: +5% damage taken');
+  if (C.set === 'Tenacity' && pieces >= 2 && C.cond) {
+    fixedPerks.taken += 5;
+    fixedPerks.txt.push('Grit up: +5% damage taken');
   }
-  return fx;
+  return fixedPerks;
 }
 
 /* ---------- real-number helpers ---------- */
@@ -2563,15 +2575,15 @@ const isReal = () => C.real && hasReal();
 // Scaling data for the chosen weapon.
 const wData = () => CALC && CALC.weapons && CALC.weapons[C.weapon];
 // Data for the chosen boss.
-const bossData = () => ((CALC && CALC.bosses) || []).find(b => b.id === C.boss);
+const bossData = () => ((CALC && CALC.bosses) || []).find(entry => entry.id === C.boss);
 // An attribute's value including food.
-const attrVal = k => clamp((C[k] | 0) + (C.food === k ? FOOD_PTS : 0), 0, 500);
+const attrVal = key => clamp((C[key] | 0) + (C.food === key ? FOOD_PTS : 0), 0, 500);
 // Weapon base damage at a gear score.
-function gsDamage(base, gs) {
+function gsDamage(base, gearScore) {
   const g = CALC.gs || { rate: 0.0112, over500: 0.6667, step: 5 };
-  gs = clamp(gs, 100, 800);
-  const low = Math.floor((Math.min(gs, 500) - 100) / g.step),
-    high = Math.max(0, Math.floor((gs - 500) / g.step));
+  gearScore = clamp(gearScore, 100, 800);
+  const low = Math.floor((Math.min(gearScore, 500) - 100) / g.step),
+    high = Math.max(0, Math.floor((gearScore - 500) / g.step));
   return base * Math.pow(1 + g.rate, low) * Math.pow(1 + g.over500 * g.rate, high);
 }
 // Base damage of the chosen weapon with your attributes.
@@ -2581,14 +2593,14 @@ function weaponDamage() {
   const gsd = gsDamage(w.base, C.gs);
   const lvl = 0.025 * (clamp(C.level, 1, 70) - 1);
   const parts = ['Str', 'Dex', 'Int', 'Foc']
-    .map(k => ({
-      k,
-      s: w.scale[k] || 0,
-      v: attrVal(k),
-      m: (w.scale[k] || 0) * ((CALC.attrSum[k] || [])[attrVal(k)] || 0)
+    .map(entry => ({
+      k: entry,
+      s: w.scale[entry] || 0,
+      v: attrVal(entry),
+      m: (w.scale[entry] || 0) * ((CALC.attrSum[entry] || [])[attrVal(entry)] || 0)
     }))
-    .filter(x => x.s > 0);
-  const am = parts.reduce((s, x) => s + x.m, 0);
+    .filter(entry => entry.s > 0);
+  const am = parts.reduce((total, part) => total + part.m, 0);
   const est = gsd * (1 + lvl + am);
   return { gsd, lvl, am, parts, est, used: C.wOver > 0 ? C.wOver : est, over: C.wOver > 0 };
 }
@@ -2618,7 +2630,7 @@ function bossAbs() {
 
 /* ---------- the maths ---------- */
 function offence() {
-  const abil = (CALC?.abilities?.[C.weapon] || []).find(a => a.n === C.ability);
+  const abil = (CALC?.abilities?.[C.weapon] || []).find(entry => entry.n === C.ability);
   const abilPct = abil ? abil.d : 100;
   const sf = setFx(),
     b = bossData();
@@ -2629,8 +2641,8 @@ function offence() {
   const fBase = 1 + (C.base + C.bane + C.behind + extraBase + extraBane) / 100;
   const fSet = 1 + sf.dmg / 100;
   const rendEff = clamp(C.tRend, 0, 70) * (1 - (b ? b.rendRes : 0) / 100);
-  const tm = mitFrom(clamp(C.tMit, 0, 90) / 100, -rendEff / 100);
-  const fMit = 1 - tm * (1 - clamp(C.pen, 0, 100) / 100);
+  const timer = mitFrom(clamp(C.tMit, 0, 90) / 100, -rendEff / 100);
+  const fMit = 1 - timer * (1 - clamp(C.pen, 0, 100) / 100);
   const fAbs = 1 - clamp(C.tAbs + bossAbs(), 0, 100) / 100;
   const fWkn = 1 + bossWkn() / 100;
   const w = wData(),
@@ -2650,7 +2662,7 @@ function offence() {
     fEmp,
     fBase,
     fSet,
-    tm,
+    tm: timer,
     fMit,
     fAbs,
     fWkn,
@@ -2721,10 +2733,10 @@ function applyBoss(id) {
   const b = bossData();
   if (b) {
     const w = wData();
-    const el = w && ELEM.includes(w.type);
-    C.tMit = el ? b.em : b.pm;
+    const element = w && ELEM.includes(w.type);
+    C.tMit = element ? b.em : b.pm;
     toast(
-      `${b.name}: ${b.family}, ${el ? 'elemental' : 'physical'} mitigation ${C.tMit}%` +
+      `${b.name}: ${b.family}, ${element ? 'elemental' : 'physical'} mitigation ${C.tMit}%` +
         (b.rendRes ? `, Rend works at ${100 - b.rendRes}%` : '')
     );
   }
@@ -2741,23 +2753,23 @@ function viewCalc() {
     w = wData(),
     b = bossData();
   const ab = CALC.abilities[C.weapon] || [];
-  const attrRows = ATTRS.map(([k, nm]) => {
-    const t = CALC.attrs[k] || {};
-    const ks = Object.keys(t)
+  const attrRows = ATTRS.map(([key, itemName]) => {
+    const attrInfo = CALC.attrs[key] || {};
+    const keys = Object.keys(attrInfo)
       .map(Number)
-      .sort((a, b) => a - b);
-    const val = attrVal(k);
-    const active = ks.filter(x => val >= x);
-    const next = ks.find(x => val < x);
-    return `<tr><td><b>${nm}</b>${C.food === k ? ` <span class="tag">+${FOOD_PTS} food</span>` : ''}<div class="stepper">
-        <button data-step="${k}" data-by="-25">&minus;</button>
-        <input type="number" data-c="${k}" value="${C[k] | 0}" min="0" max="500" step="1">
-        <button data-step="${k}" data-by="25">+</button></div></td>
-      <td>${active.length ? active.map(x => `<div class="bp"><b>${x}</b> ${esc((t[x] || '').split('•').filter(Boolean)[0] || '').trim()}</div>`).join('') : '<span class="dimtx">nothing yet</span>'}</td>
-      <td>${next ? `<span class="dimtx">${next - val} more to <b>${next}</b></span><div class="bp next">${esc((t[next] || '').split('•').filter(Boolean)[0] || '').trim()}</div>` : '<span class="dimtx">maxed</span>'}</td></tr>`;
+      .sort((first, second) => first - second);
+    const val = attrVal(key);
+    const active = keys.filter(innerKey => val >= innerKey);
+    const next = keys.find(innerKey => val < innerKey);
+    return `<tr><td><b>${itemName}</b>${C.food === key ? ` <span class="tag">+${FOOD_PTS} food</span>` : ''}<div class="stepper">
+        <button data-step="${key}" data-by="-25">&minus;</button>
+        <input type="number" data-c="${key}" value="${C[key] | 0}" min="0" max="500" step="1">
+        <button data-step="${key}" data-by="25">+</button></div></td>
+      <td>${active.length ? active.map(entry => `<div class="bp"><b>${entry}</b> ${esc((attrInfo[entry] || '').split('•').filter(Boolean)[0] || '').trim()}</div>`).join('') : '<span class="dimtx">nothing yet</span>'}</td>
+      <td>${next ? `<span class="dimtx">${next - val} more to <b>${next}</b></span><div class="bp next">${esc((attrInfo[next] || '').split('•').filter(Boolean)[0] || '').trim()}</div>` : '<span class="dimtx">maxed</span>'}</td></tr>`;
   }).join('');
-  const total = ATTRS.reduce((s, [k]) => s + (C[k] | 0), 0);
-  const F = v => (real ? fmt(v) : v.toFixed(1));
+  const total = ATTRS.reduce((innerTotal, [value]) => innerTotal + (C[value] | 0), 0);
+  const F = value => (real ? fmt(value) : value.toFixed(1));
   const cmp = compareSnap
     ? `<div class="cmp"><b>Saved for comparison:</b> ${esc(compareSnap.name)} &mdash;
       hit <b>${F(compareSnap.hit)}</b>, average <b>${F(compareSnap.avg)}</b>, damage taken <b>${compareSnap.taken.toFixed(1)}</b>
@@ -2769,28 +2781,28 @@ function viewCalc() {
   const mylo = typeof MYLO !== 'undefined' ? MYLO : [];
   const importBar = `<div class="presetbar"><b>Import:</b>
       <select id="loimp"><option value="">Pick a loadout&hellip;</option><option value="cur">Loadout builder (current)</option>
-        ${mylo.map((x, i) => `<option value="${i}">${esc(x.name)} &mdash; ${esc(x.g.w1)}</option>`).join('')}</select>
+        ${mylo.map((entry, index) => `<option value="${index}">${esc(entry.name)} &mdash; ${esc(entry.g.w1)}</option>`).join('')}</select>
       <button class="mini go" id="doimp">Import</button>
       <span class="dimtx tiny">Brings in weapon, attributes and perk totals (Empower, Fortify, Rend, crit, damage, absorption).</span></div>`;
   const bosses = CALC.bosses || [];
   const bossBar = bosses.length
     ? `<div class="presetbar"><b>Target:</b>
       <button class="chip ${!C.boss ? 'on' : ''}" data-boss="">Custom</button>
-      ${bosses.map(x => `<button class="chip ${C.boss === x.id ? 'on' : ''}" data-boss="${esc(x.id)}" title="${esc(x.raid)}">${esc(x.name)}</button>`).join('')}</div>
+      ${bosses.map(boss => `<button class="chip ${C.boss === boss.id ? 'on' : ''}" data-boss="${esc(boss.id)}" title="${esc(boss.raid)}">${esc(boss.name)}</button>`).join('')}</div>
       ${
         b
           ? `<div class="callout info"><span class="ci">&#127919;</span><div><p><b>${esc(b.name)}</b> (${esc(b.raid)}) &middot; ${esc(b.family)} &middot; physical mitigation ${b.pm}%, elemental ${b.em}%
         ${b.rendRes ? ` &middot; <b>Rend works at ${100 - b.rendRes}%</b>` : ''}${b.weakRes ? ` &middot; Weaken works at ${100 - b.weakRes}%` : ''}
         &middot; weak to ${
           Object.entries(b.wkn || {})
-            .map(([k, v]) => `${esc(k)} +${v}%`)
+            .map(([key, value]) => `${esc(key)} +${value}%`)
             .join(', ') || 'nothing'
         }.
         Bring the <b>${esc(b.family)}</b> coating and ward potion${w && b.wkn && b.wkn[w.type] ? `; your ${esc(C.weapon)} (${esc(w.type)}) gets the +${b.wkn[w.type]}% weakness` : ''}.</p></div></div>`
           : ''
       }`
     : '';
-  const s = SETS[C.set] || SETS[''];
+  const gearSet = SETS[C.set] || SETS[''];
   const wd = o.wd;
   return `<h1>Build calculator</h1>
   <p class="lede">${real ? `Real numbers from your game data: weapon base damage, gear score, level and attribute scaling, with each weapon's own crit. Switch to <b>per 100</b> to compare builds without the weapon's numbers.` : `Set your buffs, debuffs and the target, and see what your hit comes to. Everything is per <b>100 weapon damage</b>, so it compares builds rather than guessing your weapon's numbers.`}</p>
@@ -2808,10 +2820,10 @@ function viewCalc() {
         CALC.abilities
       )
         .sort()
-        .map(x => `<option ${x === C.weapon ? 'selected' : ''}>${esc(x)}</option>`)
+        .map(key => `<option ${key === C.weapon ? 'selected' : ''}>${esc(key)}</option>`)
         .join('')}</select></label>
       ${w ? `<div class="wstats dimtx tiny">Base damage <b>${w.base}</b> &middot; ${esc(w.type)} &middot; crit ${Math.round(w.critC * 100)}% &times;${w.critM} &middot; stagger ${w.stagger} &middot; block stability ${w.block.stab}</div>` : ''}
-      <label class="in"><span>Ability</span><select data-c="ability">${ab.map(a => `<option ${a.n === C.ability ? 'selected' : ''} value="${esc(a.n)}">${esc(a.n)} &mdash; ${a.d ? a.d + '%' : 'no damage'}</option>`).join('')}</select></label>
+      <label class="in"><span>Ability</span><select data-c="ability">${ab.map(entry => `<option ${entry.n === C.ability ? 'selected' : ''} value="${esc(entry.n)}">${esc(entry.n)} &mdash; ${entry.d ? entry.d + '%' : 'no damage'}</option>`).join('')}</select></label>
       ${
         real
           ? `<div class="two">
@@ -2865,7 +2877,7 @@ function viewCalc() {
       <h2>&#128737; Your defence</h2>
       <label class="in"><span>Armour weight<i>sets the starting mitigation</i></span>
         <select data-c="weight">${Object.keys(WEIGHTS)
-          .map(x => `<option ${x === C.weight ? 'selected' : ''}>${x}</option>`)
+          .map(key => `<option ${key === C.weight ? 'selected' : ''}>${key}</option>`)
           .join('')}</select></label>
       <div class="two">
         ${num('mit', 'Base mitigation %', C.mit, 0, 90, 1, 'rough: L25 M33 H42')}
@@ -2923,21 +2935,21 @@ function viewCalc() {
         ${tog('absorb', 'Infused absorption potion', '+15% vs one element, 30 s')}
       </div>
       <label class="in"><span>Attribute food<i>tier 5: +${FOOD_PTS} points</i></span>
-        <select data-c="food"><option value="">None</option>${ATTRS.map(([k, n]) => `<option value="${k}" ${C.food === k ? 'selected' : ''}>${n} +${FOOD_PTS}</option>`).join('')}</select></label>
+        <select data-c="food"><option value="">None</option>${ATTRS.map(([key, n]) => `<option value="${key}" ${C.food === key ? 'selected' : ''}>${n} +${FOOD_PTS}</option>`).join('')}</select></label>
     </section>
     <section class="panel">
       <h2>&#128305; Set bonus</h2>
       <label class="in"><span>Set</span><select data-c="set">${Object.entries(SETS)
-        .map(([k, v]) => `<option value="${k}" ${C.set === k ? 'selected' : ''}>${esc(v.n)}</option>`)
+        .map(([key, value]) => `<option value="${key}" ${C.set === key ? 'selected' : ''}>${esc(value.n)}</option>`)
         .join('')}</select></label>
       ${
         C.set
           ? `<div class="two">
-        <label class="in"><span>Pieces worn<i>bonuses at ${s.tiers.join(' / ')}</i></span><select data-c="pieces">${[1, 2, 3, 4, 5].map(n => `<option ${C.pieces == n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
-        ${s.stacks ? num('stacks', 'Stacks', C.stacks, 0, 25, 1, 'how many you have up') : '<div></div>'}
+        <label class="in"><span>Pieces worn<i>bonuses at ${gearSet.tiers.join(' / ')}</i></span><select data-c="pieces">${[1, 2, 3, 4, 5].map(entry => `<option ${C.pieces == entry ? 'selected' : ''}>${entry}</option>`).join('')}</select></label>
+        ${gearSet.stacks ? num('stacks', 'Stacks', C.stacks, 0, 25, 1, 'how many you have up') : '<div></div>'}
       </div>
-      ${s.cond ? tog('cond', s.cond) : ''}
-      <p class="dimtx tiny">${esc(s.note || '')}</p>
+      ${gearSet.cond ? tog('cond', gearSet.cond) : ''}
+      <p class="dimtx tiny">${esc(gearSet.note || '')}</p>
       ${o.sf.txt.length ? `<div class="gain">${o.sf.txt.map(esc).join(' &middot; ')}</div>` : `<p class="dimtx tiny">No bonus active with these settings.</p>`}
       <p class="tiny"><a class="wl" data-note="Set Pieces">See every piece and its fixed perks &rarr;</a></p>`
           : '<p class="dimtx tiny">Pick a set to add its bonus to the numbers.</p>'
@@ -2946,7 +2958,7 @@ function viewCalc() {
   </div>
 
   <h2>Attribute planner</h2>
-  <p class="lede">Points spent: <b>${total}</b>${C.food ? ` (+${FOOD_PTS} from food)` : ''}. Thresholds and their effects are the game's own tooltips.${real && wd && !wd.over ? ` Your attributes add <b>${(wd.am * 100).toFixed(0)}%</b> of the weapon's gear score damage (${wd.parts.map(x => `${x.k} ${x.v}`).join(', ')}).` : ''}</p>
+  <p class="lede">Points spent: <b>${total}</b>${C.food ? ` (+${FOOD_PTS} from food)` : ''}. Thresholds and their effects are the game's own tooltips.${real && wd && !wd.over ? ` Your attributes add <b>${(wd.am * 100).toFixed(0)}%</b> of the weapon's gear score damage (${wd.parts.map(part => `${part.k} ${part.v}`).join(', ')}).` : ''}</p>
   <div class="tw"><table><thead><tr><th>Attribute</th><th>Active now</th><th>Next threshold</th></tr></thead><tbody>${attrRows}</tbody></table></div>
 
   <h2>Save this build</h2>
@@ -2962,17 +2974,17 @@ function viewCalc() {
 }
 // List your saved calculator snapshots.
 function renderSaved() {
-  const el = document.getElementById('savedlist');
-  if (!el) return;
+  const element = document.getElementById('savedlist');
+  if (!element) return;
   const list = LS.get('nw_builds', []);
-  const F = (b, v) => (b.real ? fmt(v) : v.toFixed(1));
-  el.innerHTML = list.length
+  const F = (b, value) => (b.real ? fmt(value) : value.toFixed(1));
+  element.innerHTML = list.length
     ? `<div class="tw"><table><thead><tr><th>Build</th><th>Weapon / ability</th><th>Hit</th><th>Average</th><th>Taken</th><th></th></tr></thead><tbody>` +
       list
         .map(
-          (b, i) => `<tr><td><b>${esc(b.name)}</b></td><td>${esc(b.weapon)} &middot; ${esc(b.ability)}</td>
-      <td>${F(b, b.hit)}</td><td>${F(b, b.avg)}</td><td>${b.taken.toFixed(1)}</td>
-      <td class="r"><button class="mini" data-load="${i}">Load</button> <button class="mini" data-del="${i}">&times;</button></td></tr>`
+          (entry, index) => `<tr><td><b>${esc(entry.name)}</b></td><td>${esc(entry.weapon)} &middot; ${esc(entry.ability)}</td>
+      <td>${F(entry, entry.hit)}</td><td>${F(entry, entry.avg)}</td><td>${entry.taken.toFixed(1)}</td>
+      <td class="r"><button class="mini" data-load="${index}">Load</button> <button class="mini" data-del="${index}">&times;</button></td></tr>`
         )
         .join('') +
       `</tbody></table></div>`
@@ -2995,79 +3007,79 @@ function snapshot(name) {
 }
 // Wire up the calculator inputs.
 function calcEvents() {
-  const re = k => {
+  const pattern = key => {
     saveC();
     openView('calc', false);
-    if (k) {
-      const f = document.querySelector(`[data-c="${k}"]`);
-      if (f && f.focus && f.tagName !== 'SELECT') {
-        f.focus();
-        f.select && f.select();
+    if (key) {
+      const innerElement = document.querySelector(`[data-c="${key}"]`);
+      if (innerElement && innerElement.focus && innerElement.tagName !== 'SELECT') {
+        innerElement.focus();
+        innerElement.select && innerElement.select();
       }
     }
   };
   document.querySelectorAll('[data-craftword]').forEach(
-    el =>
-      (el.onclick = e => {
-        e.preventDefault();
-        craftSearch(el.dataset.craftword);
+    innerElement =>
+      (innerElement.onclick = event => {
+        event.preventDefault();
+        craftSearch(innerElement.dataset.craftword);
       })
   );
-  document.querySelectorAll('[data-c]').forEach(el => {
-    const k = el.dataset.c;
-    el.onchange = el.oninput = () => {
-      if (el.tagName === 'SELECT') C[k] = k === 'pieces' ? parseInt(el.value) : el.value;
-      else C[k] = parseFloat(el.value || 0) || 0;
-      if (k === 'weapon') {
+  document.querySelectorAll('[data-c]').forEach(innerElement => {
+    const key = innerElement.dataset.c;
+    innerElement.onchange = innerElement.oninput = () => {
+      if (innerElement.tagName === 'SELECT') C[key] = key === 'pieces' ? parseInt(innerElement.value) : innerElement.value;
+      else C[key] = parseFloat(innerElement.value || 0) || 0;
+      if (key === 'weapon') {
         const l = CALC.abilities[C.weapon] || [];
         C.ability = l[0] ? l[0].n : '';
         if (C.boss) applyBoss(C.boss);
       }
-      if (k === 'weight') {
+      if (key === 'weight') {
         C.mit = WEIGHTS[C.weight];
       }
-      if (k === 'set') {
-        const s = SETS[C.set];
-        if (s && s.tiers) C.pieces = s.tiers[s.tiers.length - 1];
+      if (key === 'set') {
+        const gearSet = SETS[C.set];
+        if (gearSet && gearSet.tiers) C.pieces = gearSet.tiers[gearSet.tiers.length - 1];
         C.stacks = 0;
         C.cond = false;
       }
-      re(el.tagName === 'SELECT' ? null : k);
+      pattern(innerElement.tagName === 'SELECT' ? null : key);
     };
   });
   document.querySelectorAll('[data-ct]').forEach(
-    el =>
-      (el.onchange = () => {
-        C[el.dataset.ct] = el.checked;
-        re();
+    innerElement =>
+      (innerElement.onchange = () => {
+        C[innerElement.dataset.ct] = innerElement.checked;
+        pattern();
       })
   );
   document.querySelectorAll('[data-real]').forEach(
-    b =>
-      (b.onclick = () => {
-        if (b.disabled) return;
-        C.real = b.dataset.real === '1';
-        re();
+    button =>
+      (button.onclick = () => {
+        if (button.disabled) return;
+        C.real = button.dataset.real === '1';
+        pattern();
       })
   );
   document.querySelectorAll('[data-boss]').forEach(
-    b =>
-      (b.onclick = () => {
-        applyBoss(b.dataset.boss);
+    button =>
+      (button.onclick = () => {
+        applyBoss(button.dataset.boss);
         openView('calc', false);
       })
   );
-  const di = document.getElementById('doimp');
-  if (di)
-    di.onclick = () => {
-      const v = document.getElementById('loimp').value;
-      if (!v) return toast('Pick a loadout first');
+  const element = document.getElementById('doimp');
+  if (element)
+    element.onclick = () => {
+      const value = document.getElementById('loimp').value;
+      if (!value) return toast('Pick a loadout first');
       if (typeof loadoutToCalc !== 'function') return toast('The loadout builder is not loaded');
-      if (v === 'cur') {
+      if (value === 'cur') {
         loadoutToCalc(G);
         toast('Imported the loadout builder');
       } else {
-        const x = MYLO[+v];
+        const x = MYLO[+value];
         if (!x) return;
         loadoutToCalc(x.g);
         toast('Imported “' + x.name + '”');
@@ -3075,16 +3087,16 @@ function calcEvents() {
       openView('calc', false);
     };
   document.querySelectorAll('[data-step]').forEach(
-    b =>
-      (b.onclick = () => {
-        const k = b.dataset.step;
-        C[k] = clamp((C[k] | 0) + parseInt(b.dataset.by), 0, 500);
-        re();
+    button =>
+      (button.onclick = () => {
+        const key = button.dataset.step;
+        C[key] = clamp((C[key] | 0) + parseInt(button.dataset.by), 0, 500);
+        pattern();
       })
   );
-  const sb = document.getElementById('savebuild');
-  if (sb)
-    sb.onclick = () => {
+  const element2 = document.getElementById('savebuild');
+  if (element2)
+    element2.onclick = () => {
       const n =
         (document.getElementById('bname').value || '').trim() ||
         'Build ' + (LS.get('nw_builds', []).length + 1);
@@ -3094,30 +3106,30 @@ function calcEvents() {
       renderSaved();
       toast('Saved “' + n + '”');
     };
-  const cb = document.getElementById('cmpbuild');
-  if (cb)
-    cb.onclick = () => {
+  const checkbox = document.getElementById('cmpbuild');
+  if (checkbox)
+    checkbox.onclick = () => {
       compareSnap = snapshot((document.getElementById('bname').value || 'current').trim());
       LS.set('nw_calc_cmp', compareSnap);
       openView('calc', false);
     };
-  const cc = document.getElementById('clearcmp');
-  if (cc)
-    cc.onclick = () => {
+  const element3 = document.getElementById('clearcmp');
+  if (element3)
+    element3.onclick = () => {
       compareSnap = null;
       LS.del('nw_calc_cmp');
       openView('calc', false);
     };
-  const rc = document.getElementById('resetcalc');
-  if (rc)
-    rc.onclick = () => {
+  const element4 = document.getElementById('resetcalc');
+  if (element4)
+    element4.onclick = () => {
       LS.del('nw_calc');
       location.reload();
     };
   document.querySelectorAll('[data-load]').forEach(
-    b =>
-      (b.onclick = () => {
-        const b2 = LS.get('nw_builds', [])[+b.dataset.load];
+    button =>
+      (button.onclick = () => {
+        const b2 = LS.get('nw_builds', [])[+button.dataset.load];
         if (b2) {
           Object.assign(C, b2.state);
           if (!b2.state.v) {
@@ -3131,10 +3143,10 @@ function calcEvents() {
       })
   );
   document.querySelectorAll('[data-del]').forEach(
-    b =>
-      (b.onclick = () => {
+    button =>
+      (button.onclick = () => {
         const list = LS.get('nw_builds', []);
-        list.splice(+b.dataset.del, 1);
+        list.splice(+button.dataset.del, 1);
         LS.set('nw_builds', list);
         renderSaved();
       })
@@ -3148,8 +3160,20 @@ function calcEvents() {
    items.js - the Items page (search, filters, Season 10 / Pre-Nighthaven tags) and "Equip", which puts an
    item into the loadout builder with its own sockets and fixed perks. Data: items.json (ITEMDB) and the
    item picture sprite sheets (SPRITES).
-   Last edited: 29 Nov 2026 - Era tag and filter, gem in an "any" socket on equip; equipping resets the fixed perk choice; quick filter buttons on the Items page; tidied and commented.
+   Last edited: 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 29 Nov 2026 - Era tag and filter, gem in an "any" socket on equip; equipping resets the fixed perk choice; quick filter buttons on the Items page; tidied and commented.
    ===================================================================================================== */
+
+/* ---------------- DATA KEYS (the game data uses one-letter keys to keep files small) ----------------
+   Items (ITEMS / items.json):
+     n name     i id        s slot      w weight      t weapon type   r kind       g gear score
+     p perks    e set       d description             x icon          src sources  k sockets
+     kp charms already in the sockets    fx fixed perks    inf infix      gi gem takes an any-type socket
+     gp gem already in place             ng no gem slot    pre pre-Nighthaven item
+     rp number of rolled perks           pl / pc pool indexes into perk_pools.json
+   Perks (PERKS):  n name  t type (Gem / OffensiveCharm / DefensiveCharm / SkillCharm / Generated)
+                   s slots  w weapons  d description  f effects
+   Local names in this file are full words; only these data keys stay short.
+   -------------------------------------------------------------------------------------------------------- */
 
 let ITEMDB = null,
   SPRITES = [];
@@ -3163,31 +3187,31 @@ const WT2LOAD = {
 const itemByName = n => {
   if (!ITEMDB || !n) return null;
   const l = n.toLowerCase().trim();
-  return ITEMDB.items.find(i => i.n.toLowerCase() === l) || null;
+  return ITEMDB.items.find(item => item.n.toLowerCase() === l) || null;
 };
 // Draw an item's picture from the sprite sheet at the given size.
-function itemIcon(it, size = 24) {
-  if (!ITEMDB || !it || it.x < 0 || !SPRITES.length)
+function itemIcon(item, size = 24) {
+  if (!ITEMDB || !item || item.x < 0 || !SPRITES.length)
     return `<span class="iic none" style="width:${size}px;height:${size}px"></span>`;
   const T = ITEMDB.tile,
     C = ITEMDB.cols,
-    sheet = Math.floor(it.x / ITEMDB.per),
-    j = it.x % ITEMDB.per;
+    sheet = Math.floor(item.x / ITEMDB.per),
+    innerIndex = item.x % ITEMDB.per;
   const sc = size / T;
-  return `<span class="iic${RARCLS[it.r] ? ' rar-' + RARCLS[it.r] : ''}" style="width:${size}px;height:${size}px;background-image:url(${SPRITES[sheet]});background-size:${C * T * sc}px auto;background-position:-${(j % C) * T * sc}px -${Math.floor(j / C) * T * sc}px" title="${esc(it.n)}"></span>`;
+  return `<span class="iic${RARCLS[item.r] ? ' rar-' + RARCLS[item.r] : ''}" style="width:${size}px;height:${size}px;background-image:url(${SPRITES[sheet]});background-size:${C * T * sc}px auto;background-position:-${(innerIndex % C) * T * sc}px -${Math.floor(innerIndex / C) * T * sc}px" title="${esc(item.n)}"></span>`;
 }
 // An item's perks without empty slots and [bracketed] placeholders.
-const cleanPerks = it => (it?.p || []).filter(p => !/^Empty |^\[/.test(p));
+const cleanPerks = item => (item?.p || []).filter(entry => !/^Empty |^\[/.test(entry));
 const RARCLS = { Artifact: 'art', Named: 'named', Set: 'set', PVP: 'pvp' };
 let IQ = { q: '', slot: '', rar: '', wt: '', era: '', qf: '', page: 0 }; // qf = quick filter button (Admin > Site editor)
 // "s10" for Nighthaven gear, "old" for pre-Nighthaven gear, "" if unknown.
-const itemEra = i => (i.rp === undefined ? '' : i.pre ? 'old' : 's10');
+const itemEra = index => (index.rp === undefined ? '' : index.pre ? 'old' : 's10');
 const ERA = { s10: 'Season 10', old: 'Pre-Nighthaven' };
 // The little Season 10 / Pre-Nighthaven tag shown next to an item.
-const eraBadge = i => {
-  const e = itemEra(i);
-  return e
-    ? `<span class="era era-${e}" title="${e === 's10' ? 'Nighthaven gear: fixed perks and charm sockets' : 'Older gear: perks rolled when it dropped, no charm sockets'}">${ERA[e]}</span>`
+const eraBadge = index => {
+  const era = itemEra(index);
+  return era
+    ? `<span class="era era-${era}" title="${era === 's10' ? 'Nighthaven gear: fixed perks and charm sockets' : 'Older gear: perks rolled when it dropped, no charm sockets'}">${ERA[era]}</span>`
     : '';
 };
 // Draw the Items page (search box, filters, one row per item).
@@ -3195,16 +3219,16 @@ function viewItems() {
   if (!ITEMDB) return `<h1>Items</h1><p class="lede">items.json did not load.</p>`;
   const q = IQ.q.trim().toLowerCase();
   let list = ITEMDB.items.filter(
-    i =>
+    item =>
       (!q ||
-        i.n.toLowerCase().includes(q) ||
-        i.p.some(p => p.toLowerCase().includes(q)) ||
-        (i.src || []).some(x => x.toLowerCase().includes(q))) &&
-      (!IQ.slot || i.s === IQ.slot) &&
-      (!IQ.rar || i.r === IQ.rar) &&
-      (!IQ.wt || i.t === IQ.wt) &&
-      (!IQ.era || itemEra(i) === IQ.era) &&
-      (!IQ.qf || !seFilterById(IQ.qf) || seMatch(i, seFilterById(IQ.qf)))
+        item.n.toLowerCase().includes(q) ||
+        item.p.some(entry => entry.toLowerCase().includes(q)) ||
+        (item.src || []).some(entry => entry.toLowerCase().includes(q))) &&
+      (!IQ.slot || item.s === IQ.slot) &&
+      (!IQ.rar || item.r === IQ.rar) &&
+      (!IQ.wt || item.t === IQ.wt) &&
+      (!IQ.era || itemEra(item) === IQ.era) &&
+      (!IQ.qf || !seFilterById(IQ.qf) || seMatch(item, seFilterById(IQ.qf)))
   );
   const pages = Math.max(1, Math.ceil(list.length / 10));
   IQ.page = Math.min(IQ.page, pages - 1);
@@ -3222,7 +3246,7 @@ function viewItems() {
     'Earring'
   ];
   const rars = ['Artifact', 'Named', 'Set', 'PVP', 'Crafting', 'Loot'];
-  const wts = [...new Set(ITEMDB.items.map(i => i.t).filter(Boolean))].sort();
+  const wts = [...new Set(ITEMDB.items.map(item => item.t).filter(Boolean))].sort();
   const pager = `<div class="ipager"><button class="mini" data-ipg="-1" ${IQ.page === 0 ? 'disabled' : ''}>&larr; Prev</button>
     <span>Page <b>${IQ.page + 1}</b> of ${pages} &middot; ${list.length} items</span>
     <button class="mini" data-ipg="1" ${IQ.page >= pages - 1 ? 'disabled' : ''}>Next &rarr;</button></div>`;
@@ -3230,188 +3254,188 @@ function viewItems() {
   <p class="lede">${ITEMDB.items.length.toLocaleString()} endgame items from your game's own item tables. Searches names, perks <i>and</i> where things drop, so "gorgon", "Refreshing" or "Chardis" all work.${ITEMDB.srcNote ? ` <span class="credit">Drop sources and pictures from <a href="https://nw-buddy.de" target="_blank" rel="noopener">NW Buddy</a>.</span>` : ''}</p>
   <div class="filters" data-h="Search items">
     <input id="iq" class="isearch" placeholder="Search items or perks, e.g. gorgon" value="${esc(IQ.q)}" autocomplete="off">
-    <div class="frow"><span class="fl">Slot</span>${['', ...slots].map(s => `<button class="chip ${IQ.slot === s ? 'on' : ''}" data-is="${esc(s)}">${esc(s) || 'All'}</button>`).join('')}</div>
-    <div class="frow"><span class="fl">Type</span>${['', ...rars].map(s => `<button class="chip ${IQ.rar === s ? 'on' : ''}" data-ir="${esc(s)}">${esc(s) || 'All'}</button>`).join('')}</div>
+    <div class="frow"><span class="fl">Slot</span>${['', ...slots].map(entry => `<button class="chip ${IQ.slot === entry ? 'on' : ''}" data-is="${esc(entry)}">${esc(entry) || 'All'}</button>`).join('')}</div>
+    <div class="frow"><span class="fl">Type</span>${['', ...rars].map(entry => `<button class="chip ${IQ.rar === entry ? 'on' : ''}" data-ir="${esc(entry)}">${esc(entry) || 'All'}</button>`).join('')}</div>
     <div class="frow"><span class="fl">Era</span>${[
       ['', 'All'],
       ['s10', 'Season 10 (charms)'],
       ['old', 'Pre-Nighthaven (no charms)']
     ]
-      .map(([v, l]) => `<button class="chip ${IQ.era === v ? 'on' : ''}" data-iera="${v}">${l}</button>`)
+      .map(([value, l]) => `<button class="chip ${IQ.era === value ? 'on' : ''}" data-iera="${value}">${l}</button>`)
       .join('')}</div>
-    ${typeof seFilterList === 'function' && seFilterList('items').length ? `<div class="frow"><span class="fl">Quick</span>${seFilterList('items').map(f => `<button class="chip ${IQ.qf === f.id ? 'on' : ''}" data-iqf="${esc(f.id)}">${esc(f.label)}</button>`).join('')}</div>` : ''}
-    <div class="frow"><span class="fl">Weapon</span><select id="iwt"><option value="">Any</option>${wts.map(w => `<option ${IQ.wt === w ? 'selected' : ''}>${esc(w)}</option>`).join('')}</select></div>
+    ${typeof seFilterList === 'function' && seFilterList('items').length ? `<div class="frow"><span class="fl">Quick</span>${seFilterList('items').map(entry => `<button class="chip ${IQ.qf === entry.id ? 'on' : ''}" data-iqf="${esc(entry.id)}">${esc(entry.label)}</button>`).join('')}</div>` : ''}
+    <div class="frow"><span class="fl">Weapon</span><select id="iwt"><option value="">Any</option>${wts.map(entry => `<option ${IQ.wt === entry ? 'selected' : ''}>${esc(entry)}</option>`).join('')}</select></div>
   </div>
   ${pager}
   <div class="ilist">${
     shown
       .map(
-        it => `<div class="irow">
-     ${itemIcon(it, 40)}
-     <div class="ibody"><div class="iname">${esc(it.n)} <span class="rb ${RARCLS[it.r] || ''}">${esc(it.r)}</span> ${eraBadge(it)}</div>
-       <div class="imeta">${esc(it.s)}${it.t ? ' &middot; ' + esc(it.t) : ''}${it.w ? ' &middot; ' + esc(it.w) : ''} &middot; GS ${it.g}${it.e ? ' &middot; set: ' + esc(it.e) : ''}</div>
+        item => `<div class="irow">
+     ${itemIcon(item, 40)}
+     <div class="ibody"><div class="iname">${esc(item.n)} <span class="rb ${RARCLS[item.r] || ''}">${esc(item.r)}</span> ${eraBadge(item)}</div>
+       <div class="imeta">${esc(item.s)}${item.t ? ' &middot; ' + esc(item.t) : ''}${item.w ? ' &middot; ' + esc(item.w) : ''} &middot; GS ${item.g}${item.e ? ' &middot; set: ' + esc(item.e) : ''}</div>
        ${
-         cleanPerks(it).length
-           ? `<div class="iperks">${cleanPerks(it)
+         cleanPerks(item).length
+           ? `<div class="iperks">${cleanPerks(item)
                .map(
-                 p =>
-                   `<span>${icoFor(p) ? `<img class="ico" src="${icoFor(p)}" alt="">` : ''}${esc(p)}</span>`
+                 entry =>
+                   `<span>${icoFor(entry) ? `<img class="ico" src="${icoFor(entry)}" alt="">` : ''}${esc(entry)}</span>`
                )
                .join('')}</div>`
            : ''
        }
-       ${it.src ? `<div class="isrc">&#128205; ${it.src.map(esc).join(' &middot; ')}</div>` : ''}
-       ${it.d ? `<div class="idesc">${esc(it.d)}</div>` : ''}</div>
-     <div class="lobtns" style="flex-direction:column"><button class="mini go" data-equip="${esc(it.n)}">Equip</button>${typeof favBtn === 'function' ? favBtn('item', it.n) : ''}${it.r === 'Crafting' || /craft/i.test((it.src || []).join(' ')) ? `<button class="mini" data-craftit="${esc(it.n)}">&#9874;&#65039; Craft</button>` : ''}</div></div>`
+       ${item.src ? `<div class="isrc">&#128205; ${item.src.map(esc).join(' &middot; ')}</div>` : ''}
+       ${item.d ? `<div class="idesc">${esc(item.d)}</div>` : ''}</div>
+     <div class="lobtns" style="flex-direction:column"><button class="mini go" data-equip="${esc(item.n)}">Equip</button>${typeof favBtn === 'function' ? favBtn('item', item.n) : ''}${item.r === 'Crafting' || /craft/i.test((item.src || []).join(' ')) ? `<button class="mini" data-craftit="${esc(item.n)}">&#9874;&#65039; Craft</button>` : ''}</div></div>`
       )
       .join('') || '<p class="empty">No items match.</p>'
   }</div>
   ${list.length > 10 ? pager : ''}`;
 }
 // Put an item into the loadout builder, keeping your charms where the socket type still fits.
-function equipItem(it, quiet) {
-  if (!it) return false;
+function equipItem(perk, quiet) {
+  if (!perk) return false;
   let kind, id;
-  if (['Helmet', 'Chest', 'Gloves', 'Pants', 'Boots'].includes(it.s)) {
+  if (['Helmet', 'Chest', 'Gloves', 'Pants', 'Boots'].includes(perk.s)) {
     kind = 'a';
-    id = it.s;
-    if (it.w) G.armor[it.s].wt = it.w;
-  } else if (['Amulet', 'Ring', 'Earring'].includes(it.s)) {
+    id = perk.s;
+    if (perk.w) G.armor[perk.s].wt = perk.w;
+  } else if (['Amulet', 'Ring', 'Earring'].includes(perk.s)) {
     kind = 'j';
-    id = it.s;
-  } else if (it.s === 'Shield') {
+    id = perk.s;
+  } else if (perk.s === 'Shield') {
     G.w1 = 'Sword and Shield';
-    G.shield = it.n;
+    G.shield = perk.n;
     saveG();
-    if (!quiet) toast('Equipped ' + it.n);
+    if (!quiet) toast('Equipped ' + perk.n);
     return true;
   } else {
-    const wt = WT2LOAD[it.t] || it.t;
-    id = G.w1 === wt ? 1 : G.w2 === wt ? 2 : 1;
+    const weaponType = WT2LOAD[perk.t] || perk.t;
+    id = G.w1 === weaponType ? 1 : G.w2 === weaponType ? 2 : 1;
     kind = 'w';
-    G['w' + id] = wt;
+    G['w' + id] = weaponType;
   }
-  const S = slotRef(kind, id),
-    o = S.o,
-    L = itemLayout(it, it.n);
-  if (S.fp) S.o[S.fp] = ''; // a new item starts with its usual number of fixed perks
-  o[S.item] = it.n;
-  if (L.known) {
+  const slot = slotRef(kind, id),
+    o = slot.o,
+    layout = itemLayout(perk, perk.n);
+  if (slot.fp) slot.o[slot.fp] = ''; // a new item starts with its usual number of fixed perks
+  o[slot.item] = perk.n;
+  if (layout.known) {
     // charms: what the item comes with, otherwise keep yours where the socket type still fits
-    S.charms.forEach((k, i) => {
-      const t = L.k[i];
-      if (!t) {
-        o[k] = '';
+    slot.charms.forEach((charm, index) => {
+      const socketType = layout.k[index];
+      if (!socketType) {
+        o[charm] = '';
         return;
       }
-      if (L.kp[i]) {
-        o[k] = L.kp[i];
+      if (layout.kp[index]) {
+        o[charm] = layout.kp[index];
         return;
       }
-      const ct = o[k] ? charmType(o[k]) : '';
-      if (o[k] && !(t === 'A' || ct === t)) o[k] = '';
+      const ct = o[charm] ? charmType(o[charm]) : '';
+      if (o[charm] && !(socketType === 'A' || ct === socketType)) o[charm] = '';
     });
-    S.perks.forEach((k, i) => {
-      if (i >= L.r) o[k] = '';
-      else if (o[k] && charmType(o[k])) o[k] = '';
+    slot.perks.forEach((innerPerk, index) => {
+      if (index >= layout.r) o[innerPerk] = '';
+      else if (o[innerPerk] && charmType(o[innerPerk])) o[innerPerk] = '';
     });
-    if (L.ng) o[S.gem] = '';
-    else if (L.gp) o[S.gem] = L.gp;
-    if (L.gi && o[S.gem]) {
-      const j = L.k.lastIndexOf('A');
-      if (j >= 0) o[S.charms[j]] = '';
+    if (layout.ng) o[slot.gem] = '';
+    else if (layout.gp) o[slot.gem] = layout.gp;
+    if (layout.gi && o[slot.gem]) {
+      const innerIndex = layout.k.lastIndexOf('A');
+      if (innerIndex >= 0) o[slot.charms[innerIndex]] = '';
     } // the gem sits in an "any" socket: 5 slots max
   } else {
-    const perks = cleanPerks(it);
-    S.perks.forEach((k, i) => (o[k] = perks[i] || ''));
+    const perks = cleanPerks(perk);
+    slot.perks.forEach((innerPerk, index) => (o[innerPerk] = perks[index] || ''));
   }
   saveG();
-  if (!quiet) toast('Equipped ' + it.n);
+  if (!quiet) toast('Equipped ' + perk.n);
   return true;
 }
 // Wire up the Items page search, filters, paging and Equip buttons.
 function itemsEvents() {
-  const iq = document.getElementById('iq');
-  if (iq) {
-    iq.oninput = () => {
-      IQ.q = iq.value;
+  const element = document.getElementById('iq');
+  if (element) {
+    element.oninput = () => {
+      IQ.q = element.value;
       IQ.page = 0;
-      const pos = iq.selectionStart;
+      const pos = element.selectionStart;
       openView('items', false);
-      const n = document.getElementById('iq');
-      n.focus();
-      n.setSelectionRange(pos, pos);
+      const innerElement = document.getElementById('iq');
+      innerElement.focus();
+      innerElement.setSelectionRange(pos, pos);
     };
   }
   document.querySelectorAll('[data-is]').forEach(
-    b =>
-      (b.onclick = () => {
-        IQ.slot = IQ.slot === b.dataset.is ? '' : b.dataset.is;
+    button =>
+      (button.onclick = () => {
+        IQ.slot = IQ.slot === button.dataset.is ? '' : button.dataset.is;
         IQ.page = 0;
         openView('items', false);
       })
   );
   document.querySelectorAll('[data-iqf]').forEach(
-    b =>
-      (b.onclick = () => {
-        IQ.qf = IQ.qf === b.dataset.iqf ? '' : b.dataset.iqf;
+    button =>
+      (button.onclick = () => {
+        IQ.qf = IQ.qf === button.dataset.iqf ? '' : button.dataset.iqf;
         IQ.page = 0;
         openView('items', false);
       })
   );
   document.querySelectorAll('[data-iera]').forEach(
-    b =>
-      (b.onclick = () => {
-        IQ.era = b.dataset.iera;
+    button =>
+      (button.onclick = () => {
+        IQ.era = button.dataset.iera;
         IQ.page = 0;
         openView('items', false);
       })
   );
   document.querySelectorAll('[data-ir]').forEach(
-    b =>
-      (b.onclick = () => {
-        IQ.rar = IQ.rar === b.dataset.ir ? '' : b.dataset.ir;
+    button =>
+      (button.onclick = () => {
+        IQ.rar = IQ.rar === button.dataset.ir ? '' : button.dataset.ir;
         IQ.page = 0;
         openView('items', false);
       })
   );
-  const w = document.getElementById('iwt');
-  if (w)
-    w.onchange = () => {
-      IQ.wt = w.value;
+  const element2 = document.getElementById('iwt');
+  if (element2)
+    element2.onchange = () => {
+      IQ.wt = element2.value;
       IQ.page = 0;
       openView('items', false);
     };
   document.querySelectorAll('[data-ipg]').forEach(
-    b =>
-      (b.onclick = () => {
-        IQ.page += parseInt(b.dataset.ipg);
+    button =>
+      (button.onclick = () => {
+        IQ.page += parseInt(button.dataset.ipg);
         openView('items', false);
         window.scrollTo(0, 0);
       })
   );
   document.querySelectorAll('[data-equip]').forEach(
-    b =>
-      (b.onclick = () => {
-        equipItem(itemByName(b.dataset.equip));
+    button =>
+      (button.onclick = () => {
+        equipItem(itemByName(button.dataset.equip));
       })
   );
   document
     .querySelectorAll('[data-craftit]')
-    .forEach(b => (b.onclick = () => craftItemByName(b.dataset.craftit)));
+    .forEach(button => (button.onclick = () => craftItemByName(button.dataset.craftit)));
 }
 /* best-in-slot table in a build note -> items */
 function bisFromNote(name) {
-  const p = NAMES[name];
-  if (!p) return [];
-  const body = META[p].body;
-  const m = body.match(/## Best in slot[\s\S]*?(\n\|[\s\S]*?)(\n\n|\n##|$)/);
-  if (!m) return [];
-  return m[1]
+  const notePath = NAMES[name];
+  if (!notePath) return [];
+  const body = META[notePath].body;
+  const match = body.match(/## Best in slot[\s\S]*?(\n\|[\s\S]*?)(\n\n|\n##|$)/);
+  if (!match) return [];
+  return match[1]
     .split('\n')
-    .filter(l => /^\|/.test(l) && !/^\|\s*-/.test(l) && !/\|\s*Slot\s*\|/.test(l))
-    .map(l => {
-      const c = splitRow(l);
+    .filter(line => /^\|/.test(line) && !/^\|\s*-/.test(line) && !/\|\s*Slot\s*\|/.test(line))
+    .map(line => {
+      const c = splitRow(line);
       return { slot: (c[0] || '').trim(), item: (c[1] || '').replace(/\*/g, '').trim() };
     });
 }
@@ -3420,11 +3444,11 @@ function resolveBis(txt) {
   if (!txt || /^crafted/i.test(txt)) return null;
   const cands = txt
     .split(/\s+or\s+|,\s*|\s+\(|\s+—\s+/)
-    .map(s => s.replace(/\).*$/, '').trim())
+    .map(part => part.replace(/\).*$/, '').trim())
     .filter(Boolean);
   for (const c of [txt, ...cands]) {
-    const it = itemByName(c);
-    if (it) return it;
+    const item = itemByName(c);
+    if (item) return item;
   }
   return null;
 }
@@ -3449,8 +3473,24 @@ function resolveBis(txt) {
     11. My loadouts + webhooks . viewMyLo, hookApi, postToMyDiscord
    Data: G = the loadout being edited (saved to localStorage as nw_gear), PERKS = gear_perks.json,
          POOLS = perk_pools.json, ITEMDB = items.json, TREES = trees.json.
-   Last edited: 2026/12/01 11:30 - gem names without the extra word, so every item's full gem list shows (jewellery had only Calming and Lucky). Before that, 2026/12/01 11:05 - restored the 30 Nov changes lost in a test-copy send (any-item search, Drop / Crafted tags, skill tree lines, quick filter, popup fixes) and kept your attribute edits (start at 5). Before that, 2026/11/30 16:55 - item search lists every item for the slot (plain drops and crafted gear too, e.g. Gorgon's Rapier); closing the popup no longer runs an item change twice; Drop / Crafted tag on the gear-score buttons; skill tree lines join the nearest earlier node in the chain (treeLineFrom); a quick filter unselects the gear-score buttons; the slot popup and option lists stay open while the Site editor edits them. Before that, 29 Nov 2026 - quick filter buttons in the item popup and Admin > Site editor tab (siteedit.js); skill tree lines from the game data (nodeReq); attributes in steps of 1; jewellery gems without runeglass; any skill charm on armour and jewellery; World drop 2 or 3 fixed perks; word search in the picker; simpler builder (tabs, slot cards, a popup under each card, plain items by gear score, 1-3 fixed perks on plain drops); 5-slot rule, Season 10 vs pre-Nighthaven gear, no duplicate perks, per-item perk lists (perk_pools.json); tidied and commented.
+   Last edited: 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 2026/12/01 11:30 - gem names without the extra word, so every item's full gem list shows (jewellery had only Calming and Lucky). Before that, 2026/12/01 11:05 - restored the 30 Nov changes lost in a test-copy send (any-item search, Drop / Crafted tags, skill tree lines, quick filter, popup fixes) and kept your attribute edits (start at 5). Before that, 2026/11/30 16:55 - item search lists every item for the slot (plain drops and crafted gear too, e.g. Gorgon's Rapier); closing the popup no longer runs an item change twice; Drop / Crafted tag on the gear-score buttons; skill tree lines join the nearest earlier node in the chain (treeLineFrom); a quick filter unselects the gear-score buttons; the slot popup and option lists stay open while the Site editor edits them. Before that, 29 Nov 2026 - quick filter buttons in the item popup and Admin > Site editor tab (siteedit.js); skill tree lines from the game data (nodeReq); attributes in steps of 1; jewellery gems without runeglass; any skill charm on armour and jewellery; World drop 2 or 3 fixed perks; word search in the picker; simpler builder (tabs, slot cards, a popup under each card, plain items by gear score, 1-3 fixed perks on plain drops); 5-slot rule, Season 10 vs pre-Nighthaven gear, no duplicate perks, per-item perk lists (perk_pools.json); tidied and commented.
    ===================================================================================================== */
+
+/* ---------------- DATA KEYS (the game data uses one-letter keys to keep files small) ----------------
+   Items (ITEMS / items.json):
+     n name     i id        s slot      w weight      t weapon type   r kind       g gear score
+     p perks    e set       d description             x icon          src sources  k sockets
+     kp charms already in the sockets    fx fixed perks    inf infix      gi gem takes an any-type socket
+     gp gem already in place             ng no gem slot    pre pre-Nighthaven item
+     rp number of rolled perks           pl / pc pool indexes into perk_pools.json
+   Perks (PERKS):  n name  t type (Gem / OffensiveCharm / DefensiveCharm / SkillCharm / Generated)
+                   s slots  w weapons  d description  f effects
+   Skill tree nodes:  n name  r row  c column  k kind (A ability / P passive / U upgrade / X ultimate)
+                      p parent  q required node  d description  i icon  e other
+   perk_pools.json:   roll rolled perk lists   sock[{O,D,S,g}] socket lists (offensive, defensive, skill, gem)
+                      gen defaults per type and slot   lab exclusive labels
+   Local names in this file are full words; only these data keys stay short.
+   -------------------------------------------------------------------------------------------------------- */
 
 let PERKS = null,
   PRESETS = null,
@@ -3458,65 +3498,65 @@ let PERKS = null,
   POOLS = null;
 /* ---------- skill trees (layout + icons from the game data) ---------- */
 function treePicksFromNote(name) {
-  const p = NAMES[name];
-  if (!p) return {};
-  const body = META[p].body;
-  const k = body.indexOf('### Skill trees');
-  if (k < 0) return {};
-  let sec = body.slice(k + 15);
+  const notePath = NAMES[name];
+  if (!notePath) return {};
+  const body = META[notePath].body;
+  const position = body.indexOf('### Skill trees');
+  if (position < 0) return {};
+  let sec = body.slice(position + 15);
   const e = sec.search(/\n##/);
   if (e >= 0) sec = sec.slice(0, e);
   const out = {};
   tableRows(sec)
     .slice(1)
-    .forEach(r => {
-      const w = r[0];
+    .forEach(entry => {
+      const w = entry[0];
       if (!w) return;
-      (out[w] = out[w] || []).push(...(r[3] || '').split(/\s*,\s*/).filter(x => x && !/^[–—-]$/.test(x)));
+      (out[w] = out[w] || []).push(...(entry[3] || '').split(/\s*,\s*/).filter(part => part && !/^[–—-]$/.test(part)));
     });
   return out;
 }
 // Weapon damage % text for an ability.
-function abilWD(wt, a) {
-  if (!TREES || !TREES[wt]) return '';
-  for (const t of TREES[wt]) {
-    const n = t.nodes.find(x => x.n === a);
+function abilWD(weaponType, a) {
+  if (!TREES || !TREES[weaponType]) return '';
+  for (const tree of TREES[weaponType]) {
+    const n = tree.nodes.find(node => node.n === a);
     if (n) return n.wd || '';
   }
   return '';
 }
 // An ability and its upgrades, in the order you unlock them.
-function treeChain(t, n) {
+function treeChain(tree, node) {
   // ability -> upgrade 1 -> upgrade 2 ..., the line you follow in-game
-  if (n.k !== 'U') return [];
-  const c = [n.p].concat(
-    t.nodes
-      .filter(x => x.k === 'U' && x.p === n.p)
-      .sort((a, b) => a.r - b.r)
-      .map(x => x.n)
+  if (node.k !== 'U') return [];
+  const c = [node.p].concat(
+    tree.nodes
+      .filter(innerNode => innerNode.k === 'U' && innerNode.p === node.p)
+      .sort((first, second) => first.r - second.r)
+      .map(innerNode => innerNode.n)
   );
-  return c.slice(0, c.indexOf(n.n));
+  return c.slice(0, c.indexOf(node.n));
 }
 // The node that must be taken first: the game's own link ("q" in trees.json, from fix-tree-links.py), or for trees
 // without game links (Greatsword) the previous step of the ability's upgrade line.
-function nodeReq(t, n) {
-  if ('q' in n) return n.q;
-  const c = treeChain(t, n);
+function nodeReq(tree, node) {
+  if ('q' in node) return node.q;
+  const c = treeChain(tree, node);
   return c.length ? c[c.length - 1] : '';
 }
 // Where a skill tree node's line comes from. All nodes that need the same ability form a chain: the ability, then its
 // nodes from top to bottom (the upgrade under it before a side node on the same row). A node joins the nearest node
 // earlier in that chain, so e.g. Spiky Reach joins Deadly Path next to it instead of a long line up to Ice Spikes.
 // Which nodes are locked still follows the game data (nodeReq); this only changes the drawing.
-function treeLineFrom(t, n, at) {
-  const root = n.q && at[n.q];
+function treeLineFrom(tree, node, at) {
+  const root = node.q && at[node.q];
   if (!root) return null;
-  const order = x => (x === root ? -1 : x.r * 10 + (x.k === 'P' ? 5 : 0) + Math.abs(x.c - root.c) / 10);
-  const before = [root, ...t.nodes.filter(x => x !== n && x.q === n.q && order(x) < order(n))];
+  const order = innerNode => (innerNode === root ? -1 : innerNode.r * 10 + (innerNode.k === 'P' ? 5 : 0) + Math.abs(innerNode.c - root.c) / 10);
+  const before = [root, ...tree.nodes.filter(innerNode => innerNode !== node && innerNode.q === node.q && order(innerNode) < order(node))];
   let best = root,
     bd = Infinity;
   for (const x of before) {
-    const d = Math.hypot(x.r - n.r, x.c - n.c) + (x.r === n.r ? 0.01 : 0); // a tie goes to the node above
+    const d = Math.hypot(x.r - node.r, x.c - node.c) + (x.r === node.r ? 0.01 : 0); // a tie goes to the node above
     if (d < bd) {
       bd = d;
       best = x;
@@ -3525,139 +3565,139 @@ function treeLineFrom(t, n, at) {
   return best;
 }
 // Is a skill tree node picked, available or locked?
-function treeNodeState(t, n, ps) {
-  if (ps.has(n.n)) return 'on';
-  const req = nodeReq(t, n);
-  if (req && !ps.has(req)) return 'lock';
-  if (n.k === 'X' && t.nodes.filter(x => ps.has(x.n)).length < 10) return 'lock';
+function treeNodeState(tree, node, picks) {
+  if (picks.has(node.n)) return 'on';
+  const req = nodeReq(tree, node);
+  if (req && !picks.has(req)) return 'lock';
+  if (node.k === 'X' && tree.nodes.filter(innerNode => picks.has(innerNode.n)).length < 10) return 'lock';
   return '';
 }
 // Drop picks whose prerequisite isn't picked any more.
-function cleanTree(wt, list) {
+function cleanTree(weaponType, list) {
   // drop anything whose prerequisite isn't picked (repeat until stable)
-  if (!TREES || !TREES[wt]) return list || [];
-  let l = (list || []).filter(n => TREES[wt].some(t => t.nodes.some(x => x.n === n))),
-    ch = true;
-  while (ch) {
-    ch = false;
-    const ps = new Set(l);
-    for (const t of TREES[wt])
-      for (const n of t.nodes) {
-        if (!ps.has(n.n)) continue;
-        const req = nodeReq(t, n);
+  if (!TREES || !TREES[weaponType]) return list || [];
+  let list2 = (list || []).filter(entry => TREES[weaponType].some(innerEntry => innerEntry.nodes.some(node => node.n === entry))),
+    charm = true;
+  while (charm) {
+    charm = false;
+    const picks = new Set(list2);
+    for (const tree of TREES[weaponType])
+      for (const node of tree.nodes) {
+        if (!picks.has(node.n)) continue;
+        const req = nodeReq(tree, node);
         const bad =
-          (req && !ps.has(req)) ||
-          (n.k === 'X' && t.nodes.filter(x => ps.has(x.n) && x.k !== 'X').length < 10);
+          (req && !picks.has(req)) ||
+          (node.k === 'X' && tree.nodes.filter(innerNode => picks.has(innerNode.n) && innerNode.k !== 'X').length < 10);
         if (bad) {
-          l = l.filter(x => x !== n.n);
-          ch = true;
+          list2 = list2.filter(entry => entry !== node.n);
+          charm = true;
         }
       }
   }
-  return l;
+  return list2;
 }
 /* abilities = the ability nodes taken in the tree; up to 3 equipped, never the same one twice */
-function treeActives(wt, picks) {
-  if (!TREES || !TREES[wt]) return [];
-  const ps = new Set(picks || []),
+function treeActives(weaponType, picks) {
+  if (!TREES || !TREES[weaponType]) return [];
+  const picks2 = new Set(picks || []),
     out = [];
-  TREES[wt].forEach(t =>
-    t.nodes.forEach(nd => {
-      if (nd.k === 'A' && ps.has(nd.n)) out.push(nd.n);
+  TREES[weaponType].forEach(entry =>
+    entry.nodes.forEach(node => {
+      if (node.k === 'A' && picks2.has(node.n)) out.push(node.n);
     })
   );
   return out;
 }
 // Keep the 3 equipped abilities in step with the skill tree (no repeats).
 function syncAbil(n, prefer) {
-  const wt = G['w' + n];
-  if (!TREES || !TREES[wt]) return;
-  const act = treeActives(wt, G.trees[n]),
-    eq = [];
-  (prefer || G.abil[n] || []).forEach(a => {
-    if (act.includes(a) && !eq.includes(a) && eq.length < 3) eq.push(a);
+  const weaponType = G['w' + n];
+  if (!TREES || !TREES[weaponType]) return;
+  const act = treeActives(weaponType, G.trees[n]),
+    list = [];
+  (prefer || G.abil[n] || []).forEach(entry => {
+    if (act.includes(entry) && !list.includes(entry) && list.length < 3) list.push(entry);
   });
-  act.forEach(a => {
-    if (eq.length < 3 && !eq.includes(a)) eq.push(a);
+  act.forEach(entry => {
+    if (list.length < 3 && !list.includes(entry)) list.push(entry);
   });
-  G.abil[n] = eq;
+  G.abil[n] = list;
 }
 // The "Equipped abilities" box under a skill tree.
 function abilPanel(n) {
-  const wt = G['w' + n];
-  if (!TREES || !TREES[wt]) return '';
-  const act = treeActives(wt, G.trees[n]),
+  const weaponType = G['w' + n];
+  if (!TREES || !TREES[weaponType]) return '';
+  const act = treeActives(weaponType, G.trees[n]),
     eq = G.abil[n] || [];
   if (!act.length)
-    return `<div class="abpanel"><div class="abhead"><b>Equipped abilities</b> <span class="dimtx small">none yet: take abilities in the ${esc(wt)} tree above (the round nodes each line starts from). You can equip 3.</span></div></div>`;
+    return `<div class="abpanel"><div class="abhead"><b>Equipped abilities</b> <span class="dimtx small">none yet: take abilities in the ${esc(weaponType)} tree above (the round nodes each line starts from). You can equip 3.</span></div></div>`;
   return `<div class="abpanel"><div class="abhead"><b>Equipped abilities</b> <span class="dimtx small">${eq.length} of 3${act.length > 3 ? ` &middot; you've taken ${act.length} in the tree, so tap one to swap it in` : ''}</span></div><div class="abchips">${act
-    .map(a => {
-      const on = eq.includes(a),
-        ic = icoFor(a, wt),
-        wd = abilWD(wt, a);
-      return `<button type="button" class="abchip${on ? ' on' : ''}" data-abeq="${n}" data-a="${esc(a)}" aria-pressed="${on}">${ic ? `<img src="${ic}" alt="">` : ''}<span>${esc(a)}${wd ? `<i>${wd} weapon damage</i>` : ''}</span>${on ? `<b class="abslot" title="Ability slot">${eq.indexOf(a) + 1}</b>` : ''}</button>`;
+    .map(entry => {
+      const on = eq.includes(entry),
+        iconUrl = icoFor(entry, weaponType),
+        wd = abilWD(weaponType, entry);
+      return `<button type="button" class="abchip${on ? ' on' : ''}" data-abeq="${n}" data-a="${esc(entry)}" aria-pressed="${on}">${iconUrl ? `<img src="${iconUrl}" alt="">` : ''}<span>${esc(entry)}${wd ? `<i>${wd} weapon damage</i>` : ''}</span>${on ? `<b class="abslot" title="Ability slot">${eq.indexOf(entry) + 1}</b>` : ''}</button>`;
     })
     .join('')}</div></div>`;
 }
 // Draw a weapon's skill tree.
-function skillTreeHTML(wt, picks, slotN) {
-  if (!TREES || !TREES[wt]) return '';
-  const ps = new Set(picks || []);
-  const total = TREES[wt].reduce((s, t) => s + t.nodes.filter(n => ps.has(n.n)).length, 0);
-  const ult = TREES[wt].map(t => t.nodes.filter(n => ps.has(n.n)).length);
+function skillTreeHTML(weaponType, picks, slotN) {
+  if (!TREES || !TREES[weaponType]) return '';
+  const picks2 = new Set(picks || []);
+  const total = TREES[weaponType].reduce((innerTotal, value) => innerTotal + value.nodes.filter(node => picks2.has(node.n)).length, 0);
+  const ult = TREES[weaponType].map(entry => entry.nodes.filter(node => picks2.has(node.n)).length);
   return (
-    `<div class="stree"><div class="sthead"><b>${esc(wt)}</b> <span class="${total > 19 ? 'bad' : ''}">${total} / 19 points</span>${slotN ? ' <i>click a node to add or remove it &middot; dimmed with a lock = take the node above it first</i>' : ''}</div><div class="stpair">` +
-    TREES[wt]
-      .map((t, ti) => {
-        const ultOn = t.nodes.some(n => n.k === 'X' && ps.has(n.n));
+    `<div class="stree"><div class="sthead"><b>${esc(weaponType)}</b> <span class="${total > 19 ? 'bad' : ''}">${total} / 19 points</span>${slotN ? ' <i>click a node to add or remove it &middot; dimmed with a lock = take the node above it first</i>' : ''}</div><div class="stpair">` +
+    TREES[weaponType]
+      .map((entry, index) => {
+        const ultOn = entry.nodes.some(node => node.k === 'X' && picks2.has(node.n));
         const at = {};
-        t.nodes.forEach(n => (at[n.n] = n));
+        entry.nodes.forEach(node => (at[node.n] = node));
         const P = 50,
           C = 22;
         const lines = [];
-        const line = (p, q) =>
+        const line = (node, node2) =>
           lines.push(
-            `<line x1="${p.c * P + C}" y1="${p.r * P + C}" x2="${q.c * P + C}" y2="${q.r * P + C}" class="${ps.has(p.n) && ps.has(q.n) ? 'lit' : ''}"/>`
+            `<line x1="${node.c * P + C}" y1="${node.r * P + C}" x2="${node2.c * P + C}" y2="${node2.r * P + C}" class="${picks2.has(node.n) && picks2.has(node2.n) ? 'lit' : ''}"/>`
           );
-        if (t.nodes.some(n => 'q' in n))
+        if (entry.nodes.some(node => 'q' in node))
           // the game's own links, drawn like the game: each node joins the nearest node before it in the same chain
           // (the ability it needs, or another node that needs the same ability), not straight back to the ability
-          t.nodes.forEach(n => {
-            const from = treeLineFrom(t, n, at);
-            if (from) line(from, n);
+          entry.nodes.forEach(node => {
+            const from = treeLineFrom(entry, node, at);
+            if (from) line(from, node);
           });
         else
-        t.nodes
-          .filter(n => n.k === 'A')
-          .forEach(a => {
-            const ch = [a].concat(t.nodes.filter(x => x.k === 'U' && x.p === a.n).sort((x, y) => x.r - y.r));
-            for (let i = 1; i < ch.length; i++) {
-              const p = ch[i - 1],
-                q = ch[i];
-              const lit = ps.has(p.n) && ps.has(q.n);
+        entry.nodes
+          .filter(node => node.k === 'A')
+          .forEach(node => {
+            const charm = [node].concat(entry.nodes.filter(innerNode => innerNode.k === 'U' && innerNode.p === node.n).sort((first, second) => first.r - second.r));
+            for (let innerIndex = 1; innerIndex < charm.length; innerIndex++) {
+              const innerNode = charm[innerIndex - 1],
+                node2 = charm[innerIndex];
+              const lit = picks2.has(innerNode.n) && picks2.has(node2.n);
               lines.push(
-                `<line x1="${p.c * P + C}" y1="${p.r * P + C}" x2="${q.c * P + C}" y2="${q.r * P + C}" class="${lit ? 'lit' : ''}"/>`
+                `<line x1="${innerNode.c * P + C}" y1="${innerNode.r * P + C}" x2="${node2.c * P + C}" y2="${node2.r * P + C}" class="${lit ? 'lit' : ''}"/>`
               );
             }
           });
         return (
-          `<div class="stcol"><div class="stt">${esc(t.t)} &middot; ${ult[ti]}${ultOn && ult[ti] < 10 ? ' <span class="bad">(ultimate needs 10)</span>' : ''}</div><div class="stgrid"><svg class="stlines" width="244" height="294" aria-hidden="true">${lines.join('')}</svg>` +
-          t.nodes
-            .map(n => {
-              const ic = icoFor(n.n, wt);
-              const st = treeNodeState(t, n, ps);
-              const fx = (n.e || [])
-                .map(f => `${STATLBL[f.s] || f.s} ${f.v}%${f.a ? '' : ' (when triggered)'}`)
+          `<div class="stcol"><div class="stt">${esc(entry.t)} &middot; ${ult[index]}${ultOn && ult[index] < 10 ? ' <span class="bad">(ultimate needs 10)</span>' : ''}</div><div class="stgrid"><svg class="stlines" width="244" height="294" aria-hidden="true">${lines.join('')}</svg>` +
+          entry.nodes
+            .map(node => {
+              const iconUrl = icoFor(node.n, weaponType);
+              const state = treeNodeState(entry, node, picks2);
+              const fixedPerks = (node.e || [])
+                .map(innerEntry => `${STATLBL[innerEntry.s] || innerEntry.s} ${innerEntry.v}%${innerEntry.a ? '' : ' (when triggered)'}`)
                 .join(', ');
-              const tip = `${n.n}${n.wd ? ' · ' + n.wd + ' weapon damage' : ''}${n.d ? ' — ' + n.d : ''}${fx ? ' [' + fx + ']' : ''}${st === 'lock' ? (n.k === 'X' ? ' 🔒 Needs 10 points in this tree first.' : ' 🔒 Take the node above it first.') : ''}`;
-              return `<div class="stn k${n.k} ${st}" style="grid-row:${n.r + 1};grid-column:${n.c + 1}" title="${esc(tip)}" ${slotN ? `data-stn="${slotN}" data-n="${esc(n.n)}"` : ''}>${ic ? `<img src="${ic}" alt="">` : ''}</div>`;
+              const tip = `${node.n}${node.wd ? ' · ' + node.wd + ' weapon damage' : ''}${node.d ? ' — ' + node.d : ''}${fixedPerks ? ' [' + fixedPerks + ']' : ''}${state === 'lock' ? (node.k === 'X' ? ' 🔒 Needs 10 points in this tree first.' : ' 🔒 Take the node above it first.') : ''}`;
+              return `<div class="stn k${node.k} ${state}" style="grid-row:${node.r + 1};grid-column:${node.c + 1}" title="${esc(tip)}" ${slotN ? `data-stn="${slotN}" data-n="${esc(node.n)}"` : ''}>${iconUrl ? `<img src="${iconUrl}" alt="">` : ''}</div>`;
             })
             .join('') +
           `</div></div>`
         );
       })
       .join('') +
-    `</div>${treeBonusHTML(wt, picks)}</div>`
+    `</div>${treeBonusHTML(weaponType, picks)}</div>`
   );
 }
 const STATLBL = {
@@ -3676,34 +3716,34 @@ const STATLBL = {
   heal: 'Healing'
 };
 // Passive bonuses from the picked tree nodes.
-function treeBonuses(wt, picks) {
+function treeBonuses(weaponType, picks) {
   const out = {};
-  if (!TREES || !TREES[wt]) return out;
-  const ps = new Set(picks || []);
-  TREES[wt].forEach(t =>
-    t.nodes.forEach(n => {
-      if (!ps.has(n.n)) return;
-      (n.e || []).forEach(f => {
-        const o = (out[f.s] = out[f.s] || { always: 0, trig: 0, from: [] });
-        if (f.a) o.always += f.v;
-        else o.trig += f.v;
-        o.from.push(`${n.n} ${f.v}%${f.a ? '' : '*'}`);
+  if (!TREES || !TREES[weaponType]) return out;
+  const picks2 = new Set(picks || []);
+  TREES[weaponType].forEach(entry =>
+    entry.nodes.forEach(node => {
+      if (!picks2.has(node.n)) return;
+      (node.e || []).forEach(innerEntry => {
+        const o = (out[innerEntry.s] = out[innerEntry.s] || { always: 0, trig: 0, from: [] });
+        if (innerEntry.a) o.always += innerEntry.v;
+        else o.trig += innerEntry.v;
+        o.from.push(`${node.n} ${innerEntry.v}%${innerEntry.a ? '' : '*'}`);
       });
     })
   );
   return out;
 }
 // Draw those bonuses.
-function treeBonusHTML(wt, picks) {
-  const b = treeBonuses(wt, picks);
-  const ks = Object.keys(STATLBL).filter(k => b[k]);
-  if (!ks.length) return '';
+function treeBonusHTML(weaponType, picks) {
+  const b = treeBonuses(weaponType, picks);
+  const keys = Object.keys(STATLBL).filter(key => b[key]);
+  if (!keys.length) return '';
   return (
     `<div class="tw stbon"><table><thead><tr><th>What the picked nodes add</th><th class="r">Always on</th><th class="r">When triggered</th><th>From</th></tr></thead><tbody>` +
-    ks
+    keys
       .map(
-        k =>
-          `<tr><td>${STATLBL[k]}</td><td class="r">${b[k].always ? '+' + +b[k].always.toFixed(1) + '%' : '&ndash;'}</td><td class="r">${b[k].trig ? 'up to +' + +b[k].trig.toFixed(1) + '%' : '&ndash;'}</td><td class="dimtx">${esc(b[k].from.join(', '))}</td></tr>`
+        key =>
+          `<tr><td>${STATLBL[key]}</td><td class="r">${b[key].always ? '+' + +b[key].always.toFixed(1) + '%' : '&ndash;'}</td><td class="r">${b[key].trig ? 'up to +' + +b[key].trig.toFixed(1) + '%' : '&ndash;'}</td><td class="dimtx">${esc(b[key].from.join(', '))}</td></tr>`
       )
       .join('') +
     `</tbody></table><p class="dimtx tiny">Read from each node's tooltip. "When triggered" bonuses need their condition (on block, vs slowed targets, for 5s after a heavy&hellip;), so they won't all be up at once. * = triggered.</p></div>`
@@ -3711,10 +3751,10 @@ function treeBonusHTML(wt, picks) {
 }
 // Show an SVG diagram from the vault inside a page.
 function embedHTML(fname) {
-  const m = fname.match(/^(.+) - (.+)\.svg$/);
-  if (!m || !TREES || !TREES[m[2]]) return '';
-  const picks = treePicksFromNote(m[1])[m[2]] || [];
-  return skillTreeHTML(m[2], picks, 0);
+  const match = fname.match(/^(.+) - (.+)\.svg$/);
+  if (!match || !TREES || !TREES[match[2]]) return '';
+  const picks = treePicksFromNote(match[1])[match[2]] || [];
+  return skillTreeHTML(match[2], picks, 0);
 }
 const G = Object.assign(
   {
@@ -3756,11 +3796,11 @@ const G = Object.assign(
   },
   LS.get('nw_gear', {})
 );
-['Helmet', 'Chest', 'Gloves', 'Pants', 'Boots'].forEach(s => {
-  if (G.armor[s].ch === undefined) G.armor[s].ch = '';
+['Helmet', 'Chest', 'Gloves', 'Pants', 'Boots'].forEach(entry => {
+  if (G.armor[entry].ch === undefined) G.armor[entry].ch = '';
 });
-['Amulet', 'Ring', 'Earring'].forEach(s => {
-  if (G.jew[s].ch === undefined) G.jew[s].ch = '';
+['Amulet', 'Ring', 'Earring'].forEach(entry => {
+  if (G.jew[entry].ch === undefined) G.jew[entry].ch = '';
 });
 if (!G.abil) G.abil = { 1: [], 2: [] };
 if (!G.trees) G.trees = { 1: [], 2: [] };
@@ -3798,78 +3838,78 @@ const ATTR_LIST = [
 ];
 // Points spent on attributes.
 const negativeattrtot = (-25);
-const attrTotal = () => Object.values(G.attrs).reduce((a, b) => a + (+b || 0), 0) + negativeattrtot; // nagativeattrtot is the negative points you start with to ensure it all starts at 0
+const attrTotal = () => Object.values(G.attrs).reduce((total, value) => total + (+value || 0), 0) + negativeattrtot; // nagativeattrtot is the negative points you start with to ensure it all starts at 0
 // Breakpoints for an attribute (what you get at 50, 100, 150 ...).
 function attrBps(c) {
-  const t = (CALC && CALC.attrs && CALC.attrs[c]) || {};
-  return Object.keys(t)
+  const attrInfo = (CALC && CALC.attrs && CALC.attrs[c]) || {};
+  return Object.keys(attrInfo)
     .map(Number)
-    .sort((a, b) => a - b)
-    .map(n => {
-      const parts = String(t[n])
+    .sort((first, second) => first - second)
+    .map(key => {
+      const parts = String(attrInfo[key])
         .split('•')
-        .map(x => x.trim())
+        .map(part => part.trim())
         .filter(Boolean);
-      return { n, fight: parts[0] || '', gather: parts.slice(1).join(' · ') };
+      return { n: key, fight: parts[0] || '', gather: parts.slice(1).join(' · ') };
     });
 }
 // Draw one attribute's breakpoint list.
-function attrListHTML(c, v) {
+function attrListHTML(c, value) {
   const bps = attrBps(c);
   if (!bps.length) return '';
-  const got = bps.filter(b => v >= b.n),
-    next = bps.find(b => v < b.n);
+  const got = bps.filter(entry => value >= entry.n),
+    next = bps.find(entry => value < entry.n);
   return (
     (got.length
       ? got
           .map(
-            b =>
-              `<li class="got"><b>${b.n}</b><span>${esc(b.fight)}${b.gather ? `<i>${esc(b.gather)}</i>` : ''}</span></li>`
+            entry =>
+              `<li class="got"><b>${entry.n}</b><span>${esc(entry.fight)}${entry.gather ? `<i>${esc(entry.gather)}</i>` : ''}</span></li>`
           )
           .join('')
       : '<li class="none">No breakpoints reached yet</li>') +
     (next
-      ? `<li class="next"><b>${next.n}</b><span>Next: ${esc(next.fight)} <i>(${next.n - v} more)</i></span></li>`
+      ? `<li class="next"><b>${next.n}</b><span>Next: ${esc(next.fight)} <i>(${next.n - value} more)</i></span></li>`
       : '')
   );
 }
 // Draw all five attribute rows.
 function attrRowsHTML() {
-  return ATTR_LIST.map(([k, l, c]) => {
-    const v = +G.attrs[k] || 5; //Attributes start at 5, not 0
+  return ATTR_LIST.map(([key, l, c]) => {
+    const value = +G.attrs[key] || 5; //Attributes start at 5, not 0
     const marks = attrBps(c)
-      .map(b => `<span style="left:${b.n / 5}%" class="${v >= b.n ? 'on' : ''}" title="${b.n}"></span>`)
+      .map(entry => `<span style="left:${entry.n / 5}%" class="${value >= entry.n ? 'on' : ''}" title="${entry.n}"></span>`)
       .join('');
       // below physically shows the slider at 5
     return `<div class="attrrow">
-      <div class="attrctl"><div class="attrhd"><span>${l}</span><input type="number" class="attrnum" id="av-${k}" min="5" max="500" step="1" value="${v}" data-grn="${k}" aria-label="${l} points"></div>
-        <div class="attrtrack"><input type="range" min="5" max="500" step="1" value="${v}" data-gr="${k}" aria-label="${l}"><div class="attrmarks">${marks}</div></div></div>
-      <ul class="attrbp" id="ab-${k}">${attrListHTML(c, v)}</ul></div>`;
+      <div class="attrctl"><div class="attrhd"><span>${l}</span><input type="number" class="attrnum" id="av-${key}" min="5" max="500" step="1" value="${value}" data-grn="${key}" aria-label="${l} points"></div>
+        <div class="attrtrack"><input type="range" min="5" max="500" step="1" value="${value}" data-gr="${key}" aria-label="${l}"><div class="attrmarks">${marks}</div></div></div>
+      <ul class="attrbp" id="ab-${key}">${attrListHTML(c, value)}</ul></div>`;
   }).join('');
 }
 // Wire up the attribute inputs.
 function attrEvents() {
-  document.querySelectorAll('[data-gr]').forEach(el => {
-    const k = el.dataset.gr,
-      c = ATTR_LIST.find(a => a[0] === k)[2]; // the short name (Str, Dex ...) the breakpoint list looks up
-    el.oninput = () => {
-      const others = attrTotal() - (+G.attrs[k] || 5);
-      let v = Math.min(Math.max(5, Math.round(+el.value) || 5), Math.max(5, 500 - others)); // steps of 1 point, 5 is the minimum value
-      if (+el.value !== v) el.value = v; // keep the slider from showing more points than you have left
-      G.attrs[k] = v;
-      document.getElementById('av-' + k).value = v;
-      document.getElementById('ab-' + k).innerHTML = attrListHTML(c, v);
-      el.parentElement
+  document.querySelectorAll('[data-gr]').forEach(element => {
+    const key = element.dataset.gr,
+      c = ATTR_LIST.find(entry => entry[0] === key)[2]; // the short name (Str, Dex ...) the breakpoint list looks up
+    element.oninput = () => {
+      const others = attrTotal() - (+G.attrs[key] || 5);
+      let value = Math.min(Math.max(5, Math.round(+element.value) || 5), Math.max(5, 500 - others)); // steps of 1 point, 5 is the minimum value
+      if (+element.value !== value) element.value = value; // keep the slider from showing more points than you have left
+      G.attrs[key] = value;
+      document.getElementById('av-' + key).value = value;
+      document.getElementById('ab-' + key).innerHTML = attrListHTML(c, value);
+      element.parentElement
         .querySelectorAll('.attrmarks span')
-        .forEach(s => s.classList.toggle('on', v >= +s.title));
-      const t = document.getElementById('attrtot');
-      if (t) {
+        .forEach(select => select.classList.toggle('on', value >= +select.title));
+      const target = document.getElementById('attrtot');
+      if (target) {
         const tot = attrTotal();
-        t.textContent = tot + ' / 500 points';
-        t.classList.toggle('bad', tot > 500);
+        target.textContent = tot + ' / 500 points';
+        target.classList.toggle('bad', tot > 500);
       }
     };
-    el.onchange = () => {
+    element.onchange = () => {
       saveG();
       openView('gear', false);
     }; // totals and the summary card refresh when you let go
@@ -3892,11 +3932,11 @@ function gearFold() {
   let st = {};
   try {
     st = JSON.parse(localStorage.getItem('nw_gearfold') || '{}');
-  } catch (e) {}
+  } catch (error) {}
   let body = null;
-  for (const el of [...col.children]) {
-    if (el.tagName === 'H2') {
-      const key = el.textContent
+  for (const element of [...col.children]) {
+    if (element.tagName === 'H2') {
+      const key = element.textContent
         .replace(/[^A-Za-z ]/g, '')
         .trim()
         .split(' ')[0]
@@ -3906,28 +3946,28 @@ function gearFold() {
       sec.dataset.gf = key;
       body = document.createElement('div');
       body.className = 'secb';
-      el.before(sec);
-      sec.append(el, body);
-      el.classList.add('sech');
-      el.tabIndex = 0;
-      el.setAttribute('role', 'button');
+      element.before(sec);
+      sec.append(element, body);
+      element.classList.add('sech');
+      element.tabIndex = 0;
+      element.setAttribute('role', 'button');
       const open = st[key] !== false;
       if (open) {
         sec.classList.add('open');
-        el.setAttribute('aria-expanded', 'true');
+        element.setAttribute('aria-expanded', 'true');
       } else {
         body.setAttribute('hidden', 'until-found');
-        el.setAttribute('aria-expanded', 'false');
+        element.setAttribute('aria-expanded', 'false');
       }
       body.addEventListener('beforematch', () => openSec(sec, true));
       continue;
     }
-    if (body) body.append(el);
+    if (body) body.append(element);
   }
   if (col.querySelector('section.gsec') && !col.querySelector('.secbar')) {
     const bar = document.createElement('div');
     bar.className = 'secbar';
-    const any = [...col.querySelectorAll('section.gsec')].some(s => !s.classList.contains('open'));
+    const any = [...col.querySelectorAll('section.gsec')].some(select => !select.classList.contains('open'));
     bar.innerHTML = `<button class="mini" data-secall="1">${any ? 'Open all sections' : 'Close all sections'}</button>`;
     col.prepend(bar);
   }
@@ -3935,18 +3975,18 @@ function gearFold() {
 // Perks that fit a slot, weapon or socket (filters gear_perks.json).
 function perksFor(opt) {
   if (!PERKS) return [];
-  return PERKS.filter(p => {
+  return PERKS.filter(perk => {
     // jewellery takes the ward / calming / lucky gems (marked Amulet, Ring, Earring), never runeglass, which the game
     // only allows on weapons and armour
-    if (opt.gem === 'Jewelry') return p.t === 'Gem' && ['Amulet', 'Ring', 'Earring'].some(x => p.s.includes(x));
-    if (opt.gem) return p.t === 'Gem' && p.s.includes(opt.gem);
-    if (opt.charmW) return p.t === 'SkillCharm' && p.w.includes(opt.charmW);
-    if (opt.off) return p.t === 'OffensiveCharm' || p.t === 'DefensiveCharm';
+    if (opt.gem === 'Jewelry') return perk.t === 'Gem' && ['Amulet', 'Ring', 'Earring'].some(entry => perk.s.includes(entry));
+    if (opt.gem) return perk.t === 'Gem' && perk.s.includes(opt.gem);
+    if (opt.charmW) return perk.t === 'SkillCharm' && perk.w.includes(opt.charmW);
+    if (opt.off) return perk.t === 'OffensiveCharm' || perk.t === 'DefensiveCharm';
     if (opt.slot)
       return (
-        p.t !== 'Gem' &&
-        p.t !== 'SkillCharm' &&
-        (p.s.includes(opt.slot) || p.s.includes('Armor') || p.s.includes('Jewelry'))
+        perk.t !== 'Gem' &&
+        perk.t !== 'SkillCharm' &&
+        (perk.s.includes(opt.slot) || perk.s.includes('Armor') || perk.s.includes('Jewelry'))
       );
     return false;
   });
@@ -3961,59 +4001,59 @@ const S10NAMES = {
 };
 const S10RX = new RegExp('\\b(' + Object.keys(S10NAMES).join('|') + ')', 'g');
 function s10Names() {
-  (PERKS || []).forEach(p => {
-    if (S10NAMES[p.n]) p.n = S10NAMES[p.n];
+  (PERKS || []).forEach(perk => {
+    if (S10NAMES[perk.n]) perk.n = S10NAMES[perk.n];
     // gem names in gear_perks.json carry an extra word ("Elemental Ward IV   Imbued", "Penetrating II   Penetrating");
     // the game and every item's gem list call them just "Elemental Ward IV", so drop it. Without this, only Calming
     // and Lucky (which have no extra word) matched the item gem lists.
-    if (p.t === 'Gem' && p.n.includes('   ')) p.n = p.n.split('   ')[0];
+    if (perk.t === 'Gem' && perk.n.includes('   ')) perk.n = perk.n.split('   ')[0];
   });
 }
-const s10Fix = v =>
-  typeof v === 'string'
-    ? v.replace(S10RX, m => S10NAMES[m]).replace(/\b(I|II|III|IV) {3}[A-Za-z]+\b/g, '$1') // old long gem names
+const s10Fix = value =>
+  typeof value === 'string'
+    ? value.replace(S10RX, m => S10NAMES[m]).replace(/\b(I|II|III|IV) {3}[A-Za-z]+\b/g, '$1') // old long gem names
 
-    : Array.isArray(v)
-      ? v.map(s10Fix)
-      : v && typeof v === 'object'
-        ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, s10Fix(x)]))
-        : v;
+    : Array.isArray(value)
+      ? value.map(s10Fix)
+      : value && typeof value === 'object'
+        ? Object.fromEntries(Object.entries(value).map(([key, innerValue]) => [key, s10Fix(innerValue)]))
+        : value;
 // Find a perk in gear_perks.json by name. want = 'Gem' prefers the gem when a gem and a charm share a name
 // (Empowered II is both).
 const perkByName = (n, want) => {
   if (!n) return null;
   n = s10Fix(n);
-  const P = PERKS || [];
-  return (want && P.find(p => p.n === n && p.t === want)) || P.find(p => p.n === n) || P.find(p => p.n.startsWith(n + '  ')) || null;
+  const perks = PERKS || [];
+  return (want && perks.find(perk => perk.n === n && perk.t === want)) || perks.find(perk => perk.n === n) || perks.find(perk => perk.n.startsWith(n + '  ')) || null;
 };
 // A <datalist> of perks, used by the picker popup.
 function dl(id, list) {
   return `<datalist id="${id}">${list
     .slice(0, 900)
-    .map(p => `<option value="${esc(p.n)}">${esc(p.d.slice(0, 170))}</option>`)
+    .map(entry => `<option value="${esc(entry.n)}">${esc(entry.d.slice(0, 170))}</option>`)
     .join('')}</datalist>`;
 }
 // The "Item (optional)" box at the top of a slot.
 function itemField(path, val, listId) {
-  const it = itemByName(val);
-  return `<div class="pkrow itm">${itemIcon(it, 28)}<input class="pk item" list="${listId}" data-gi="${path}" value="${esc(val || '')}" placeholder="Item (optional) — type to search">${val ? `<button type="button" class="pkx" data-clear="${path}" aria-label="Clear ${esc(val)}" title="Clear">&times;</button>` : ''}${val && it ? `<button class="crbtn" data-craftfind="${esc(val)}" title="How do I craft ${esc(val)}?">&#9874;&#65039;</button>` : ''}</div>`;
+  const item = itemByName(val);
+  return `<div class="pkrow itm">${itemIcon(item, 28)}<input class="pk item" list="${listId}" data-gi="${path}" value="${esc(val || '')}" placeholder="Item (optional) — type to search">${val ? `<button type="button" class="pkx" data-clear="${path}" aria-label="Clear ${esc(val)}" title="Clear">&times;</button>` : ''}${val && item ? `<button class="crbtn" data-craftfind="${esc(val)}" title="How do I craft ${esc(val)}?">&#9874;&#65039;</button>` : ''}</div>`;
 }
 // The list of items (plus plain-gear choices) for a slot.
 function itemDL(id, filt) {
   if (!ITEMDB) return '';
   const old = LS.get('nw_showold', false); // pre-Nighthaven items only when asked for
   // every item for the slot, named or not (plain drops and crafted gear like Gorgon's Rapier too); Season 10 first
-  const kindOf = i => (i.r === 'Loot' ? 'Plain drop' : i.r === 'Crafting' ? 'Crafted' : i.r);
-  const l = ITEMDB.items
-    .filter(i => filt(i) && (old || !i.pre))
-    .sort((a, b) => !!a.pre - !!b.pre || b.g - a.g || a.n.localeCompare(b.n))
+  const kindOf = index => (index.r === 'Loot' ? 'Plain drop' : index.r === 'Crafting' ? 'Crafted' : index.r);
+  const items = ITEMDB.items
+    .filter(item => filt(item) && (old || !item.pre))
+    .sort((first, second) => !!first.pre - !!second.pre || second.g - first.g || first.n.localeCompare(second.n))
     .slice(0, 1500);
-  return `<datalist id="${id}">${l.map(i => `<option value="${esc(i.n)}">${i.rp === undefined ? '' : i.pre ? 'Pre-Nighthaven · ' : 'Season 10 · '}${esc(kindOf(i))} · GS ${i.g}${i.w ? ' · ' + i.w : ''}</option>`).join('')}</datalist>`;
+  return `<datalist id="${id}">${items.map(item => `<option value="${esc(item.n)}">${item.rp === undefined ? '' : item.pre ? 'Pre-Nighthaven · ' : 'Season 10 · '}${esc(kindOf(item))} · GS ${item.g}${item.w ? ' · ' + item.w : ''}</option>`).join('')}</datalist>`;
 }
 // A gem or perk input with its picture and an x to clear it.
-function pin2(path, val, listId, ph) {
-  const ic = icoFor(val);
-  return `<div class="pkrow">${ic ? `<img class="ico" src="${ic}" alt="">` : '<span class="ico none"></span>'}<input class="pk" list="${listId}" data-g="${path}" value="${esc(val || '')}" placeholder="${ph}">${val ? `<button type="button" class="pkx" data-clear="${path}" aria-label="Clear ${esc(val)}" title="Clear">&times;</button>` : ''}</div>`;
+function pin2(path, val, listId, placeholder) {
+  const iconUrl = icoFor(val);
+  return `<div class="pkrow">${iconUrl ? `<img class="ico" src="${iconUrl}" alt="">` : '<span class="ico none"></span>'}<input class="pk" list="${listId}" data-g="${path}" value="${esc(val || '')}" placeholder="${placeholder}">${val ? `<button type="button" class="pkx" data-clear="${path}" aria-label="Clear ${esc(val)}" title="Clear">&times;</button>` : ''}</div>`;
 }
 /* ===== Season 10 sockets: every item has its own layout of charm sockets (offense / defense / skill / any), rolled perks,
    fixed perks, an infix and a gem slot. Items without known data (or no item picked) get the general crafted layout. ===== */
@@ -4028,10 +4068,10 @@ function slotRef(kind, id, g = G) {
       o: g,
       item: 'w' + id + 'item',
       gem: 'w' + id + 'gem',
-      perks: ['p1', 'p2', 'p3', 'p4'].map(k => 'w' + id + k),
-      charms: ['perk', 'off', 'c3', 'c4'].map(k => 'w' + id + k),
+      perks: ['p1', 'p2', 'p3', 'p4'].map(entry => 'w' + id + entry),
+      charms: ['perk', 'off', 'c3', 'c4'].map(entry => 'w' + id + entry),
       fp: 'w' + id + 'fp', // fixed perks chosen for a plain drop (2 or 3 ...), '' = the item's usual number
-      path: k => k,
+      path: key => key,
       label: 'Weapon ' + id
     };
   const o = (kind === 'a' ? g.armor : g.jew)[id] || {},
@@ -4043,7 +4083,7 @@ function slotRef(kind, id, g = G) {
     perks: ['p1', 'p2', 'p3', 'p4'],
     charms: ['ch', 'ch2', 'ch3', 'ch4'],
     fp: 'fp',
-    path: k => base + k,
+    path: key => base + key,
     label: id
   };
 }
@@ -4054,10 +4094,10 @@ function allSlots(g = G) {
     ['w', 2]
   ]
     .concat(
-      ARMOR_SLOTS.map(s => ['a', s]),
-      JEW_SLOTS.map(s => ['j', s])
+      ARMOR_SLOTS.map(slot => ['a', slot]),
+      JEW_SLOTS.map(slot => ['j', slot])
     )
-    .map(([k, i]) => Object.assign(slotRef(k, i, g), { kind: k, id: i }));
+    .map(([key, index]) => Object.assign(slotRef(key, index, g), { kind: key, id: index }));
 }
 /* plain (non-named) gear: the three kinds from the Season 10 gearing guides */
 const GENERIC_GEAR = [
@@ -4092,7 +4132,7 @@ const GENERIC_GEAR = [
   }
 ];
 // Find a plain-gear choice (Crafted gear, M3 drop, World drop, Pre-Nighthaven).
-const genericGear = n => GENERIC_GEAR.find(g => g.n === n);
+const genericGear = n => GENERIC_GEAR.find(entry => entry.n === n);
 const GENERIC_RAR = ['Loot', 'Crafting']; // plain drops and crafted items: picked by gear score, not by name
 // Plain items for a slot, one per gear score, from the game's own item list (so their perks, gems and charms are exactly
 // the game's). Crafted 730 gear is added when the game data has no crafted item for that slot.
@@ -4100,56 +4140,56 @@ function genericOptions(kind, id) {
   if (!ITEMDB) return [];
   const slot = kind === 'w' ? 'Weapon' : id,
     type = kind === 'w' ? (G['w' + id] === 'Sword and Shield' ? 'Sword' : G['w' + id]) : '',
-    wt = kind === 'a' ? G.armor[id].wt : '';
-  const l = ITEMDB.items.filter(
-    i => i.rp !== undefined && !i.pre && GENERIC_RAR.includes(i.r) && i.s === slot && (!type || i.t === type) && (!wt || !i.w || i.w === wt)
+    weaponType = kind === 'a' ? G.armor[id].wt : '';
+  const items = ITEMDB.items.filter(
+    item => item.rp !== undefined && !item.pre && GENERIC_RAR.includes(item.r) && item.s === slot && (!type || item.t === type) && (!weaponType || !item.w || item.w === weaponType)
   );
   const byGs = {};
-  l.forEach(i => (byGs[i.g] = byGs[i.g] || i));
-  const out = Object.values(byGs).map(i => ({
-    n: i.n,
-    g: i.g,
-    src: i.r === 'Crafting' ? 'Crafted' : 'Drop', // shown as a tag on the button
-    d: `${i.inf ? 'infix ' + i.inf + ', ' : ''}${i.rp} fixed perk${i.rp === 1 ? '' : 's'}, ${(i.k || '').length} socket${(i.k || '').length === 1 ? '' : 's'}${i.gi ? ' (the gem takes one)' : ''}`
+  items.forEach(item => (byGs[item.g] = byGs[item.g] || item));
+  const out = Object.values(byGs).map(value => ({
+    n: value.n,
+    g: value.g,
+    src: value.r === 'Crafting' ? 'Crafted' : 'Drop', // shown as a tag on the button
+    d: `${value.inf ? 'infix ' + value.inf + ', ' : ''}${value.rp} fixed perk${value.rp === 1 ? '' : 's'}, ${(value.k || '').length} socket${(value.k || '').length === 1 ? '' : 's'}${value.gi ? ' (the gem takes one)' : ''}`
   }));
-  if (!out.some(o => o.g === 730)) out.push({ n: 'Crafted gear (730 GS)', g: 730, src: 'Crafted', d: '2 fixed perks, 3 sockets (the gem takes one)' });
-  return out.sort((a, b) => b.g - a.g);
+  if (!out.some(entry => entry.g === 730)) out.push({ n: 'Crafted gear (730 GS)', g: 730, src: 'Crafted', d: '2 fixed perks, 3 sockets (the gem takes one)' });
+  return out.sort((first, second) => second.g - first.g);
 }
 // The item part of a slot's popup: plain item by gear score, or search for a named item.
 function itemPicker(kind, id, path, val, listId) {
   const opts = genericOptions(kind, id);
   return `<div class="ipick"><div class="ipl">Plain item by gear score</div><div class="gsbtns">${opts
-    .map(o => `<button type="button" class="gsbtn ${val === o.n && !(SLOTEDIT && SLOTEDIT.qf) ? 'on' : ''}" data-gsitem="${esc(path)}|${esc(o.n)}" title="${esc(o.n)} (${o.src === 'Crafted' ? 'crafted' : 'dropped'}): ${esc(o.d)}"><span class="gstop"><b>${o.g}</b><em class="gssrc ${o.src === 'Crafted' ? 'craft' : 'drop'}">${o.src}</em></span><span>${esc(o.d)}</span></button>`)
+    .map(option => `<button type="button" class="gsbtn ${val === option.n && !(SLOTEDIT && SLOTEDIT.qf) ? 'on' : ''}" data-gsitem="${esc(path)}|${esc(option.n)}" title="${esc(option.n)} (${option.src === 'Crafted' ? 'crafted' : 'dropped'}): ${esc(option.d)}"><span class="gstop"><b>${option.g}</b><em class="gssrc ${option.src === 'Crafted' ? 'craft' : 'drop'}">${option.src}</em></span><span>${esc(option.d)}</span></button>`)
     .join('')}</div>
     ${typeof seQuickHTML === 'function' ? seQuickHTML(kind, id, path) : ''}
     ${(() => {
-      const it = itemByName(val),
-        ch = val ? fpChoices(it, val) : [];
-      if (!ch.length) return '';
-      const S = slotRef(kind, id),
-        cur = itemLayout(it, val, S.o[S.fp]).r;
-      return `<div class="ipl">Fixed perks on this drop <span class="dimtx">(drops vary: the rest of its 5 lines are sockets, and the gem takes one)</span></div><div class="fpbtns">${ch.map(n => `<button type="button" class="fpbtn ${cur === n ? 'on' : ''}" data-fpset="${n}">${n} fixed &middot; ${5 - (itemLayout(it, val, n).inf ? 1 : 0) - itemLayout(it, val, n).fx.length - n} socket${5 - (itemLayout(it, val, n).inf ? 1 : 0) - itemLayout(it, val, n).fx.length - n === 1 ? '' : 's'}</button>`).join('')}</div>`;
+      const item = itemByName(val),
+        charm = val ? fpChoices(item, val) : [];
+      if (!charm.length) return '';
+      const slot = slotRef(kind, id),
+        cur = itemLayout(item, val, slot.o[slot.fp]).r;
+      return `<div class="ipl">Fixed perks on this drop <span class="dimtx">(drops vary: the rest of its 5 lines are sockets, and the gem takes one)</span></div><div class="fpbtns">${charm.map(entry => `<button type="button" class="fpbtn ${cur === entry ? 'on' : ''}" data-fpset="${entry}">${entry} fixed &middot; ${5 - (itemLayout(item, val, entry).inf ? 1 : 0) - itemLayout(item, val, entry).fx.length - entry} socket${5 - (itemLayout(item, val, entry).inf ? 1 : 0) - itemLayout(item, val, entry).fx.length - entry === 1 ? '' : 's'}</button>`).join('')}</div>`;
     })()}
-    <div class="ipl">Or search any item by name <span class="dimtx">(named, plain drops and crafted, e.g. Gorgon's Rapier)</span></div>${itemField(path, opts.some(o => o.n === val) || genericGear(val) ? '' : val, listId)}
+    <div class="ipl">Or search any item by name <span class="dimtx">(named, plain drops and crafted, e.g. Gorgon's Rapier)</span></div>${itemField(path, opts.some(option => option.n === val) || genericGear(val) ? '' : val, listId)}
     <label class="dimtx tiny oldtog"><input type="checkbox" data-showold ${LS.get('nw_showold', false) ? 'checked' : ''}> Also list older (pre-Nighthaven) items</label></div>`;
 }
 const SLOT_CAP = 5; // no item ever has more than 5 perk lines (gem, infix, fixed perks and charm sockets together)
 // An item's socket layout: charm sockets (k), fixed perks, infix, gem, rolled perks.
-function baseLayout(it, name) {
-  if (it && it.rp !== undefined)
+function baseLayout(layout, name) {
+  if (layout && layout.rp !== undefined)
     return {
-      k: it.k || '',
-      kp: it.kp || [],
-      fx: it.fx || [],
-      inf: it.inf || '',
-      ng: !!it.ng,
-      gp: it.gp || '',
-      gi: !!it.gi,
-      pre: !!it.pre,
-      r: it.rp,
+      k: layout.k || '',
+      kp: layout.kp || [],
+      fx: layout.fx || [],
+      inf: layout.inf || '',
+      ng: !!layout.ng,
+      gp: layout.gp || '',
+      gi: !!layout.gi,
+      pre: !!layout.pre,
+      r: layout.rp,
       known: true
     };
-  const g = !it && name ? genericGear(name) : null;
+  const g = !layout && name ? genericGear(name) : null;
   if (g)
     return {
       k: g.k,
@@ -4169,22 +4209,22 @@ function baseLayout(it, name) {
 // The layout used by the builder. For plain drops and crafted gear the player can choose how many fixed perks the
 // item rolled (fp): the rest of its 5 lines are any-type sockets, and the gem takes one of them. Named, set and
 // artifact items always keep their own layout.
-function itemLayout(it, name, fp) {
-  const L = baseLayout(it, name);
-  const plain = (it && GENERIC_RAR.includes(it.r)) || (L.generic && !L.generic.pre && !L.generic.flex);
+function itemLayout(item, name, fp) {
+  const layout = baseLayout(item, name);
+  const plain = (item && GENERIC_RAR.includes(item.r)) || (layout.generic && !layout.generic.pre && !layout.generic.flex);
   fp = +fp || 0;
-  if (!fp || !L.known || L.pre || !plain) return L;
-  const lines = 5 - (L.inf ? 1 : 0) - L.fx.length,
+  if (!fp || !layout.known || layout.pre || !plain) return layout;
+  const lines = 5 - (layout.inf ? 1 : 0) - layout.fx.length,
     f = Math.max(1, Math.min(fp, lines - 1));
-  return Object.assign({}, L, { r: f, k: 'A'.repeat(lines - f), kp: [], gi: true, ng: false, fpOn: true });
+  return Object.assign({}, layout, { r: f, k: 'A'.repeat(lines - f), kp: [], gi: true, ng: false, fpOn: true });
 }
 // How many fixed perks a plain item can be chosen with (empty for items whose layout is fixed).
-function fpChoices(it, name) {
-  const L = baseLayout(it, name);
-  const plain = (it && GENERIC_RAR.includes(it.r)) || (L.generic && !L.generic.pre && !L.generic.flex);
-  if (!L.known || L.pre || !plain) return [];
-  const lines = 5 - (L.inf ? 1 : 0) - L.fx.length;
-  return [1, 2, 3].filter(n => n <= lines - 1);
+function fpChoices(item, name) {
+  const layout = baseLayout(item, name);
+  const plain = (item && GENERIC_RAR.includes(item.r)) || (layout.generic && !layout.generic.pre && !layout.generic.flex);
+  if (!layout.known || layout.pre || !plain) return [];
+  const lines = 5 - (layout.inf ? 1 : 0) - layout.fx.length;
+  return [1, 2, 3].filter(entry => entry <= lines - 1);
 }
 /* how many of the item's 5 lines are open for the player, after the gem takes its socket */
 const perkBase = n =>
@@ -4196,126 +4236,126 @@ const perkBase = n =>
    which charms and gems fit it, and which perks shut each other out. Checked against NW Buddy's data. ===== */
 function poolsReady() {
   if (!POOLS) return;
-  const fx = n => (typeof s10Fix === 'function' ? s10Fix(n) : n);
-  POOLS.roll = POOLS.roll.map(l => l.map(fx));
-  POOLS.sock = POOLS.sock.map(o => Object.fromEntries(Object.entries(o).map(([k, l]) => [k, l.map(fx)])));
+  const fixedPerks = n => (typeof s10Fix === 'function' ? s10Fix(n) : n);
+  POOLS.roll = POOLS.roll.map(entry => entry.map(fixedPerks));
+  POOLS.sock = POOLS.sock.map(entry => Object.fromEntries(Object.entries(entry).map(([key, value]) => [key, value.map(fixedPerks)])));
   const lab = {};
-  Object.entries(POOLS.lab || {}).forEach(([n, l]) => (lab[fx(n)] = l));
+  Object.entries(POOLS.lab || {}).forEach(([key, value]) => (lab[fixedPerks(key)] = value));
   POOLS.lab = lab;
 }
 // A perk's exclusive label (perks with the same label can't share an item).
 const labOf = n => (POOLS && POOLS.lab ? POOLS.lab[String(n || '').trim()] || '' : '');
-function poolLists(kind, it, id, name) {
+function poolLists(kind, item, id, name) {
   if (!POOLS) return null;
-  let pl, pc;
-  if (it && it.pl !== undefined && it.pc !== undefined) {
-    pl = it.pl;
-    pc = it.pc;
+  let poolList, poolIndex;
+  if (item && item.pl !== undefined && item.pc !== undefined) {
+    poolList = item.pl;
+    poolIndex = item.pc;
   } else {
-    const g = !it && name ? genericGear(name) : null; // plain Season 10 gear: the crafted-gear perk list for that weapon type or slot
+    const g = !item && name ? genericGear(name) : null; // plain Season 10 gear: the crafted-gear perk list for that weapon type or slot
     if (!g || g.pre || !POOLS.gen) return null;
     const key = kind === 'w' ? { 'Sword and Shield': 'Sword' }[G['w' + id]] || G['w' + id] : id;
     const e = POOLS.gen[key];
     if (!e) return null;
-    [pl, pc] = e;
+    [poolList, poolIndex] = e;
   }
   const x = kind === 'w' ? '' : 'x';
   return {
     pool: true,
-    pl,
-    pc,
-    gem: 'pg' + kind + pc,
-    roll: 'pr' + pl,
-    cO: 'pO' + pc,
-    cD: 'pD' + pc,
-    cS: 'pS' + pc + x,
-    cA: 'pA' + pc + x
+    pl: poolList,
+    pc: poolIndex,
+    gem: 'pg' + kind + poolIndex,
+    roll: 'pr' + poolList,
+    cO: 'pO' + poolIndex,
+    cD: 'pD' + poolIndex,
+    cS: 'pS' + poolIndex + x,
+    cA: 'pA' + poolIndex + x
   };
 }
 function poolDLs(gemBase) {
   if (!POOLS) return '';
   const done = new Set();
   let h = '';
-  const asP = ns => ns.map(n => perkByName(n) || { n, d: '' });
+  const asP = names => names.map(name => perkByName(name) || { n: name, d: '' });
   const skills = new Set(
-    PERKS.filter(p => p.t === 'SkillCharm' && [G.w1, G.w2].some(w => p.w.includes(w))).map(p => p.n)
+    PERKS.filter(perk => perk.t === 'SkillCharm' && [G.w1, G.w2].some(entry => perk.w.includes(entry))).map(perk => perk.n)
   );
   const add = (id, f) => {
     if (done.has(id)) return;
     done.add(id);
     h += f();
   };
-  allSlots(G).forEach(S => {
-    const it = itemByName(S.o[S.item]);
-    const L = poolLists(S.kind, it, S.id, S.o[S.item]);
-    if (!L) return;
-    const sp = POOLS.sock[L.pc] || {},
-      x = S.kind !== 'w';
-    add(L.roll, () => dl(L.roll, asP(POOLS.roll[L.pl] || [])));
-    add(L.gem, () => {
-      const base = gemBase[S.kind] || [];
+  allSlots(G).forEach(slot => {
+    const item = itemByName(slot.o[slot.item]);
+    const pools = poolLists(slot.kind, item, slot.id, slot.o[slot.item]);
+    if (!pools) return;
+    const sp = POOLS.sock[pools.pc] || {},
+      x = slot.kind !== 'w';
+    add(pools.roll, () => dl(pools.roll, asP(POOLS.roll[pools.pl] || [])));
+    add(pools.gem, () => {
+      const base = gemBase[slot.kind] || [];
       const ok = new Set(sp.g || []);
-      const l = base.filter(p => ok.has(p.n));
-      return dl(L.gem, l.length ? l : base);
+      const l = base.filter(entry => ok.has(entry.n));
+      return dl(pools.gem, l.length ? l : base);
     });
-    add(L.cO, () => dl(L.cO, asP(sp.O || [])));
-    add(L.cD, () => dl(L.cD, asP(sp.D || [])));
-    const S2 = x ? (sp.S || []).filter(n => skills.has(n)).concat((sp.S || []).filter(n => !skills.has(n))) : sp.S || []; // armour / jewellery: any weapon, yours first
-    add(L.cS, () => dl(L.cS, asP(S2)));
-    add(L.cA, () => dl(L.cA, asP((sp.O || []).concat(sp.D || [], S2))));
+    add(pools.cO, () => dl(pools.cO, asP(sp.O || [])));
+    add(pools.cD, () => dl(pools.cD, asP(sp.D || [])));
+    const S2 = x ? (sp.S || []).filter(entry => skills.has(entry)).concat((sp.S || []).filter(entry => !skills.has(entry))) : sp.S || []; // armour / jewellery: any weapon, yours first
+    add(pools.cS, () => dl(pools.cS, asP(S2)));
+    add(pools.cA, () => dl(pools.cA, asP((sp.O || []).concat(sp.D || [], S2))));
   });
   return h;
 }
 // How many of an item's 5 lines the player can use.
-function slotCap(L) {
-  const n = (L.ng ? 0 : 1) + (L.inf ? 1 : 0) + L.fx.length + L.r + L.k.length - (L.gi ? 1 : 0);
+function slotCap(layout) {
+  const n = (layout.ng ? 0 : 1) + (layout.inf ? 1 : 0) + layout.fx.length + layout.r + layout.k.length - (layout.gi ? 1 : 0);
   return Math.min(SLOT_CAP, n);
 }
 // O / D / S for a charm name, "" for anything else.
 function charmType(name) {
-  const p = perkByName(name);
-  return p ? CHARMT[p.t] || '' : '';
+  const perk = perkByName(name);
+  return perk ? CHARMT[perk.t] || '' : '';
 }
 // A fixed (rolled) perk input, with a red note if it doesn't fit.
-function rollField(path, val, listId, ph, era) {
-  const t = val ? charmType(val) : '';
-  const ii = val && / II$/.test(val),
+function rollField(path, val, listId, placeholder, era) {
+  const charmKind = val ? charmType(val) : '';
+  const innerIndex = val && / II$/.test(val),
     known = val && perkByName(val);
   const allowed = rollField.allowed;
   const warn =
-    !t && val && allowed && !allowed.has(val)
+    !charmKind && val && allowed && !allowed.has(val)
       ? "This item can't roll that perk (it isn't in the item's perk list)"
-      : t
+      : charmKind
         ? era === 'old'
-          ? `${SOCKNAME[t]} charm: pre-Nighthaven gear can't take charms`
-          : `${SOCKNAME[t]} charm: put it in a charm socket. Fixed perks can't be swapped for charms`
-        : known && era === 'old' && ii
+          ? `${SOCKNAME[charmKind]} charm: pre-Nighthaven gear can't take charms`
+          : `${SOCKNAME[charmKind]} charm: put it in a charm socket. Fixed perks can't be swapped for charms`
+        : known && era === 'old' && innerIndex
           ? 'Season 10 (II) perk: these only roll on Nighthaven gear'
-          : known && era === 's10' && !ii
+          : known && era === 's10' && !innerIndex
             ? 'Old perk: Nighthaven gear rolls the II versions'
             : '';
   return (
-    pin2(path, val, listId, ph).replace(
+    pin2(path, val, listId, placeholder).replace(
       '<div class="pkrow">',
       `<div class="pkrow${warn ? ' misfit' : ''}">`
     ) + (warn ? `<div class="misfitmsg">${esc(warn)}</div>` : '')
   );
 }
 // A charm socket input with its type badge, red note if the charm doesn't fit.
-function charmField(path, val, t, listId, pre) {
+function charmField(path, val, socketType, listId, pre) {
   const ct = val ? charmType(val) : '',
-    p = val ? perkByName(val) : null;
+    perk = val ? perkByName(val) : null;
   const warn = !val
     ? ''
-    : !p
+    : !perk
       ? ''
       : !ct
         ? 'Not a charm: rolled perks go in the perk fields'
-        : t !== 'A' && ct !== t
-          ? `${SOCKNAME[ct]} charm, but this is ${t === 'O' ? 'an' : 'a'} ${SOCKNAME[t].toLowerCase()} socket`
+        : socketType !== 'A' && ct !== socketType
+          ? `${SOCKNAME[ct]} charm, but this is ${socketType === 'O' ? 'an' : 'a'} ${SOCKNAME[socketType].toLowerCase()} socket`
           : '';
-  const ic = icoFor(val);
-  return `<div class="pkrow sock${warn ? ' misfit' : ''}"><span class="skt skt-${t}" title="${SOCKNAME[t]} socket">${t === 'A' ? 'Any' : SOCKNAME[t]}</span>${ic ? `<img class="ico" src="${ic}" alt="">` : ''}<input class="pk" list="${listId}" data-g="${path}" value="${esc(val || '')}" placeholder="${t === 'A' ? 'Charm (any type)' : SOCKNAME[t] + ' charm'}${pre ? ' · comes with ' + esc(pre) : ''}">${val ? `<button type="button" class="pkx" data-clear="${path}" aria-label="Clear ${esc(val)}" title="Clear">&times;</button>` : ''}</div>${warn ? `<div class="misfitmsg">${esc(warn)}</div>` : ''}`;
+  const iconUrl = icoFor(val);
+  return `<div class="pkrow sock${warn ? ' misfit' : ''}"><span class="skt skt-${socketType}" title="${SOCKNAME[socketType]} socket">${socketType === 'A' ? 'Any' : SOCKNAME[socketType]}</span>${iconUrl ? `<img class="ico" src="${iconUrl}" alt="">` : ''}<input class="pk" list="${listId}" data-g="${path}" value="${esc(val || '')}" placeholder="${socketType === 'A' ? 'Charm (any type)' : SOCKNAME[socketType] + ' charm'}${pre ? ' · comes with ' + esc(pre) : ''}">${val ? `<button type="button" class="pkx" data-clear="${path}" aria-label="Clear ${esc(val)}" title="Clear">&times;</button>` : ''}</div>${warn ? `<div class="misfitmsg">${esc(warn)}</div>` : ''}`;
 }
 // A filled field that doesn't fit the item any more, shown so it can be cleared.
 function overField(path, val, listId, why) {
@@ -4326,19 +4366,19 @@ function overField(path, val, listId, why) {
 }
 // Draw one slot: fixed perks, gem, rolled perks, charm sockets and the "x of 5 slots" counter.
 function sockHTML(kind, id, lists) {
-  const S = slotRef(kind, id),
-    o = S.o,
-    it = itemByName(o[S.item]),
-    L = itemLayout(it, o[S.item], o[S.fp]),
-    nm = it ? it.n : L.generic ? L.generic.n : '';
-  const PL = poolLists(kind, it, id, o[S.item]);
-  if (PL) lists = PL;
-  rollField.allowed = PL ? new Set(POOLS.roll[PL.pl] || []) : null;
-  const sp = PL ? POOLS.sock[PL.pc] || {} : null;
+  const slot = slotRef(kind, id),
+    o = slot.o,
+    item = itemByName(o[slot.item]),
+    layout = itemLayout(item, o[slot.item], o[slot.fp]),
+    itemName = item ? item.n : layout.generic ? layout.generic.n : '';
+  const pools = poolLists(kind, item, id, o[slot.item]);
+  if (pools) lists = pools;
+  rollField.allowed = pools ? new Set(POOLS.roll[pools.pl] || []) : null;
+  const sp = pools ? POOLS.sock[pools.pc] || {} : null;
   let h = '',
     used = 0,
     over = 0;
-  const era = L.known ? (L.pre ? 'old' : it || L.generic ? 's10' : '') : '';
+  const era = layout.known ? (layout.pre ? 'old' : item || layout.generic ? 's10' : '') : '';
   const rl = lists.pool
     ? lists.roll
     : era === 'old'
@@ -4348,135 +4388,135 @@ function sockHTML(kind, id, lists) {
         : lists.roll;
   if (era === 'old')
     h += `<div class="eranote"><span class="era era-old">Pre-Nighthaven</span> No charm sockets: its perks rolled when it dropped and can't be changed.</div>`;
-  else if (era === 's10' && it)
+  else if (era === 's10' && item)
     h += `<div class="eranote"><span class="era era-s10">Season 10</span> Fixed perks plus charm sockets.</div>`;
   const ov = (path, val, list, why) => {
     over++;
     return overField(path, val, list, why);
   };
-  const fixedN = (L.inf ? 1 : 0) + L.fx.length;
+  const fixedN = (layout.inf ? 1 : 0) + layout.fx.length;
   used += fixedN;
-  if (L.known && fixedN)
-    h += `<div class="fixedp">${L.inf ? `<span class="fx inf" title="Infix: comes with the item">&#10022; ${esc(L.inf)}</span>` : ''}${L.fx.map(f => `<span class="fx" title="Fixed perk: comes with the item and can't be changed">&#128274; ${esc(f)}</span>`).join('')}</div>`;
+  if (layout.known && fixedN)
+    h += `<div class="fixedp">${layout.inf ? `<span class="fx inf" title="Infix: comes with the item">&#10022; ${esc(layout.inf)}</span>` : ''}${layout.fx.map(entry => `<span class="fx" title="Fixed perk: comes with the item and can't be changed">&#128274; ${esc(entry)}</span>`).join('')}</div>`;
   // sockets the player can fill. When the gem lives in an "any" socket (gi), gem and last "any" socket share one slot
-  let k = L.k.split(''),
-    kp = L.kp.slice();
-  const lastA = k.lastIndexOf('A');
-  const gemOn = !L.ng && !!o[S.gem];
+  let parts = layout.k.split(''),
+    charmsInSockets = layout.kp.slice();
+  const lastA = parts.lastIndexOf('A');
+  const gemOn = !layout.ng && !!o[slot.gem];
   // World drop: 2 fixed perks + 3 sockets or 3 fixed perks + 2 sockets, so it uses the open 5-slot layout below
-  const flex = !!(L.generic && L.generic.flex);
-  const shared = L.gi && !L.ng && lastA >= 0 && !flex;
-  const lastAOn = shared && !!o[S.charms[lastA]] && !kp[lastA];
+  const flex = !!(layout.generic && layout.generic.flex);
+  const shared = layout.gi && !layout.ng && lastA >= 0 && !flex;
+  const lastAOn = shared && !!o[slot.charms[lastA]] && !charmsInSockets[lastA];
   let gemHidden = false;
   if (shared && gemOn) {
-    k[lastA] = '';
+    parts[lastA] = '';
   } // the gem took the socket
   else if (shared && lastAOn) gemHidden = true; // a charm took it, so no room for a gem
-  if (L.ng) {
+  if (layout.ng) {
     h += `<div class="pkrow nosock"><span class="ico none"></span><span class="dimtx tiny">No gem slot on this item</span></div>`;
-    if (o[S.gem]) h += ov(S.path(S.gem), o[S.gem], lists.gem, 'This item has no gem slot');
+    if (o[slot.gem]) h += ov(slot.path(slot.gem), o[slot.gem], lists.gem, 'This item has no gem slot');
   } else if (gemHidden)
     h += `<div class="pkrow nosock"><span class="ico none"></span><span class="dimtx tiny">Gem: no room. The gem shares a socket with charm ${lastA + 1}; clear that charm to add a gem.</span></div>`;
   else {
     h += pin2(
-      S.path(S.gem),
-      o[S.gem],
+      slot.path(slot.gem),
+      o[slot.gem],
       lists.gem,
-      L.gp ? 'Gem · comes with ' + L.gp : shared ? 'Gem · takes charm socket ' + (lastA + 1) : 'Gem'
+      layout.gp ? 'Gem · comes with ' + layout.gp : shared ? 'Gem · takes charm socket ' + (lastA + 1) : 'Gem'
     );
     if (gemOn) used++;
   }
-  if (L.known && !flex) {
-    S.perks.forEach((p, i) => {
-      if (i < L.r) {
+  if (layout.known && !flex) {
+    slot.perks.forEach((perk, index) => {
+      if (index < layout.r) {
         h += rollField(
-          S.path(p),
-          o[p],
+          slot.path(perk),
+          o[perk],
           rl,
-          era === 'old' ? 'Rolled perk ' + (i + 1) : 'Fixed perk ' + (i + 1) + ' (rolled or crafted)',
+          era === 'old' ? 'Rolled perk ' + (index + 1) : 'Fixed perk ' + (index + 1) + ' (rolled or crafted)',
           era
         );
-        if (o[p]) used++;
-      } else if (o[p])
-        h += ov(S.path(p), o[p], rl, `${nm} has ${L.r || 'no'} fixed perk${L.r === 1 ? '' : 's'}`);
+        if (o[perk]) used++;
+      } else if (o[perk])
+        h += ov(slot.path(perk), o[perk], rl, `${itemName} has ${layout.r || 'no'} fixed perk${layout.r === 1 ? '' : 's'}`);
     });
-    S.charms.forEach((c, i) => {
-      const t = k[i];
+    slot.charms.forEach((charm, index) => {
+      const t = parts[index];
       if (t) {
-        h += charmField(S.path(c), o[c], t, lists['c' + t], kp[i]);
-        if (o[c]) used++;
-      } else if (o[c])
+        h += charmField(slot.path(charm), o[charm], t, lists['c' + t], charmsInSockets[index]);
+        if (o[charm]) used++;
+      } else if (o[charm])
         h += ov(
-          S.path(c),
-          o[c],
+          slot.path(charm),
+          o[charm],
           lists.cA,
-          shared && gemOn && i === lastA
+          shared && gemOn && index === lastA
             ? 'The gem is using this socket'
             : era === 'old'
               ? 'Pre-Nighthaven gear has no charm sockets'
-              : `${nm} has ${L.k.length || 'no'} charm socket${L.k.length === 1 ? '' : 's'}`
+              : `${itemName} has ${layout.k.length || 'no'} charm socket${layout.k.length === 1 ? '' : 's'}`
         );
     });
   } else {
     // no item picked: 5 slots in all, and the gem counts as one of them
     let room = SLOT_CAP - used;
-    const pf = [],
-      cf = [];
-    S.perks.forEach((p, i) => {
-      if (o[p] && i < (flex ? 3 : ROLL_MAX) && room > 0) {
-        pf.push(i);
+    const list = [],
+      list2 = [];
+    slot.perks.forEach((perk, index) => {
+      if (o[perk] && index < (flex ? 3 : ROLL_MAX) && room > 0) {
+        list.push(index);
         room--;
       }
     });
-    S.charms.forEach((c, i) => {
-      if (o[c] && i < (flex ? 3 : SOCK_MAX) && room > 0) {
-        cf.push(i);
+    slot.charms.forEach((charm, index) => {
+      if (o[charm] && index < (flex ? 3 : SOCK_MAX) && room > 0) {
+        list2.push(index);
         room--;
       }
     });
-    const lastP = pf.length ? Math.max(...pf) : -1,
-      lastC = cf.length ? Math.max(...cf) : -1;
+    const lastP = list.length ? Math.max(...list) : -1,
+      lastC = list2.length ? Math.max(...list2) : -1;
     const openP = room > 0 && lastP + 1 < 3 ? lastP + 1 : -1; // offer one empty field of each while there is room
     const openC = room > 0 && lastC + 1 < (flex ? 3 : SOCK_MAX) ? lastC + 1 : -1;
-    S.perks.forEach((p, i) => {
-      if (pf.includes(i) || i === openP) {
-        h += rollField(S.path(p), o[p], lists.roll, 'Fixed perk ' + (i + 1) + ' (rolled or crafted)');
-        if (o[p]) used++;
-      } else if (o[p]) h += ov(S.path(p), o[p], lists.roll, 'Over the 5-slot limit');
+    slot.perks.forEach((perk, index) => {
+      if (list.includes(index) || index === openP) {
+        h += rollField(slot.path(perk), o[perk], lists.roll, 'Fixed perk ' + (index + 1) + ' (rolled or crafted)');
+        if (o[perk]) used++;
+      } else if (o[perk]) h += ov(slot.path(perk), o[perk], lists.roll, 'Over the 5-slot limit');
     });
-    S.charms.forEach((c, i) => {
-      if (cf.includes(i) || i === openC) {
-        h += charmField(S.path(c), o[c], 'A', lists.cA, '');
-        if (o[c]) used++;
-      } else if (o[c]) h += ov(S.path(c), o[c], lists.cA, 'Over the 5-slot limit');
+    slot.charms.forEach((charm, index) => {
+      if (list2.includes(index) || index === openC) {
+        h += charmField(slot.path(charm), o[charm], 'A', lists.cA, '');
+        if (o[charm]) used++;
+      } else if (o[charm]) h += ov(slot.path(charm), o[charm], lists.cA, 'Over the 5-slot limit');
     });
   }
-  const cap = L.known ? slotCap(L) : SLOT_CAP;
-  if (L.known && !L.k.length && !L.r && !fixedN && era !== 'old')
+  const cap = layout.known ? slotCap(layout) : SLOT_CAP;
+  if (layout.known && !layout.k.length && !layout.r && !fixedN && era !== 'old')
     h += `<div class="dimtx tiny">This item takes no charms or extra perks.</div>`;
   const bits = [];
   if (fixedN) bits.push(fixedN + ' built in');
-  if (L.known && L.r) bits.push(L.r + ' fixed perk' + (L.r === 1 ? '' : 's'));
-  if (L.known && L.k.length)
-    bits.push(L.k.length + ' socket' + (L.k.length === 1 ? '' : 's') + (shared ? ' (a gem takes one)' : ''));
-  if (L.known && !L.ng && !shared) bits.push('gem');
+  if (layout.known && layout.r) bits.push(layout.r + ' fixed perk' + (layout.r === 1 ? '' : 's'));
+  if (layout.known && layout.k.length)
+    bits.push(layout.k.length + ' socket' + (layout.k.length === 1 ? '' : 's') + (shared ? ' (a gem takes one)' : ''));
+  if (layout.known && !layout.ng && !shared) bits.push('gem');
   if (sp) {
     const bad = [];
-    if (!L.ng && o[S.gem] && sp.g && !sp.g.includes(o[S.gem]) && !L.gp) bad.push(o[S.gem] + ' (gem)');
-    S.charms.forEach(c => {
-      const v = o[c];
-      if (!v) return;
-      const t = charmType(v);
-      if (t && sp[t] && !sp[t].includes(v)) bad.push(v);
+    if (!layout.ng && o[slot.gem] && sp.g && !sp.g.includes(o[slot.gem]) && !layout.gp) bad.push(o[slot.gem] + ' (gem)');
+    slot.charms.forEach(charm => {
+      const value = o[charm];
+      if (!value) return;
+      const innerCharmType = charmType(value);
+      if (innerCharmType && sp[innerCharmType] && !sp[innerCharmType].includes(value)) bad.push(value);
     });
     if (bad.length) {
       over += bad.length;
       h += `<div class="misfitmsg">${esc(bad.join(', '))}: doesn't fit this item in the game data (wrong weapon or item type).</div>`;
     }
   }
-  if (!sp && kind === 'j' && !L.ng && o[S.gem] && !perksFor({ gem: 'Jewelry' }).some(p => p.n === o[S.gem])) {
+  if (!sp && kind === 'j' && !layout.ng && o[slot.gem] && !perksFor({ gem: 'Jewelry' }).some(perk => perk.n === o[slot.gem])) {
     over++;
-    h += `<div class="misfitmsg">${esc(o[S.gem])}: runeglass and weapon gems can't go on jewellery.</div>`;
+    h += `<div class="misfitmsg">${esc(o[slot.gem])}: runeglass and weapon gems can't go on jewellery.</div>`;
   }
   rollField.allowed = null;
   // the same perk or charm can't sit on one item twice
@@ -4484,13 +4524,13 @@ function sockHTML(kind, id, lists) {
     dups = [];
   const labs = {},
     clash = [];
-  [L.inf, ...L.fx, ...S.perks.map(p => o[p]), ...S.charms.map(c => o[c])].filter(Boolean).forEach(n => {
-    const b = perkBase(n);
-    if (seen[b] && !dups.includes(n)) dups.push(n);
+  [layout.inf, ...layout.fx, ...slot.perks.map(perk => o[perk]), ...slot.charms.map(charm => o[charm])].filter(Boolean).forEach(entry => {
+    const b = perkBase(entry);
+    if (seen[b] && !dups.includes(entry)) dups.push(entry);
     seen[b] = 1;
-    const lb = labOf(n);
-    if (lb && labs[lb] && perkBase(labs[lb]) !== b) clash.push(labs[lb] + ' and ' + n);
-    else if (lb) labs[lb] = n;
+    const label2 = labOf(entry);
+    if (label2 && labs[label2] && perkBase(labs[label2]) !== b) clash.push(labs[label2] + ' and ' + entry);
+    else if (label2) labs[label2] = entry;
   });
   if (dups.length) {
     over += dups.length;
@@ -4501,46 +4541,46 @@ function sockHTML(kind, id, lists) {
     dups.push(...clash);
     h += `<div class="misfitmsg">${esc(clash.join('; '))} can't be on the same item: the game treats them as the same kind of perk.</div>`;
   }
-  h += `<div class="tiny socknote ${over ? 'slotover' : 'dimtx'}"><b class="slotct">${used} of ${cap} slots</b>${flex ? ' &middot; World drop: 2 fixed perks and 3 sockets, or 3 fixed perks and 2 sockets (a gem takes a socket)' : L.known ? (bits.length ? ' &middot; ' + bits.join(', ') : '') : ' &middot; No item picked: 5 slots in all (gem, fixed perks and charms). Charms can be swapped any time; fixed perks stay.'}${over && !dups.length ? ` &middot; ${over} perk${over === 1 ? '' : 's'} over the limit: clear ${over === 1 ? 'it' : 'them'}` : ''}</div>`;
-  return `<div class="sockgrp" data-fx="${esc([L.inf, ...L.fx].filter(Boolean).join('|'))}">${h}</div>`;
+  h += `<div class="tiny socknote ${over ? 'slotover' : 'dimtx'}"><b class="slotct">${used} of ${cap} slots</b>${flex ? ' &middot; World drop: 2 fixed perks and 3 sockets, or 3 fixed perks and 2 sockets (a gem takes a socket)' : layout.known ? (bits.length ? ' &middot; ' + bits.join(', ') : '') : ' &middot; No item picked: 5 slots in all (gem, fixed perks and charms). Charms can be swapped any time; fixed perks stay.'}${over && !dups.length ? ` &middot; ${over} perk${over === 1 ? '' : 's'} over the limit: clear ${over === 1 ? 'it' : 'them'}` : ''}</div>`;
+  return `<div class="sockgrp" data-fx="${esc([layout.inf, ...layout.fx].filter(Boolean).join('|'))}">${h}</div>`;
 }
 // Every perk and charm chosen across the loadout.
 function allChosen(g = G) {
   const out = [];
   const add = (name, where) => {
     if (!name) return;
-    const p = perkByName(name);
-    out.push({ name, where, p });
+    const perk = perkByName(name);
+    out.push({ name, where, p: perk });
   };
-  allSlots(g).forEach(S => {
-    const o = S.o;
-    add(o[S.gem], S.label + ' gem');
-    S.perks.forEach(k => add(o[k], S.label));
-    S.charms.forEach((k, i) => add(o[k], S.label + ' charm' + (i ? ' ' + (i + 1) : '')));
+  allSlots(g).forEach(slot => {
+    const o = slot.o;
+    add(o[slot.gem], slot.label + ' gem');
+    slot.perks.forEach(perk => add(o[perk], slot.label));
+    slot.charms.forEach((charm, index) => add(o[charm], slot.label + ' charm' + (index ? ' ' + (index + 1) : '')));
   });
   return out;
 }
 // Add up stats (fortify, empower, crit ...) from all chosen perks.
 function totals(g = G) {
-  const t = { fort: 0, emp: 0, rend: 0, dmg: 0, crit: 0, critd: 0, ls: 0, abs: 0, wkn: 0 },
+  const sums = { fort: 0, emp: 0, rend: 0, dmg: 0, crit: 0, critd: 0, ls: 0, abs: 0, wkn: 0 },
     contrib = [];
-  allChosen(g).forEach(c => {
-    if (!c.p || !c.p.f) return;
-    Object.keys(c.p.f).forEach(k => {
-      if (k in t) {
-        t[k] += c.p.f[k];
-        contrib.push({ k, v: c.p.f[k], n: c.name, w: c.where });
+  allChosen(g).forEach(entry => {
+    if (!entry.p || !entry.p.f) return;
+    Object.keys(entry.p.f).forEach(key => {
+      if (key in sums) {
+        sums[key] += entry.p.f[key];
+        contrib.push({ k: key, v: entry.p.f[key], n: entry.name, w: entry.where });
       }
     });
   });
-  return { t, contrib };
+  return { t: sums, contrib };
 }
 // Warnings for perks that don't stack and for wearing two artifacts of one kind.
 function stackWarnings() {
-  const names = allChosen().map(c => c.name);
+  const names = allChosen().map(entry => entry.name);
   const out = [];
-  STACKRULES.forEach(([re, label, max, advice]) => {
-    const n = names.filter(x => re.test(x)).length;
+  STACKRULES.forEach(([pattern, label, max, advice]) => {
+    const n = names.filter(name => pattern.test(name)).length;
     if (!n) return;
     const bad =
       label === 'Punishing runeglass' ? n > max : label === 'Freedom' ? ![0, 3, 5].includes(n) : n > max;
@@ -4548,23 +4588,23 @@ function stackWarnings() {
   });
   // one weapon, one armour, one jewellery artifact
   const isArt = n => {
-    const it = itemByName(n);
-    return it && it.r === 'Artifact';
+    const item = itemByName(n);
+    return item && item.r === 'Artifact';
   };
   const grp = {
     weapon: [G.w1item, G.w2item, G.shield],
-    armour: ARMOR_SLOTS.map(s => G.armor[s].item),
-    jewellery: JEW_SLOTS.map(s => G.jew[s].item)
+    armour: ARMOR_SLOTS.map(slot => G.armor[slot].item),
+    jewellery: JEW_SLOTS.map(slot => G.jew[slot].item)
   };
-  Object.entries(grp).forEach(([k, l]) => {
-    const a = l.filter(isArt);
+  Object.entries(grp).forEach(([key, value]) => {
+    const a = value.filter(isArt);
     if (a.length)
       out.push({
-        label: k + ' artifact',
+        label: key + ' artifact',
         n: a.length,
         max: 1,
         bad: a.length > 1,
-        advice: a.length > 1 ? `only one ${k} artifact can be worn at a time (${a.join(', ')})` : a[0]
+        advice: a.length > 1 ? `only one ${key} artifact can be worn at a time (${a.join(', ')})` : a[0]
       });
   });
   return out;
@@ -4572,13 +4612,13 @@ function stackWarnings() {
 /* ---------- presets read from the build notes' "## Full loadout" tables ---------- */
 function notePresets() {
   const out = [];
-  Object.values(META).forEach(m => {
-    if (!m.folder.startsWith(TOP_BUILDS) || !/\n## Full loadout/.test('\n' + m.body)) return;
-    const sub = m.folder.split('/').slice(1).join('/') || 'Builds';
-    out.push({ name: m.name, folder: label(sub), fromNote: true, modes: noteModes(m.body) });
+  Object.values(META).forEach(value => {
+    if (!value.folder.startsWith(TOP_BUILDS) || !/\n## Full loadout/.test('\n' + value.body)) return;
+    const sub = value.folder.split('/').slice(1).join('/') || 'Builds';
+    out.push({ name: value.name, folder: label(sub), fromNote: true, modes: noteModes(value.body) });
   });
-  (PRESETS || []).forEach(p => {
-    if (!out.find(o => o.name === p.name)) out.push(p);
+  (PRESETS || []).forEach(preset => {
+    if (!out.find(entry => entry.name === preset.name)) out.push(preset);
   });
   return out;
 }
@@ -4586,31 +4626,31 @@ function notePresets() {
 function tableRows(txt) {
   return txt
     .split('\n')
-    .filter(l => /^\|/.test(l) && !/^\|\s*:?-/.test(l))
-    .map(l => splitRow(l).map(c => c.replace(/\*\*/g, '').trim()));
+    .filter(line => /^\|/.test(line) && !/^\|\s*:?-/.test(line))
+    .map(line => splitRow(line).map(entry => entry.replace(/\*\*/g, '').trim()));
 }
 // Read a build note's "## Full loadout" table into slots.
 function parseLoadout(name) {
-  const p = NAMES[name];
-  if (!p) return null;
-  const body = META[p].body;
-  const i = body.indexOf('## Full loadout');
-  if (i < 0) return null;
-  let sec = body.slice(i + 15);
-  const j = sec.search(/\n## /);
-  if (j >= 0) sec = sec.slice(0, j);
+  const notePath = NAMES[name];
+  if (!notePath) return null;
+  const body = META[notePath].body;
+  const position = body.indexOf('## Full loadout');
+  if (position < 0) return null;
+  let sec = body.slice(position + 15);
+  const innerIndex = sec.search(/\n## /);
+  if (innerIndex >= 0) sec = sec.slice(0, innerIndex);
   const part = h => {
-    const k = sec.indexOf('### ' + h);
-    if (k < 0) return '';
-    let t = sec.slice(k);
+    const innerPosition = sec.indexOf('### ' + h);
+    if (innerPosition < 0) return '';
+    let t = sec.slice(innerPosition);
     const e = t.slice(4).search(/\n### /);
     return e >= 0 ? t.slice(0, e + 4) : t;
   };
   const main = sec.split('\n### ')[0];
   const rows = tableRows(main);
   const head = rows.shift() || [];
-  const col = n => head.findIndex(h => h.toLowerCase() === n);
-  const ix = {
+  const col = n => head.findIndex(entry => entry.toLowerCase() === n);
+  const index = {
     slot: 0,
     item: col('item'),
     type: col('type'),
@@ -4620,23 +4660,23 @@ function parseLoadout(name) {
     p3: col('perk 3'),
     ch: col('charm')
   };
-  const v = (r, k) => {
-    const x = ix[k] >= 0 ? r[ix[k]] || '' : '';
+  const value = (r, key) => {
+    const x = index[key] >= 0 ? r[index[key]] || '' : '';
     return /^[–—-]$/.test(x) ? '' : x;
   };
   const slots = {};
-  rows.forEach(r => {
-    slots[r[0]] = {
-      item: v(r, 'item'),
-      type: v(r, 'type'),
-      gem: v(r, 'gem'),
-      p: [v(r, 'p1'), v(r, 'p2'), v(r, 'p3')],
-      ch: v(r, 'ch')
+  rows.forEach(row => {
+    slots[row[0]] = {
+      item: value(row, 'item'),
+      type: value(row, 'type'),
+      gem: value(row, 'gem'),
+      p: [value(row, 'p1'), value(row, 'p2'), value(row, 'p3')],
+      ch: value(row, 'ch')
     };
   });
   const ab = tableRows(part('Abilities'))
     .slice(1)
-    .map(r => ({ w: r[0], a: r.slice(1).filter(x => x && !/^[–—-]$/.test(x)) }));
+    .map(entry => ({ w: entry[0], a: entry.slice(1).filter(innerEntry => innerEntry && !/^[–—-]$/.test(innerEntry)) }));
   const at = tableRows(part('Attributes'));
   const attrs = {};
   if (at.length > 1) {
@@ -4647,9 +4687,9 @@ function parseLoadout(name) {
       focus: 'FOC',
       constitution: 'CON'
     };
-    at[0].forEach((h, k) => {
-      const key = keys[h.toLowerCase()];
-      if (key) attrs[key] = parseInt(at[1][k]) || 0;
+    at[0].forEach((entry, index2) => {
+      const key = keys[entry.toLowerCase()];
+      if (key) attrs[key] = parseInt(at[1][index2]) || 0;
     });
   }
   return { slots, abil: ab, attrs };
@@ -4657,67 +4697,67 @@ function parseLoadout(name) {
 // Put a slot's perks and charms where its item really has room: drop what the item already comes with, charms go
 // into sockets of their type, other perks into the fixed-perk lines (used when a build or shared loadout is loaded).
 function fitSlot(kind, id) {
-  const S = slotRef(kind, id),
-    o = S.o,
-    it = itemByName(o[S.item]),
-    L = itemLayout(it, o[S.item], o[S.fp]);
-  if (!L.known) return;
-  const flex = !!(L.generic && L.generic.flex);
-  const built = new Set([L.inf, ...L.fx, ...L.kp].filter(Boolean).map(perkBase));
+  const slot = slotRef(kind, id),
+    o = slot.o,
+    item = itemByName(o[slot.item]),
+    layout = itemLayout(item, o[slot.item], o[slot.fp]);
+  if (!layout.known) return;
+  const flex = !!(layout.generic && layout.generic.flex);
+  const built = new Set([layout.inf, ...layout.fx, ...layout.kp].filter(Boolean).map(perkBase));
   const seen = new Set();
-  const names = [...S.perks.map(p => o[p]), ...S.charms.map(c => o[c])]
-    .filter(n => n && !built.has(perkBase(n)))
-    .filter(n => !seen.has(perkBase(n)) && seen.add(perkBase(n)));
-  const charms = names.filter(n => charmType(n)),
-    perks = names.filter(n => !charmType(n));
-  S.perks.forEach(p => (o[p] = ''));
-  S.charms.forEach(c => (o[c] = ''));
-  if (L.ng) o[S.gem] = '';
-  else if (L.gp) o[S.gem] = L.gp;
+  const names = [...slot.perks.map(perk => o[perk]), ...slot.charms.map(charm => o[charm])]
+    .filter(entry => entry && !built.has(perkBase(entry)))
+    .filter(entry => !seen.has(perkBase(entry)) && seen.add(perkBase(entry)));
+  const charms = names.filter(name => charmType(name)),
+    perks = names.filter(name => !charmType(name));
+  slot.perks.forEach(perk => (o[perk] = ''));
+  slot.charms.forEach(charm => (o[charm] = ''));
+  if (layout.ng) o[slot.gem] = '';
+  else if (layout.gp) o[slot.gem] = layout.gp;
   if (flex) {
     // world drop: up to 3 fixed perks and 3 sockets, 5 lines in all with the gem
-    perks.slice(0, 3).forEach((n, i) => (o[S.perks[i]] = n));
-    charms.slice(0, 3).forEach((n, i) => (o[S.charms[i]] = n));
+    perks.slice(0, 3).forEach((perk, index) => (o[slot.perks[index]] = perk));
+    charms.slice(0, 3).forEach((charm, index) => (o[slot.charms[index]] = charm));
     return;
   }
-  perks.slice(0, L.r).forEach((n, i) => (o[S.perks[i]] = n));
-  const k = L.k.split('');
-  if (L.gi && o[S.gem]) {
-    const j = k.lastIndexOf('A');
-    if (j >= 0) k[j] = ''; // the gem takes an any-type socket
+  perks.slice(0, layout.r).forEach((perk, index) => (o[slot.perks[index]] = perk));
+  const parts = layout.k.split('');
+  if (layout.gi && o[slot.gem]) {
+    const innerIndex = parts.lastIndexOf('A');
+    if (innerIndex >= 0) parts[innerIndex] = ''; // the gem takes an any-type socket
   }
-  k.forEach((t, i) => {
-    if (L.kp[i]) o[S.charms[i]] = L.kp[i];
+  parts.forEach((part, index) => {
+    if (layout.kp[index]) o[slot.charms[index]] = layout.kp[index];
   });
-  charms.forEach(n => {
-    const t = charmType(n);
-    let j = k.findIndex((sk, x) => sk === t && !o[S.charms[x]]);
-    if (j < 0) j = k.findIndex((sk, x) => sk === 'A' && !o[S.charms[x]]);
-    if (j >= 0) o[S.charms[j]] = n;
+  charms.forEach(charm => {
+    const innerCharmType = charmType(charm);
+    let position = parts.findIndex((part, index) => part === innerCharmType && !o[slot.charms[index]]);
+    if (position < 0) position = parts.findIndex((part, index) => part === 'A' && !o[slot.charms[index]]);
+    if (position >= 0) o[slot.charms[position]] = charm;
   });
 }
 // Fill the builder from a parsed build note.
-function applyLoadout(name, L) {
+function applyLoadout(name, loadout) {
   const real = n => (!n || (/^crafted/i.test(n) && !genericGear(n)) ? '' : n); // plain-gear choices (Crafted gear (730 GS) ...) are kept
   const wlist = CALC ? Object.keys(CALC.abilities) : [];
-  ['1', '2'].forEach(n => {
-    const r = L.slots['Weapon ' + n];
+  ['1', '2'].forEach(entry => {
+    const r = loadout.slots['Weapon ' + entry];
     if (!r) return;
-    if (wlist.includes(r.type)) G['w' + n] = r.type;
-    G['w' + n + 'item'] = real(r.item);
-    G['w' + n + 'gem'] = r.gem;
-    G['w' + n + 'p1'] = r.p[0];
-    G['w' + n + 'p2'] = r.p[1];
-    G['w' + n + 'p3'] = r.p[2];
-    const ch = r.ch.split(/\s*\+\s*/);
-    ['perk', 'off', 'c3', 'c4'].forEach((k, i) => (G['w' + n + k] = ch[i] || ''));
-    G['w' + n + 'p4'] = '';
+    if (wlist.includes(r.type)) G['w' + entry] = r.type;
+    G['w' + entry + 'item'] = real(r.item);
+    G['w' + entry + 'gem'] = r.gem;
+    G['w' + entry + 'p1'] = r.p[0];
+    G['w' + entry + 'p2'] = r.p[1];
+    G['w' + entry + 'p3'] = r.p[2];
+    const parts = r.ch.split(/\s*\+\s*/);
+    ['perk', 'off', 'c3', 'c4'].forEach((innerEntry, index) => (G['w' + entry + innerEntry] = parts[index] || ''));
+    G['w' + entry + 'p4'] = '';
   });
-  G.shield = L.slots.Shield ? real(L.slots.Shield.item) : '';
-  ARMOR_SLOTS.forEach(s => {
-    const r = L.slots[s];
-    const a = G.armor[s];
-    Object.assign(a, {
+  G.shield = loadout.slots.Shield ? real(loadout.slots.Shield.item) : '';
+  ARMOR_SLOTS.forEach(slot => {
+    const r = loadout.slots[slot];
+    const armourSlot = G.armor[slot];
+    Object.assign(armourSlot, {
       item: '',
       gem: '',
       p1: '',
@@ -4730,24 +4770,24 @@ function applyLoadout(name, L) {
       ch4: ''
     });
     if (!r) return;
-    if (['Light', 'Medium', 'Heavy'].includes(r.type)) a.wt = r.type;
-    const ch = r.ch.split(/\s*\+\s*/);
-    Object.assign(a, {
+    if (['Light', 'Medium', 'Heavy'].includes(r.type)) armourSlot.wt = r.type;
+    const parts = r.ch.split(/\s*\+\s*/);
+    Object.assign(armourSlot, {
       item: real(r.item),
       gem: r.gem,
       p1: r.p[0],
       p2: r.p[1],
       p3: r.p[2],
-      ch: ch[0] || '',
-      ch2: ch[1] || '',
-      ch3: ch[2] || '',
-      ch4: ch[3] || ''
+      ch: parts[0] || '',
+      ch2: parts[1] || '',
+      ch3: parts[2] || '',
+      ch4: parts[3] || ''
     });
   });
-  JEW_SLOTS.forEach(s => {
-    const r = L.slots[s];
-    const j = G.jew[s];
-    Object.assign(j, {
+  JEW_SLOTS.forEach(slot => {
+    const r = loadout.slots[slot];
+    const jewelSlot = G.jew[slot];
+    Object.assign(jewelSlot, {
       item: '',
       gem: '',
       p1: '',
@@ -4760,56 +4800,56 @@ function applyLoadout(name, L) {
       ch4: ''
     });
     if (r) {
-      const ch = r.ch.split(/\s*\+\s*/);
-      Object.assign(j, {
+      const parts = r.ch.split(/\s*\+\s*/);
+      Object.assign(jewelSlot, {
         item: real(r.item),
         gem: r.gem,
         p1: r.p[0],
         p2: r.p[1],
         p3: r.p[2],
-        ch: ch[0] || '',
-        ch2: ch[1] || '',
-        ch3: ch[2] || '',
-        ch4: ch[3] || ''
+        ch: parts[0] || '',
+        ch2: parts[1] || '',
+        ch3: parts[2] || '',
+        ch4: parts[3] || ''
       });
     }
   });
-  const hr = L.slots.Heartrune;
+  const hr = loadout.slots.Heartrune;
   if (hr && hr.item) {
-    const b = hr.item.split(' ');
-    if (RVARIANTS.includes(b[0])) {
-      G.runev = b.shift();
+    const parts = hr.item.split(' ');
+    if (RVARIANTS.includes(parts[0])) {
+      G.runev = parts.shift();
     }
-    const rn = b.join(' ');
-    G.rune = RUNES.find(x => x.toLowerCase() === rn.toLowerCase() || x === 'The ' + rn) || G.rune;
+    const rn = parts.join(' ');
+    G.rune = RUNES.find(entry => entry.toLowerCase() === rn.toLowerCase() || entry === 'The ' + rn) || G.rune;
   }
   G.abil = { 1: [], 2: [] };
-  L.abil.forEach(x => {
-    const w = WT2LOAD[x.w] || x.w;
-    if (w === G.w1) G.abil[1] = x.a.slice(0, 3);
-    else if (w === G.w2) G.abil[2] = x.a.slice(0, 3);
+  loadout.abil.forEach(entry => {
+    const w = WT2LOAD[entry.w] || entry.w;
+    if (w === G.w1) G.abil[1] = entry.a.slice(0, 3);
+    else if (w === G.w2) G.abil[2] = entry.a.slice(0, 3);
   });
-  G.attrs = Object.assign({ STR: 5, DEX: 5, INT: 5, FOC: 5, CON: 5 }, L.attrs);
+  G.attrs = Object.assign({ STR: 5, DEX: 5, INT: 5, FOC: 5, CON: 5 }, loadout.attrs);
   const tp = treePicksFromNote(name);
   G.trees = { 1: tp[G.w1] || [], 2: tp[G.w2] || [] };
-  [1, 2].forEach(n => {
-    const wt = G['w' + n],
-      want = G.abil[n] || [];
-    if (!TREES || !TREES[wt]) return;
-    want.forEach(a => {
-      const node = TREES[wt].some(t => t.nodes.some(x => x.n === a && x.k === 'A'));
-      if (node && !G.trees[n].includes(a) && G.trees[n].length < 19) G.trees[n].push(a);
+  [1, 2].forEach(entry => {
+    const weaponType = G['w' + entry],
+      want = G.abil[entry] || [];
+    if (!TREES || !TREES[weaponType]) return;
+    want.forEach(innerEntry => {
+      const node = TREES[weaponType].some(entry2 => entry2.nodes.some(innerNode => innerNode.n === innerEntry && innerNode.k === 'A'));
+      if (node && !G.trees[entry].includes(innerEntry) && G.trees[entry].length < 19) G.trees[entry].push(innerEntry);
     });
-    syncAbil(n, want);
+    syncAbil(entry, want);
   });
-  SLOT_ORDER().forEach(([k, id]) => fitSlot(k, id)); // perks and charms go where each item really has room
+  SLOT_ORDER().forEach(([key, id]) => fitSlot(key, id)); // perks and charms go where each item really has room
   const named = [G.w1item, G.shield, G.w2item]
     .concat(
-      ARMOR_SLOTS.map(s => G.armor[s].item),
-      JEW_SLOTS.map(s => G.jew[s].item)
+      ARMOR_SLOTS.map(slot => G.armor[slot].item),
+      JEW_SLOTS.map(slot => G.jew[slot].item)
     )
-    .filter(n => n && !genericGear(n));
-  const miss = named.filter(n => !itemByName(n));
+    .filter(entry => entry && !genericGear(entry));
+  const miss = named.filter(entry => !itemByName(entry));
   G.note =
     `Loaded “${name}” from its Full loadout table: every slot, gem, perk, charm, abilities and attributes. Named items: ${named.length ? named.join(', ') : 'none (all crafted)'}.` +
     (miss.length ? ` Not in the item list: ${miss.join(', ')}.` : '') +
@@ -4821,179 +4861,179 @@ function applyLoadout(name, L) {
    per-item perk lists) still apply. */
 let GTAB = LS.get('nw_gtab', 'gear'),
   SLOTEDIT = null; // {k: 'w' | 'a' | 'j', id} while the popup is open
-const SLOT_ORDER = () => [['w', 1], ['w', 2]].concat(ARMOR_SLOTS.map(s => ['a', s]), JEW_SLOTS.map(s => ['j', s]));
+const SLOT_ORDER = () => [['w', 1], ['w', 2]].concat(ARMOR_SLOTS.map(slot => ['a', slot]), JEW_SLOTS.map(slot => ['j', slot]));
 // The three tabs above the builder.
 function gtabsHTML() {
-  const pts = [1, 2].reduce((n, w) => n + ((G.trees && G.trees[w]) || []).length, 0);
+  const pts = [1, 2].reduce((total, value) => total + ((G.trees && G.trees[value]) || []).length, 0);
   return `<div class="gtabs" role="tablist">${[
     ['gear', '&#9876; Gear'],
     ['trees', `&#127795; Skill trees <span class="dimtx">${pts}</span>`],
     ['attrs', `&#128202; Attributes <span class="dimtx">${attrTotal()}/500</span>`]
   ]
-    .map(([k, l]) => `<button type="button" role="tab" class="gtab ${GTAB === k ? 'on' : ''}" aria-selected="${GTAB === k}" data-gtab="${k}">${l}</button>`)
+    .map(([key, l]) => `<button type="button" role="tab" class="gtab ${GTAB === key ? 'on' : ''}" aria-selected="${GTAB === key}" data-gtab="${key}">${l}</button>`)
     .join('')}</div>`;
 }
 // One slot card: item picture and name, then each line the item has (filled or empty), the slot count and any problems.
 function gcard(kind, id, label, lists, sub) {
-  const S = slotRef(kind, id),
-    o = S.o,
-    nm = o[S.item],
-    it = itemByName(nm),
-    L = itemLayout(it, nm, o[S.fp]),
-    flex = !!(L.generic && L.generic.flex);
+  const slot = slotRef(kind, id),
+    o = slot.o,
+    itemName = o[slot.item],
+    item = itemByName(itemName),
+    layout = itemLayout(item, itemName, o[slot.fp]),
+    flex = !!(layout.generic && layout.generic.flex);
   const html = sockHTML(kind, id, lists),
     cnt = html.match(/(\d+) of (\d+) slots/),
     bad = (html.match(/class="misfitmsg"/g) || []).length;
   const rows = [];
-  const row = (v, ph, cls = '') =>
+  const row = (value, placeholder, cls = '') =>
     rows.push(
-      `<li class="${v ? '' : 'ph'} ${cls}">${v && icoFor(v) ? `<img class="ico" src="${icoFor(v)}" alt="">` : '<span class="ico none"></span>'}<span>${esc(v || ph)}</span></li>`
+      `<li class="${value ? '' : 'ph'} ${cls}">${value && icoFor(value) ? `<img class="ico" src="${icoFor(value)}" alt="">` : '<span class="ico none"></span>'}<span>${esc(value || placeholder)}</span></li>`
     );
-  if (L.known && L.inf) row(L.inf, '', 'fxr');
-  if (L.known) L.fx.forEach(f => row(f, '', 'fxr'));
-  if (!L.ng) row(o[S.gem], 'Gem');
-  S.perks.forEach((p, i) => {
-    if (o[p] || (L.known && !flex && i < L.r)) row(o[p], 'Fixed perk');
+  if (layout.known && layout.inf) row(layout.inf, '', 'fxr');
+  if (layout.known) layout.fx.forEach(entry => row(entry, '', 'fxr'));
+  if (!layout.ng) row(o[slot.gem], 'Gem');
+  slot.perks.forEach((perk, index) => {
+    if (o[perk] || (layout.known && !flex && index < layout.r)) row(o[perk], 'Fixed perk');
   });
-  const gemSock = L.gi && !L.ng && o[S.gem] ? L.k.lastIndexOf('A') : -1; // the any-type socket the gem is using
-  S.charms.forEach((c, i) => {
-    const t = i === gemSock ? '' : L.k[i];
-    if (o[c]) row(o[c]);
-    else if (t && L.known && !flex) row('', `Empty ${t === 'A' ? 'any-type' : SOCKNAME[t].toLowerCase()} socket`);
+  const gemSock = layout.gi && !layout.ng && o[slot.gem] ? layout.k.lastIndexOf('A') : -1; // the any-type socket the gem is using
+  slot.charms.forEach((charm, index) => {
+    const socketType = index === gemSock ? '' : layout.k[index];
+    if (o[charm]) row(o[charm]);
+    else if (socketType && layout.known && !flex) row('', `Empty ${socketType === 'A' ? 'any-type' : SOCKNAME[socketType].toLowerCase()} socket`);
   });
   const extra = kind === 'w' && id === 1 && G.w1 === 'Sword and Shield' && G.shield ? `<li class="fxr">${itemIcon(itemByName(G.shield), 18)}<span>Shield: ${esc(G.shield)}</span></li>` : '';
   const sel = SLOTEDIT && SLOTEDIT.k === kind && String(SLOTEDIT.id) === String(id);
-  return `<button type="button" class="gcard${bad ? ' gbad' : ''}${nm ? '' : ' gempty'}${sel ? ' gsel' : ''}" data-sloted="${kind}|${esc(String(id))}" aria-label="Edit ${esc(label)}">
-    <div class="gch">${it ? itemIcon(it, 44) : '<span class="iic none" style="width:44px;height:44px"></span>'}<div class="gct"><div class="gcl">${esc(label)}${sub ? ` &middot; <span class="dimtx">${esc(sub)}</span>` : ''}</div><div class="gcn">${esc(nm || 'Empty: click to choose')}</div></div>${cnt ? `<span class="gcc" title="Slots used">${cnt[1]}/${cnt[2]}</span>` : ''}</div>
+  return `<button type="button" class="gcard${bad ? ' gbad' : ''}${itemName ? '' : ' gempty'}${sel ? ' gsel' : ''}" data-sloted="${kind}|${esc(String(id))}" aria-label="Edit ${esc(label)}">
+    <div class="gch">${item ? itemIcon(item, 44) : '<span class="iic none" style="width:44px;height:44px"></span>'}<div class="gct"><div class="gcl">${esc(label)}${sub ? ` &middot; <span class="dimtx">${esc(sub)}</span>` : ''}</div><div class="gcn">${esc(itemName || 'Empty: click to choose')}</div></div>${cnt ? `<span class="gcc" title="Slots used">${cnt[1]}/${cnt[2]}</span>` : ''}</div>
     <ul class="gcr">${rows.join('')}${extra}</ul>${bad ? `<div class="gcbad">&#9888; ${bad} thing${bad > 1 ? 's' : ''} to fix</div>` : ''}</button>`;
 }
 // The popup for the slot being edited (empty string when none is open).
 function slotEditorHTML(forms) {
   if (!SLOTEDIT || GTAB !== 'gear') return '';
-  const { k, id } = SLOTEDIT,
-    label = k === 'w' ? 'Weapon ' + id : id;
+  const { k: key, id } = SLOTEDIT,
+    label = key === 'w' ? 'Weapon ' + id : id;
   return `<div class="gmodal" id="gmodal"><div class="gmbox" role="dialog" aria-label="${esc(label)}">
     <div class="gmhead"><b>${esc(label)}</b><span class="gmnav"><button type="button" class="mini" data-slotnav="-1" title="Previous slot">&lsaquo; Prev</button><button type="button" class="mini" data-slotnav="1" title="Next slot">Next &rsaquo;</button><button type="button" class="mini go" data-slotclose>Done</button></span></div>
-    <div class="gmbody slots">${forms[k](k === 'w' ? +id : id)}</div></div></div>`;
+    <div class="gmbody slots">${forms[key](key === 'w' ? +id : id)}</div></div></div>`;
 }
 // Wire up the tabs, the cards and the popup.
 function gearUiEvents() {
-  document.querySelectorAll('[data-gtab]').forEach(b => (b.onclick = () => {
-    GTAB = b.dataset.gtab;
+  document.querySelectorAll('[data-gtab]').forEach(button => (button.onclick = () => {
+    GTAB = button.dataset.gtab;
     LS.set('nw_gtab', GTAB);
     SLOTEDIT = null;
     openView('gear', false);
   }));
-  document.querySelectorAll('[data-sloted]').forEach(b => (b.onclick = () => {
-    const [k, id] = b.dataset.sloted.split('|');
-    SLOTEDIT = { k, id: k === 'w' ? +id : id };
+  document.querySelectorAll('[data-sloted]').forEach(button => (button.onclick = () => {
+    const [key, id] = button.dataset.sloted.split('|');
+    SLOTEDIT = { k: key, id: key === 'w' ? +id : id };
     openView('gear', false);
   }));
   const close = () => {
     SLOTEDIT = null;
     openView('gear', false);
   };
-  document.querySelectorAll('[data-slotclose]').forEach(b => (b.onclick = close));
-  document.querySelectorAll('[data-slotnav]').forEach(b => (b.onclick = () => {
+  document.querySelectorAll('[data-slotclose]').forEach(button => (button.onclick = close));
+  document.querySelectorAll('[data-slotnav]').forEach(button => (button.onclick = () => {
     const L = SLOT_ORDER(),
-      i = L.findIndex(([k, id]) => k === SLOTEDIT.k && String(id) === String(SLOTEDIT.id));
-    const [k, id] = L[(i + +b.dataset.slotnav + L.length) % L.length];
-    SLOTEDIT = { k, id };
+      position = L.findIndex(([innerKey, id]) => innerKey === SLOTEDIT.k && String(id) === String(SLOTEDIT.id));
+    const [key, id] = L[(position + +button.dataset.slotnav + L.length) % L.length];
+    SLOTEDIT = { k: key, id };
     openView('gear', false);
   }));
   closeGModal(); // the previous render's popup
-  const m = document.getElementById('gmodal');
-  if (m) {
-    document.body.appendChild(m); // out of <main>, so it covers the whole page above the header
-    pickerWire(m); // the perk / gem / charm pickers inside it
+  const popup = document.getElementById('gmodal');
+  if (popup) {
+    document.body.appendChild(popup); // out of <main>, so it covers the whole page above the header
+    pickerWire(popup); // the perk / gem / charm pickers inside it
     // sit just under the card that was clicked (or above it near the bottom of the screen), scrolling with the page
     const card = document.querySelector(`[data-sloted="${SLOTEDIT.k}|${CSS.escape(String(SLOTEDIT.id))}"]`);
     if (card) {
-      const r = card.getBoundingClientRect(),
+      const rect = card.getBoundingClientRect(),
         w = Math.min(460, innerWidth - 16);
-      m.style.width = w + 'px';
-      m.style.left = Math.max(8, Math.min(r.left + scrollX, scrollX + innerWidth - w - 8)) + 'px';
-      m.style.top = r.bottom + scrollY + 6 + 'px';
-      const mh = m.offsetHeight;
-      if (r.bottom + 6 + mh > innerHeight && r.top - 6 - mh > 0) m.style.top = r.top + scrollY - 6 - mh + 'px';
+      popup.style.width = w + 'px';
+      popup.style.left = Math.max(8, Math.min(rect.left + scrollX, scrollX + innerWidth - w - 8)) + 'px';
+      popup.style.top = rect.bottom + scrollY + 6 + 'px';
+      const mh = popup.offsetHeight;
+      if (rect.bottom + 6 + mh > innerHeight && rect.top - 6 - mh > 0) popup.style.top = rect.top + scrollY - 6 - mh + 'px';
     }
-    m.querySelectorAll('[data-gsitem]').forEach(b => (b.onclick = () => {
-      const [path, name] = b.dataset.gsitem.split('|');
-      const inp = m.querySelector(`input[data-gi="${CSS.escape(path)}"]`);
+    popup.querySelectorAll('[data-gsitem]').forEach(button => (button.onclick = () => {
+      const [path, name] = button.dataset.gsitem.split('|');
+      const inp = popup.querySelector(`input[data-gi="${CSS.escape(path)}"]`);
       if (!inp) return;
-      const S = slotRef(SLOTEDIT.k, SLOTEDIT.id);
-      S.o[S.fp] = ''; // a new item starts with its usual number of fixed perks
+      const slot = slotRef(SLOTEDIT.k, SLOTEDIT.id);
+      slot.o[slot.fp] = ''; // a new item starts with its usual number of fixed perks
       SLOTEDIT.qf = ''; // picking by gear score switches the quick filter off
       inp.value = name;
       inp.dispatchEvent(new Event('change', { bubbles: true }));
     }));
     // quick filter buttons (Admin > Site editor): switch one on to list its items, click an item to use it
-    m.querySelectorAll('[data-qf]').forEach(b => (b.onclick = () => {
-      SLOTEDIT.qf = SLOTEDIT.qf === b.dataset.qf ? '' : b.dataset.qf;
+    popup.querySelectorAll('[data-qf]').forEach(button => (button.onclick = () => {
+      SLOTEDIT.qf = SLOTEDIT.qf === button.dataset.qf ? '' : button.dataset.qf;
       openView('gear', false);
     }));
-    m.querySelectorAll('[data-qfitem]').forEach(b => (b.onclick = () => {
-      const v = b.dataset.qfitem, cut = v.indexOf('|');
-      const inp = m.querySelector(`input[data-gi="${CSS.escape(v.slice(0, cut))}"]`);
+    popup.querySelectorAll('[data-qfitem]').forEach(button => (button.onclick = () => {
+      const value = button.dataset.qfitem, cut = value.indexOf('|');
+      const inp = popup.querySelector(`input[data-gi="${CSS.escape(value.slice(0, cut))}"]`);
       if (!inp) return;
-      const S = slotRef(SLOTEDIT.k, SLOTEDIT.id);
-      S.o[S.fp] = '';
+      const slot = slotRef(SLOTEDIT.k, SLOTEDIT.id);
+      slot.o[slot.fp] = '';
       SLOTEDIT.qf = '';
-      inp.value = v.slice(cut + 1);
+      inp.value = value.slice(cut + 1);
       inp.dispatchEvent(new Event('change', { bubbles: true }));
     }));
-    m.querySelectorAll('[data-fpset]').forEach(b => (b.onclick = () => {
-      const S = slotRef(SLOTEDIT.k, SLOTEDIT.id);
-      S.o[S.fp] = +b.dataset.fpset;
+    popup.querySelectorAll('[data-fpset]').forEach(button => (button.onclick = () => {
+      const slot = slotRef(SLOTEDIT.k, SLOTEDIT.id);
+      slot.o[slot.fp] = +button.dataset.fpset;
       fitSlot(SLOTEDIT.k, SLOTEDIT.id); // move perks and charms into the new split
       saveG();
       openView('gear', false);
     }));
-    m.querySelectorAll('[data-showold]').forEach(c => (c.onchange = () => {
-      LS.set('nw_showold', c.checked);
+    popup.querySelectorAll('[data-showold]').forEach(checkbox => (checkbox.onchange = () => {
+      LS.set('nw_showold', checkbox.checked);
       openView('gear', false);
     }));
   }
   if (!window.__gmClick) {
     // a click anywhere outside the popup (and outside its option lists) closes it
     window.__gmClick = 1;
-    document.addEventListener('mousedown', e => {
+    document.addEventListener('mousedown', event => {
       if (!SLOTEDIT) return;
-      const t = e.target;
-      if (t.closest('#gmodal, .pkpop, #pickbox, [data-sloted]')) return;
-      if (typeof SE !== 'undefined' && SE && (!SE.browse || t.closest('.se-ui'))) return; // Site editor: keep it open to edit it
+      const target = event.target;
+      if (target.closest('#gmodal, .pkpop, #pickbox, [data-sloted]')) return;
+      if (typeof SE !== 'undefined' && SE && (!SE.browse || target.closest('.se-ui'))) return; // Site editor: keep it open to edit it
       close();
     });
   }
   if (!window.__gmKey) {
     // Escape closes the popup (unless the perk picker is open, which Escape closes first)
     window.__gmKey = 1;
-    document.addEventListener('keydown', e => {
+    document.addEventListener('keydown', event => {
       if (typeof SE !== 'undefined' && SE && !SE.browse) return; // Site editor uses Escape itself
-      if (e.key === 'Escape' && SLOTEDIT && !(typeof PKPOP !== 'undefined' && PKPOP && PKPOP.inp)) close();
+      if (event.key === 'Escape' && SLOTEDIT && !(typeof PKPOP !== 'undefined' && PKPOP && PKPOP.inp)) close();
     });
   }
 }
 // Draw the loadout builder page.
 function viewGear() {
-  [1, 2].forEach(n => {
-    const c = cleanTree(G['w' + n], G.trees[n]);
-    if (c.length !== (G.trees[n] || []).length) {
-      G.trees[n] = c;
+  [1, 2].forEach(entry => {
+    const c = cleanTree(G['w' + entry], G.trees[entry]);
+    if (c.length !== (G.trees[entry] || []).length) {
+      G.trees[entry] = c;
       saveG();
     }
-    const before = JSON.stringify(G.abil[n] || []);
-    syncAbil(n);
-    if (JSON.stringify(G.abil[n]) !== before) saveG();
+    const before = JSON.stringify(G.abil[entry] || []);
+    syncAbil(entry);
+    if (JSON.stringify(G.abil[entry]) !== before) saveG();
   });
   if (!PERKS) return `<h1>Loadout builder</h1><p class="lede">gear_perks.json did not load.</p>`;
-  const { t, contrib } = totals();
+  const { t: sums, contrib } = totals();
   const warn = stackWarnings();
   const wlist = [
     ...new Set((CALC ? Object.keys(CALC.abilities) : []).concat(['Sword and Shield', 'War Hammer']))
   ].sort();
   const counts = {};
-  ARMOR_SLOTS.forEach(s => (counts[G.armor[s].wt] = (counts[G.armor[s].wt] || 0) + 1));
+  ARMOR_SLOTS.forEach(slot => (counts[G.armor[slot].wt] = (counts[G.armor[slot].wt] || 0) + 1));
   const load = counts.Heavy >= 3 ? 'Heavy' : counts.Light >= 4 ? 'Light' : 'Medium';
   const gemW = dl('gem_w', perksFor({ gem: 'Weapon' }));
   const gemA = dl('gem_a', perksFor({ gem: 'Armor' }));
@@ -5007,11 +5047,11 @@ function viewGear() {
     'chA',
     perksFor({ off: true }).concat(perksFor({ charmW: G.w1 }), perksFor({ charmW: G.w2 }))
   );
-  const byT = t => PERKS.filter(p => p.t === t),
-    skillFor = ws => PERKS.filter(p => p.t === 'SkillCharm' && ws.some(w => p.w.includes(w))),
+  const byT = type => PERKS.filter(perk => perk.t === type),
+    skillFor = weapons => PERKS.filter(perk => perk.t === 'SkillCharm' && weapons.some(weapon => perk.w.includes(weapon))),
     // armour and jewellery take any weapon's skill charm: your two weapons' charms first, then the rest
-    skillAll = () => skillFor([G.w1, G.w2]).concat(PERKS.filter(p => p.t === 'SkillCharm' && ![G.w1, G.w2].some(w => p.w.includes(w))));
-  const gen = f => PERKS.filter(p => p.t === 'Generated' && f(p.s));
+    skillAll = () => skillFor([G.w1, G.w2]).concat(PERKS.filter(perk => perk.t === 'SkillCharm' && ![G.w1, G.w2].some(entry => perk.w.includes(entry))));
+  const gen = f => PERKS.filter(perk => perk.t === 'Generated' && f(perk.s));
   const sockDL =
     dl('cO', byT('OffensiveCharm')) +
     dl('cD', byT('DefensiveCharm')) +
@@ -5023,33 +5063,33 @@ function viewGear() {
     dl('cAx', byT('OffensiveCharm').concat(byT('DefensiveCharm'), skillAll())) +
     dl(
       'rW',
-      gen(s => s.includes('Weapon'))
+      gen(slots => slots.includes('Weapon'))
     ) +
     dl(
       'rA',
-      gen(s => s.some(x => ['Armor', ...ARMOR_SLOTS].includes(x)))
+      gen(slots => slots.some(slot => ['Armor', ...ARMOR_SLOTS].includes(slot)))
     ) +
     dl(
       'rJ',
-      gen(s => s.some(x => ['Jewelry', ...JEW_SLOTS].includes(x)))
+      gen(slots => slots.some(slot => ['Jewelry', ...JEW_SLOTS].includes(slot)))
     ) +
     ['W', 'A', 'J']
-      .map(c => {
+      .map(entry => {
         const f =
-          c === 'W'
-            ? s => s.includes('Weapon')
-            : c === 'A'
-              ? s => s.some(x => ['Armor', ...ARMOR_SLOTS].includes(x))
-              : s => s.some(x => ['Jewelry', ...JEW_SLOTS].includes(x));
+          entry === 'W'
+            ? slots => slots.includes('Weapon')
+            : entry === 'A'
+              ? slots => slots.some(slot => ['Armor', ...ARMOR_SLOTS].includes(slot))
+              : slots => slots.some(slot => ['Jewelry', ...JEW_SLOTS].includes(slot));
         const all = gen(f);
         return (
           dl(
-            'r' + c + '2',
-            all.filter(p => / II$/.test(p.n))
+            'r' + entry + '2',
+            all.filter(innerEntry => / II$/.test(innerEntry.n))
           ) +
           dl(
-            'r' + c + 'o',
-            all.filter(p => !/ II$/.test(p.n))
+            'r' + entry + 'o',
+            all.filter(innerEntry => !/ II$/.test(innerEntry.n))
           )
         );
       })
@@ -5059,52 +5099,52 @@ function viewGear() {
     LJ = { gem: 'gem_j', roll: 'rJ', cO: 'cO', cD: 'cD', cS: 'cSx', cA: 'cAx' };
   const wType = w =>
     Object.keys(WT2LOAD)
-      .filter(k => WT2LOAD[k] === w)
+      .filter(key => WT2LOAD[key] === w)
       .concat([w]);
   const itDL =
-    itemDL('it_w1', i => i.s === 'Weapon' && wType(G.w1).includes(i.t)) +
-    itemDL('it_w2', i => i.s === 'Weapon' && wType(G.w2).includes(i.t)) +
-    itemDL('it_sh', i => i.s === 'Shield') +
-    ARMOR_SLOTS.map(s => itemDL('it_' + s, i => i.s === s)).join('') +
-    JEW_SLOTS.map(s => itemDL('it_' + s, i => i.s === s)).join('');
+    itemDL('it_w1', index => index.s === 'Weapon' && wType(G.w1).includes(index.t)) +
+    itemDL('it_w2', index => index.s === 'Weapon' && wType(G.w2).includes(index.t)) +
+    itemDL('it_sh', index => index.s === 'Shield') +
+    ARMOR_SLOTS.map(slot => itemDL('it_' + slot, index => index.s === slot)).join('') +
+    JEW_SLOTS.map(slot => itemDL('it_' + slot, index => index.s === slot)).join('');
   const wrow = n => `<div class="slot"><div class="sh">Weapon ${n}</div>
-    <select data-g="w${n}">${wlist.map(w => `<option ${G['w' + n] === w ? 'selected' : ''}>${esc(w)}</option>`).join('')}</select>
+    <select data-g="w${n}">${wlist.map(entry => `<option ${G['w' + n] === entry ? 'selected' : ''}>${esc(entry)}</option>`).join('')}</select>
     ${itemPicker('w', n, 'w' + n + 'item', G['w' + n + 'item'], 'it_w' + n)}
     ${n === 1 && G.w1 === 'Sword and Shield' ? itemField('shield', G.shield, 'it_sh') : ''}
     ${sockHTML('w', n, LW(n))}</div>`;
-  const arow = s => `<div class="slot"><div class="sh">${s}</div>
-    ${itemPicker('a', s, 'armor.' + s + '.item', G.armor[s].item, 'it_' + s)}
-    <select data-g="armor.${s}.wt">${['Light', 'Medium', 'Heavy'].map(w => `<option ${G.armor[s].wt === w ? 'selected' : ''}>${w}</option>`).join('')}</select>
-    ${sockHTML('a', s, LA)}</div>`;
-  const jrow = s => `<div class="slot"><div class="sh">${s}<i class="warnlite">no attributes in S10</i></div>
-    ${itemPicker('j', s, 'jew.' + s + '.item', G.jew[s].item, 'it_' + s)}
-    ${sockHTML('j', s, LJ)}</div>`;
-  const chosen = allChosen().filter(c => c.p);
+  const arow = slot => `<div class="slot"><div class="sh">${slot}</div>
+    ${itemPicker('a', slot, 'armor.' + slot + '.item', G.armor[slot].item, 'it_' + slot)}
+    <select data-g="armor.${slot}.wt">${['Light', 'Medium', 'Heavy'].map(entry => `<option ${G.armor[slot].wt === entry ? 'selected' : ''}>${entry}</option>`).join('')}</select>
+    ${sockHTML('a', slot, LA)}</div>`;
+  const jrow = slot => `<div class="slot"><div class="sh">${slot}<i class="warnlite">no attributes in S10</i></div>
+    ${itemPicker('j', slot, 'jew.' + slot + '.item', G.jew[slot].item, 'it_' + slot)}
+    ${sockHTML('j', slot, LJ)}</div>`;
+  const chosen = allChosen().filter(entry => entry.p);
   const byGroup = {};
   const allP = notePresets();
   const com = communityLos();
-  const modeList = MODES.map(x => x[0]).filter(m => allP.some(p => (p.modes || []).includes(m)));
-  const comTags = LO_TAGS.filter(t => com.some(x => loTags(x.mode).includes(t)));
+  const modeList = MODES.map(entry => entry[0]).filter(entry => allP.some(innerEntry => (innerEntry.modes || []).includes(entry)));
+  const comTags = LO_TAGS.filter(entry => com.some(innerEntry => loTags(innerEntry.mode).includes(entry)));
   const isCom = /^community/.test(G.mode || ''),
     comTag = isCom ? G.mode.split(':')[1] || '' : '';
   if (G.mode && !isCom && !modeList.includes(G.mode)) G.mode = '';
   if (isCom) {
     com
-      .filter(x => !comTag || loTags(x.mode).includes(comTag))
-      .forEach(x => {
-        const k = comTag || 'Community';
-        (byGroup[k] = byGroup[k] || []).push({
-          name: x.name + (x.by ? ' · ' + x.by : ''),
-          value: 'c:' + x.code,
+      .filter(entry => !comTag || loTags(entry.mode).includes(comTag))
+      .forEach(entry => {
+        const key = comTag || 'Community';
+        (byGroup[key] = byGroup[key] || []).push({
+          name: entry.name + (entry.by ? ' · ' + entry.by : ''),
+          value: 'c:' + entry.code,
           fromNote: true
         });
       });
   } else
     allP
-      .filter(p => !G.mode || (p.modes || []).includes(G.mode))
-      .forEach(p => {
-        const k = G.mode || p.folder;
-        (byGroup[k] = byGroup[k] || []).push(p);
+      .filter(entry => !G.mode || (entry.modes || []).includes(G.mode))
+      .forEach(entry => {
+        const key = G.mode || entry.folder;
+        (byGroup[key] = byGroup[key] || []).push(entry);
       });
   const pDL = poolDLs({
     w: perksFor({ gem: 'Weapon' }),
@@ -5128,20 +5168,20 @@ function viewGear() {
   <p class="lede">Equip the slots, or load one of your own builds and tweak it. Perk, gem and charm lists are the real Season 10 ones from your game-data export &mdash; start typing in any field to filter.</p>
   <div class="slots lobar">
    <div class="slot lcard"><div class="sh">Start from a build</div>
-    <label class="lof"><span>Mode</span><select id="modesel"><option value="">All vault builds</option><optgroup label="Vault builds by mode">${modeList.map(m => `<option ${G.mode === m ? 'selected' : ''}>${esc(m)}</option>`).join('')}</optgroup>
-      <optgroup label="Community (${com.length})"><option value="community" ${G.mode === 'community' ? 'selected' : ''}>Community: all</option>${comTags.map(t => `<option value="community:${esc(t)}" ${G.mode === 'community:' + t ? 'selected' : ''}>Community: ${esc(t)}</option>`).join('')}</optgroup></select></label>
+    <label class="lof"><span>Mode</span><select id="modesel"><option value="">All vault builds</option><optgroup label="Vault builds by mode">${modeList.map(entry => `<option ${G.mode === entry ? 'selected' : ''}>${esc(entry)}</option>`).join('')}</optgroup>
+      <optgroup label="Community (${com.length})"><option value="community" ${G.mode === 'community' ? 'selected' : ''}>Community: all</option>${comTags.map(innerComTag => `<option value="community:${esc(innerComTag)}" ${G.mode === 'community:' + innerComTag ? 'selected' : ''}>Community: ${esc(innerComTag)}</option>`).join('')}</optgroup></select></label>
     <label class="lof"><span>Build</span><select id="presetsel"><option value="">&mdash; pick one &mdash;</option>
       ${isCom && !Object.keys(byGroup).length ? '<option disabled>No community loadouts yet</option>' : ''}${Object.keys(
         byGroup
       )
         .sort()
         .map(
-          g =>
-            `<optgroup label="${esc(g)}">` +
-            byGroup[g]
+          key =>
+            `<optgroup label="${esc(key)}">` +
+            byGroup[key]
               .map(
-                p =>
-                  `<option value="${esc(p.value || p.name)}">${esc(p.name)}${p.fromNote ? '' : ' (no loadout table)'}</option>`
+                entry =>
+                  `<option value="${esc(entry.value || entry.name)}">${esc(entry.name)}${entry.fromNote ? '' : ' (no loadout table)'}</option>`
               )
               .join('') +
             `</optgroup>`
@@ -5161,18 +5201,18 @@ function viewGear() {
       ${GTAB === 'gear' ? `<p class="dimtx tiny gearhint">Click a slot to choose its item, gem, perks and charms. Each card lists the item's lines (5 at most) and turns red if something doesn't fit.</p>
       <h2>&#9876; Weapons</h2><div class="gcards">${gcard('w', 1, 'Weapon 1', LW(1), G.w1)}${gcard('w', 2, 'Weapon 2', LW(2), G.w2)}</div>
       <h2>&#128737; Armour <span class="loadtag">${load} load</span></h2>
-      <div class="gcards">${ARMOR_SLOTS.map(s => gcard('a', s, s, LA, G.armor[s].wt)).join('')}</div>
-      <h2>&#128141; Jewellery</h2><div class="gcards">${JEW_SLOTS.map(s => gcard('j', s, s, LJ)).join('')}</div>
+      <div class="gcards">${ARMOR_SLOTS.map(slot => gcard('a', slot, slot, LA, G.armor[slot].wt)).join('')}</div>
+      <h2>&#128141; Jewellery</h2><div class="gcards">${JEW_SLOTS.map(slot => gcard('j', slot, slot, LJ)).join('')}</div>
       <h2>&#10024; Heartrune</h2>
       <div class="slot wide">
         ${icoFor(G.rune, 'Heartrune') ? `<img class="ico big" src="${icoFor(G.rune, 'Heartrune')}" alt="">` : ''}
-        <select data-g="runev">${RVARIANTS.map(v => `<option ${G.runev === v ? 'selected' : ''}>${v}</option>`).join('')}</select>
-        <select data-g="rune">${RUNES.map(r => `<option ${G.rune === r ? 'selected' : ''}>${esc(r)}</option>`).join('')}</select>
+        <select data-g="runev">${RVARIANTS.map(entry => `<option ${G.runev === entry ? 'selected' : ''}>${entry}</option>`).join('')}</select>
+        <select data-g="rune">${RUNES.map(entry => `<option ${G.rune === entry ? 'selected' : ''}>${esc(entry)}</option>`).join('')}</select>
         <a class="wl" data-note="Heart Runes">What each one does &rarr;</a>
       </div>
 ` : ''}
       ${GTAB === 'trees' ? `      <h2>&#127795; Skill trees</h2>
-      ${[1, 2].map(n => skillTreeHTML(G['w' + n], G.trees[n], n) + abilPanel(n)).join('')}
+      ${[1, 2].map(entry => skillTreeHTML(G['w' + entry], G.trees[entry], entry) + abilPanel(entry)).join('')}
 ` : ''}
       ${GTAB === 'attrs' ? `      <h2>&#128202; Attributes</h2>
       <div class="slot wide attrs">${attrRowsHTML()}
@@ -5196,23 +5236,23 @@ function viewGear() {
           ['abs', 'Absorption', '%']
         ]
           .map(
-            ([k, l]) =>
-              `<tr><td>${l}</td><td class="r">${t[k] ? '+' + t[k].toFixed(1) + '%' : '&ndash;'}</td></tr>`
+            ([key, l]) =>
+              `<tr><td>${l}</td><td class="r">${sums[key] ? '+' + sums[key].toFixed(1) + '%' : '&ndash;'}</td></tr>`
           )
           .join('')}
       </tbody></table></div>
       <button class="mini go" id="tocalc">Send to the calculator &rarr;</button>
       <div class="callout note mini-co"><span class="ci">&#8505;</span><div><p>These are the numbers written on the perks, added up. Most only apply in a condition &mdash; on block, while exhausted, against a slowed target. Treat the total as "everything at once", which is your ceiling, not your average.</p></div></div>
-      ${warn.length ? `<h3>Stack checks</h3>${warn.map(w => `<div class="chk ${w.bad ? 'bad' : 'ok'}">${w.bad ? '&#9888;' : '&#10003;'} <b>${w.n}&times; ${esc(w.label)}</b> &mdash; ${esc(w.advice)}</div>`).join('')}` : ''}
+      ${warn.length ? `<h3>Stack checks</h3>${warn.map(entry => `<div class="chk ${entry.bad ? 'bad' : 'ok'}">${entry.bad ? '&#9888;' : '&#10003;'} <b>${entry.n}&times; ${esc(entry.label)}</b> &mdash; ${esc(entry.advice)}</div>`).join('')}` : ''}
       <h3>Items</h3>${
         [
           ['Weapon 1', G.w1item],
           ['Shield', G.shield],
           ['Weapon 2', G.w2item]
         ]
-          .concat(ARMOR_SLOTS.map(s => [s, G.armor[s].item]))
-          .concat(JEW_SLOTS.map(s => [s, G.jew[s].item]))
-          .filter(x => x[1])
+          .concat(ARMOR_SLOTS.map(slot => [slot, G.armor[slot].item]))
+          .concat(JEW_SLOTS.map(slot => [slot, G.jew[slot].item]))
+          .filter(entry => entry[1])
           .map(
             ([s, n]) =>
               `<div class="eq">${itemIcon(itemByName(n), 22)}<b>${esc(n)}</b><i>${s}</i>${(itemByName(n) || {}).src ? `<div>&#128205; ${esc(itemByName(n).src.slice(0, 2).join(' · '))}</div>` : ''}</div>`
@@ -5220,7 +5260,7 @@ function viewGear() {
           .join('') || '<p class="dimtx">No items picked &mdash; perks only.</p>'
       }
       <h3>Equipped perks (${chosen.length})</h3>
-      ${chosen.length ? chosen.map(c => `<div class="eq">${icoFor(c.name) ? `<img class="ico" src="${icoFor(c.name)}" alt="">` : ''}<b>${esc(c.name)}</b><i>${esc(c.where)}</i><div>${esc(c.p.d.slice(0, 150))}</div></div>`).join('') : '<p class="dimtx">Nothing equipped yet.</p>'}
+      ${chosen.length ? chosen.map(entry => `<div class="eq">${icoFor(entry.name) ? `<img class="ico" src="${icoFor(entry.name)}" alt="">` : ''}<b>${esc(entry.name)}</b><i>${esc(entry.where)}</i><div>${esc(entry.p.d.slice(0, 150))}</div></div>`).join('') : '<p class="dimtx">Nothing equipped yet.</p>'}
     </aside>
     ${slotEditorHTML({ w: wrow, a: arow, j: jrow })}
   </div>`
@@ -5255,29 +5295,29 @@ function pickerWire(root) {
         if (PKPOP && PKPOP.inp === inp) pickerClose();
       }, 150)
     );
-    inp.addEventListener('keydown', e => {
+    inp.addEventListener('keydown', event => {
       if (!PKPOP || PKPOP.inp !== inp) {
-        if (e.key === 'ArrowDown') {
+        if (event.key === 'ArrowDown') {
           pickerOpen(inp);
-          e.preventDefault();
+          event.preventDefault();
         }
         return;
       }
       const n = PKPOP.rows.length;
-      if (e.key === 'ArrowDown') {
+      if (event.key === 'ArrowDown') {
         PKPOP.i = Math.min(n - 1, PKPOP.i + 1);
         pickerHi();
-        e.preventDefault();
-      } else if (e.key === 'ArrowUp') {
+        event.preventDefault();
+      } else if (event.key === 'ArrowUp') {
         PKPOP.i = Math.max(0, PKPOP.i - 1);
         pickerHi();
-        e.preventDefault();
-      } else if (e.key === 'Enter') {
+        event.preventDefault();
+      } else if (event.key === 'Enter') {
         if (PKPOP.i >= 0 && PKPOP.rows[PKPOP.i]) {
-          e.preventDefault();
+          event.preventDefault();
           pickerPick(PKPOP.rows[PKPOP.i].v);
         }
-      } else if (e.key === 'Escape') {
+      } else if (event.key === 'Escape') {
         pickerClose();
       }
     });
@@ -5287,47 +5327,47 @@ function pickerWire(root) {
 function pickerOpen(inp, typed) {
   const dlEl = document.getElementById(inp.dataset.dl);
   if (!dlEl) return;
-  const q = (typed ? inp.value : '').trim().toLowerCase();
-  let all = [...dlEl.options].map(o => ({ v: o.value, d: o.textContent || '' }));
+  const text = (typed ? inp.value : '').trim().toLowerCase();
+  let all = [...dlEl.options].map(option => ({ v: option.value, d: option.textContent || '' }));
   const grp = inp.closest('.sockgrp');
   if (grp && inp.dataset.g && !/gem$/.test(inp.dataset.g)) {
     const taken = new Set(
       [...grp.querySelectorAll('input[data-g]')]
-        .filter(x => x !== inp && !/gem$/.test(x.dataset.g))
-        .map(x => perkBase(x.value))
+        .filter(element => element !== inp && !/gem$/.test(element.dataset.g))
+        .map(element => perkBase(element.value))
         .filter(Boolean)
         .concat((grp.dataset.fx || '').split('|').map(perkBase).filter(Boolean))
     );
     const tl = new Set(
       [...grp.querySelectorAll('input[data-g]')]
-        .filter(x => x !== inp && !/gem$/.test(x.dataset.g))
-        .map(x => labOf(x.value))
+        .filter(element => element !== inp && !/gem$/.test(element.dataset.g))
+        .map(element => labOf(element.value))
         .concat((grp.dataset.fx || '').split('|').map(labOf))
         .filter(Boolean)
     );
     if (taken.size || tl.size)
-      all = all.filter(o => !taken.has(perkBase(o.v)) && !(labOf(o.v) && tl.has(labOf(o.v))));
+      all = all.filter(entry => !taken.has(perkBase(entry.v)) && !(labOf(entry.v) && tl.has(labOf(entry.v))));
   }
   // a match is the typed text anywhere in the name or description, or every typed word starting a word of the name
   // (so "stopping power ii" finds "Stopping Powered II")
-  const qw = q.split(/\s+/).filter(Boolean);
-  const wordsHit = v => {
-    const vw = v.toLowerCase().split(/[\s'-]+/);
-    return qw.every(w => vw.some(x => x.startsWith(w)));
+  const parts = text.split(/\s+/).filter(Boolean);
+  const wordsHit = value => {
+    const innerParts = value.toLowerCase().split(/[\s'-]+/);
+    return parts.every(part => innerParts.some(innerPart => innerPart.startsWith(part)));
   };
-  const hit = q
+  const hit = text
     ? all
-        .filter(o => o.v.toLowerCase().includes(q) || o.d.toLowerCase().includes(q) || wordsHit(o.v))
-        .sort((a, b) => (a.v.toLowerCase().startsWith(q) ? 0 : 1) - (b.v.toLowerCase().startsWith(q) ? 0 : 1))
+        .filter(entry => entry.v.toLowerCase().includes(text) || entry.d.toLowerCase().includes(text) || wordsHit(entry.v))
+        .sort((first, second) => (first.v.toLowerCase().startsWith(text) ? 0 : 1) - (second.v.toLowerCase().startsWith(text) ? 0 : 1))
     : all;
   const rows = hit.slice(0, 80);
   if (!PKPOP) {
-    const el = document.createElement('div');
-    el.className = 'pkpop';
-    el.setAttribute('role', 'listbox');
-    el.id = 'pkpop';
-    document.body.appendChild(el);
-    PKPOP = { el };
+    const element = document.createElement('div');
+    element.className = 'pkpop';
+    element.setAttribute('role', 'listbox');
+    element.id = 'pkpop';
+    document.body.appendChild(element);
+    PKPOP = { el: element };
   }
   Object.assign(PKPOP, { inp, rows, i: -1 });
   inp.setAttribute('aria-expanded', 'true');
@@ -5339,28 +5379,28 @@ function pickerOpen(inp, typed) {
   };
   PKPOP.el.innerHTML = rows.length
     ? rows
-        .map((o, k) => {
-          const p = perkByName(o.v),
-            it = p ? null : itemByName(o.v),
-            ic = p ? icoFor(o.v) : '',
-            tn = p && TN[p.t];
-          const icon = it
-            ? itemIcon(it, 34)
-            : ic
-              ? `<img src="${ic}" alt="">`
+        .map((row, index) => {
+          const perk = perkByName(row.v),
+            item = perk ? null : itemByName(row.v),
+            icon2 = perk ? icoFor(row.v) : '',
+            tn = perk && TN[perk.t];
+          const icon = item
+            ? itemIcon(item, 34)
+            : icon2
+              ? `<img src="${icon2}" alt="">`
               : '<span class="pkpi none"></span>';
-          const desc = p && p.d ? p.d : o.d;
-          return `<div class="pkopt" role="option" id="pko${k}" data-k="${k}">${icon}<div class="pkot"><b>${esc(o.v)}${tn ? ` <span class="skt skt-${tn[1]}">${tn[0]}</span>` : ''}</b>${desc ? `<span>${esc(desc)}</span>` : ''}</div></div>`;
+          const desc = perk && perk.d ? perk.d : row.d;
+          return `<div class="pkopt" role="option" id="pko${index}" data-k="${index}">${icon}<div class="pkot"><b>${esc(row.v)}${tn ? ` <span class="skt skt-${tn[1]}">${tn[0]}</span>` : ''}</b>${desc ? `<span>${esc(desc)}</span>` : ''}</div></div>`;
         })
         .join('') +
       (hit.length > rows.length
         ? `<div class="pkmore">${hit.length - rows.length} more: keep typing to narrow it down</div>`
         : '')
     : '<div class="pkmore">Nothing matches. Clear the box to see everything.</div>';
-  PKPOP.el.querySelectorAll('.pkopt').forEach(r => {
-    r.onmousedown = e => {
-      e.preventDefault();
-      pickerPick(PKPOP.rows[+r.dataset.k].v);
+  PKPOP.el.querySelectorAll('.pkopt').forEach(row => {
+    row.onmousedown = event => {
+      event.preventDefault();
+      pickerPick(PKPOP.rows[+row.dataset.k].v);
     };
   });
   PKPOP.el.scrollTop = 0;
@@ -5369,33 +5409,33 @@ function pickerOpen(inp, typed) {
 // Position the picker under (or above) its input.
 function pickerPlace() {
   if (!PKPOP || !PKPOP.inp) return;
-  const r = PKPOP.inp.getBoundingClientRect(),
-    w = Math.min(innerWidth - 16, Math.max(r.width, 380));
-  const below = innerHeight - r.bottom,
-    up = below < 260 && r.top > below;
+  const rect = PKPOP.inp.getBoundingClientRect(),
+    w = Math.min(innerWidth - 16, Math.max(rect.width, 380));
+  const below = innerHeight - rect.bottom,
+    up = below < 260 && rect.top > below;
   Object.assign(PKPOP.el.style, {
-    left: Math.max(8, Math.min(r.left, innerWidth - w - 8)) + 'px',
+    left: Math.max(8, Math.min(rect.left, innerWidth - w - 8)) + 'px',
     width: w + 'px',
-    top: up ? '' : r.bottom + 4 + 'px',
-    bottom: up ? innerHeight - r.top + 4 + 'px' : '',
-    maxHeight: Math.min(460, Math.max(180, (up ? r.top : below) - 16)) + 'px',
+    top: up ? '' : rect.bottom + 4 + 'px',
+    bottom: up ? innerHeight - rect.top + 4 + 'px' : '',
+    maxHeight: Math.min(460, Math.max(180, (up ? rect.top : below) - 16)) + 'px',
     display: 'block'
   });
 }
 // Highlight the picker option chosen with the arrow keys.
 function pickerHi() {
-  PKPOP.el.querySelectorAll('.pkopt').forEach((r, k) => r.classList.toggle('hi', k === PKPOP.i));
-  const h = PKPOP.el.querySelector('.pkopt.hi');
-  if (h) {
-    h.scrollIntoView({ block: 'nearest' });
-    PKPOP.inp.setAttribute('aria-activedescendant', h.id);
+  PKPOP.el.querySelectorAll('.pkopt').forEach((row, index) => row.classList.toggle('hi', index === PKPOP.i));
+  const element = PKPOP.el.querySelector('.pkopt.hi');
+  if (element) {
+    element.scrollIntoView({ block: 'nearest' });
+    PKPOP.inp.setAttribute('aria-activedescendant', element.id);
   }
 }
 // Use the clicked option.
-function pickerPick(v) {
+function pickerPick(value) {
   const inp = PKPOP.inp;
   pickerClose();
-  inp.value = v;
+  inp.value = value;
   inp.dispatchEvent(new Event('change', { bubbles: true }));
 }
 // Close the picker.
@@ -5425,46 +5465,46 @@ function gearEvents() {
   gearUiEvents();
   pickerWire(document.getElementById('main'));
   document.querySelectorAll('[data-craftfind]').forEach(
-    el =>
-      (el.onclick = e => {
-        e.preventDefault();
-        craftItemByName(el.dataset.craftfind);
+    innerElement =>
+      (innerElement.onclick = event => {
+        event.preventDefault();
+        craftItemByName(innerElement.dataset.craftfind);
       })
   );
-  document.querySelectorAll('[data-gi]').forEach(el => {
-    el.onchange = () => {
+  document.querySelectorAll('[data-gi]').forEach(innerElement => {
+    innerElement.onchange = () => {
       if (GM_CLOSING) return; // a late "changed" from the popup being closed (see closeGModal)
-      const it = itemByName(el.value);
-      if (it) {
-        equipItem(it, true);
-        toast('Equipped ' + it.n + (cleanPerks(it).length ? ' and its perks' : ''));
+      const item = itemByName(innerElement.value);
+      if (item) {
+        equipItem(item, true);
+        toast('Equipped ' + item.n + (cleanPerks(item).length ? ' and its perks' : ''));
       } else {
-        setPath(el.dataset.gi, el.value);
+        setPath(innerElement.dataset.gi, innerElement.value);
         saveG();
       }
       openView('gear', false);
     };
   });
-  document.querySelectorAll('[data-g]').forEach(el => {
+  document.querySelectorAll('[data-g]').forEach(innerElement => {
     const h = () => {
-      const m = el.dataset.g.match(/^w([12])$/);
-      if (m && G['w' + m[1]] !== el.value) {
-        G.trees[m[1]] = [];
-        G.abil[m[1]] = [];
+      const match = innerElement.dataset.g.match(/^w([12])$/);
+      if (match && G['w' + match[1]] !== innerElement.value) {
+        G.trees[match[1]] = [];
+        G.abil[match[1]] = [];
       }
-      setPath(el.dataset.g, el.value);
+      setPath(innerElement.dataset.g, innerElement.value);
       G.note = '';
       saveG();
       openView('gear', false);
     };
-    if (el.tagName === 'SELECT') el.onchange = h;
-    else el.onchange = h;
+    if (innerElement.tagName === 'SELECT') innerElement.onchange = h;
+    else innerElement.onchange = h;
   });
   document.querySelectorAll('[data-abeq]').forEach(
-    el =>
-      (el.onclick = () => {
-        const n = el.dataset.abeq,
-          a = el.dataset.a,
+    innerElement =>
+      (innerElement.onclick = () => {
+        const n = innerElement.dataset.abeq,
+          a = innerElement.dataset.a,
           eq = (G.abil[n] || []).slice();
         if (eq.includes(a)) {
           toast(
@@ -5482,10 +5522,10 @@ function gearEvents() {
       })
   );
   document.querySelectorAll('[data-clear]').forEach(
-    b =>
-      (b.onclick = e => {
-        e.preventDefault();
-        setPath(b.dataset.clear, '');
+    button =>
+      (button.onclick = event => {
+        event.preventDefault();
+        setPath(button.dataset.clear, '');
         G.note = '';
         saveG();
         openView('gear', false);
@@ -5493,39 +5533,39 @@ function gearEvents() {
   );
   pickerize(document.getElementById('main'));
   document.querySelectorAll('[data-stn]').forEach(
-    el =>
-      (el.onclick = () => {
-        const n = el.dataset.stn,
-          nm = el.dataset.n,
-          wt = G['w' + n];
+    innerElement =>
+      (innerElement.onclick = () => {
+        const n = innerElement.dataset.stn,
+          itemName = innerElement.dataset.n,
+          weaponType = G['w' + n];
         const l = (G.trees[n] = G.trees[n] || []);
-        const ps = new Set(l);
-        const t = TREES[wt].find(t => t.nodes.some(x => x.n === nm));
-        const nd = t.nodes.find(x => x.n === nm);
-        if (ps.has(nm)) {
+        const picks = new Set(l);
+        const tree = TREES[weaponType].find(entry => entry.nodes.some(innerNode => innerNode.n === itemName));
+        const node = tree.nodes.find(innerNode => innerNode.n === itemName);
+        if (picks.has(itemName)) {
           // removing a node also removes everything that hangs off it
-          const drop = new Set([nm]);
-          t.nodes.forEach(x => {
-            if (x.k === 'U' && treeChain(t, x).includes(nm)) drop.add(x.n);
+          const drop = new Set([itemName]);
+          tree.nodes.forEach(innerNode => {
+            if (innerNode.k === 'U' && treeChain(tree, innerNode).includes(itemName)) drop.add(innerNode.n);
           });
-          let left = l.filter(x => !drop.has(x));
-          const ultN = t.nodes.find(x => x.k === 'X');
+          let left = l.filter(entry => !drop.has(entry));
+          const ultN = tree.nodes.find(innerNode => innerNode.k === 'X');
           if (
             ultN &&
             left.includes(ultN.n) &&
-            left.filter(x => t.nodes.some(y => y.n === x && y.k !== 'X')).length < 10
+            left.filter(entry => tree.nodes.some(innerNode => innerNode.n === entry && innerNode.k !== 'X')).length < 10
           ) {
-            left = left.filter(x => x !== ultN.n);
+            left = left.filter(entry => entry !== ultN.n);
             drop.add(ultN.n);
           }
           G.trees[n] = left;
-          if (drop.size > 1) toast('Also removed: ' + [...drop].filter(x => x !== nm).join(', '));
+          if (drop.size > 1) toast('Also removed: ' + [...drop].filter(entry => entry !== itemName).join(', '));
         } else {
-          const st = treeNodeState(t, nd, ps);
-          if (st === 'lock') {
-            const c = treeChain(t, nd);
+          const state = treeNodeState(tree, node, picks);
+          if (state === 'lock') {
+            const c = treeChain(tree, node);
             toast(
-              nd.k === 'X'
+              node.k === 'X'
                 ? 'The ultimate needs 10 points in this tree first'
                 : `Take ${c[c.length - 1]} first`
             );
@@ -5535,7 +5575,7 @@ function gearEvents() {
             toast('19 points used: remove one first');
             return;
           }
-          l.push(nm);
+          l.push(itemName);
         }
         syncAbil(n);
         saveG();
@@ -5543,9 +5583,9 @@ function gearEvents() {
       })
   );
   document.querySelectorAll('[data-gt]').forEach(
-    el =>
-      (el.onchange = () => {
-        G.attrs[el.dataset.gt] = Math.max(0, parseInt(el.value) || 0);
+    innerElement =>
+      (innerElement.onchange = () => {
+        G.attrs[innerElement.dataset.gt] = Math.max(0, parseInt(innerElement.value) || 0);
         saveG();
         openView('gear', false);
       })
@@ -5557,110 +5597,110 @@ function gearEvents() {
     lsv.onclick = () => {
       saveCurrentLoadout(document.getElementById('loname').value, document.getElementById('lomode').value);
     };
-  const ms = document.getElementById('modesel');
-  if (ms)
-    ms.onchange = () => {
-      G.mode = ms.value;
+  const element = document.getElementById('modesel');
+  if (element)
+    element.onchange = () => {
+      G.mode = element.value;
       saveG();
       openView('gear', false);
     };
-  const lp = document.getElementById('loadpreset');
-  if (lp)
-    lp.onclick = () => {
+  const element2 = document.getElementById('loadpreset');
+  if (element2)
+    element2.onclick = () => {
       const n = document.getElementById('presetsel').value;
       if (n.startsWith('c:')) {
         openSharedLo(n.slice(2));
         return;
       }
-      const L = parseLoadout(n);
-      if (L && Object.keys(L.slots).length) {
-        applyLoadout(n, L);
+      const loadout = parseLoadout(n);
+      if (loadout && Object.keys(loadout.slots).length) {
+        applyLoadout(n, loadout);
         saveG();
         openView('gear', false);
         toast('Loaded ' + n + ': every slot filled');
         return;
       }
-      const p = (PRESETS || []).find(x => x.name === n);
-      if (!p) return;
-      if (p.weapons[0]) G.w1 = p.weapons[0];
-      if (p.weapons[1]) G.w2 = p.weapons[1];
-      ARMOR_SLOTS.forEach(s => {
-        if (p.weights[s]) G.armor[s].wt = p.weights[s];
+      const preset = (PRESETS || []).find(innerPreset => innerPreset.name === n);
+      if (!preset) return;
+      if (preset.weapons[0]) G.w1 = preset.weapons[0];
+      if (preset.weapons[1]) G.w2 = preset.weapons[1];
+      ARMOR_SLOTS.forEach(slot => {
+        if (preset.weights[slot]) G.armor[slot].wt = preset.weights[slot];
       });
       // spread the named perks across armour slots, weapon charms first
-      const named = [...p.perks];
+      const named = [...preset.perks];
       // an "ability perk" names one of the chosen weapons' abilities, e.g. Fortifying Shield Rush
-      const abil = w => (CALC?.abilities?.[w] || []).map(a => a.n.toLowerCase());
-      const forW = w => named.find(x => abil(w).some(a => x.toLowerCase().includes(a)));
+      const abil = w => (CALC?.abilities?.[w] || []).map(entry => entry.n.toLowerCase());
+      const forW = w => named.find(entry => abil(w).some(innerEntry => entry.toLowerCase().includes(innerEntry)));
       const best = x => (x && perkByName(x + ' II') ? x + ' II' : x || '');
       const a1 = forW(G.w1),
         a2 = forW(G.w2);
       G.w1perk = best(a1);
       G.w2perk = best(a2);
       const used = new Set([a1, a2].filter(Boolean));
-      const gems = named.filter(x => {
-        const q = perkByName(x);
-        return q && q.t === 'Gem';
+      const gems = named.filter(entry => {
+        const perk = perkByName(entry);
+        return perk && perk.t === 'Gem';
       });
       G.w1gem = gems[0] || '';
       G.w2gem = gems[1] || '';
-      const armor = named.filter(x => {
-        const q = perkByName(x);
-        return q && q.t !== 'Gem' && !used.has(x);
+      const armor = named.filter(entry => {
+        const perk = perkByName(entry);
+        return perk && perk.t !== 'Gem' && !used.has(entry);
       });
-      let i = 0;
-      ARMOR_SLOTS.forEach(s => {
-        ['p1', 'p2', 'p3'].forEach(k => {
-          G.armor[s][k] = armor[i++] || '';
+      let index = 0;
+      ARMOR_SLOTS.forEach(slot => {
+        ['p1', 'p2', 'p3'].forEach(entry => {
+          G.armor[slot][entry] = armor[index++] || '';
         });
       });
-      if (p.rune) {
-        const bits = p.rune.split(' ');
+      if (preset.rune) {
+        const bits = preset.rune.split(' ');
         G.runev = bits.shift();
         G.rune = bits.join(' ').replace(/^Devourer$/, 'The Devourer');
       }
       // best-in-slot items from the note's table (fills their real perks)
-      ['w1item', 'w2item', 'shield'].forEach(k => (G[k] = ''));
-      ARMOR_SLOTS.forEach(s => (G.armor[s].item = ''));
-      JEW_SLOTS.forEach(s => (G.jew[s].item = ''));
+      ['w1item', 'w2item', 'shield'].forEach(entry => (G[entry] = ''));
+      ARMOR_SLOTS.forEach(slot => (G.armor[slot].item = ''));
+      JEW_SLOTS.forEach(slot => (G.jew[slot].item = ''));
       const got = [],
         miss = [];
-      bisFromNote(p.name).forEach(({ slot, item }) => {
+      bisFromNote(preset.name).forEach(({ slot, item }) => {
         if (/heartrune/i.test(slot)) return;
-        const it = resolveBis(item);
-        if (!it) {
+        const perk = resolveBis(item);
+        if (!perk) {
           if (!/^crafted/i.test(item)) miss.push(item.replace(/\s*\(.*$/, ''));
           return;
         }
-        if (/^(sword|main weapon)$/i.test(slot) && it.s === 'Weapon') {
-          G.w1 = WT2LOAD[it.t] || it.t;
+        if (/^(sword|main weapon)$/i.test(slot) && perk.s === 'Weapon') {
+          G.w1 = WT2LOAD[perk.t] || perk.t;
         }
-        if (/^second weapon$/i.test(slot) && it.s === 'Weapon') {
-          G.w2 = WT2LOAD[it.t] || it.t;
-          const perks = cleanPerks(it);
-          G.w2item = it.n;
+        if (/^second weapon$/i.test(slot) && perk.s === 'Weapon') {
+          G.w2 = WT2LOAD[perk.t] || perk.t;
+          const perks = cleanPerks(perk);
+          G.w2item = perk.n;
           G.w2p1 = perks[0] || '';
           G.w2p2 = perks[1] || '';
           G.w2p3 = perks[2] || '';
-          got.push(it.n);
+          got.push(perk.n);
           return;
         }
-        equipItem(it, true);
-        got.push(it.n);
+        equipItem(perk, true);
+        got.push(perk.n);
       });
       G.note =
-        `Loaded “${p.name}” — ${p.attrs || 'attributes in the note'}. Best-in-slot items equipped: ${got.length ? got.join(', ') : 'none named (crafted build)'}.` +
+        `Loaded “${preset.name}” — ${preset.attrs || 'attributes in the note'}. Best-in-slot items equipped: ${got.length ? got.join(', ') : 'none named (crafted build)'}.` +
         (miss.length ? ` Not found in the item list: ${miss.join(', ')}.` : '') +
         ` Slots marked "crafted" are left for you to fill.`;
       saveG();
       openView('gear', false);
-      toast('Loaded ' + p.name);
+      toast('Loaded ' + preset.name);
     };
-  const cl = document.getElementById('clearload');
-  if (cl)
-    cl.onclick = () => {
-      ARMOR_SLOTS.forEach(s =>
-        Object.assign(G.armor[s], {
+  const element3 = document.getElementById('clearload');
+  if (element3)
+    element3.onclick = () => {
+      ARMOR_SLOTS.forEach(slot =>
+        Object.assign(G.armor[slot], {
           item: '',
           gem: '',
           p1: '',
@@ -5673,8 +5713,8 @@ function gearEvents() {
           ch4: ''
         })
       );
-      JEW_SLOTS.forEach(s =>
-        Object.assign(G.jew[s], {
+      JEW_SLOTS.forEach(slot =>
+        Object.assign(G.jew[slot], {
           item: '',
           gem: '',
           p1: '',
@@ -5717,9 +5757,9 @@ function gearEvents() {
       saveG();
       openView('gear', false);
     };
-  const tc = document.getElementById('tocalc');
-  if (tc)
-    tc.onclick = () => {
+  const element4 = document.getElementById('tocalc');
+  if (element4)
+    element4.onclick = () => {
       loadoutToCalc(G);
       openView('calc');
       toast('Totals copied into the calculator');
@@ -5727,37 +5767,37 @@ function gearEvents() {
 }
 /* copy a loadout (the builder's current one, or a saved one) into the calculator */
 function loadoutToCalc(g) {
-  const { t } = totals(g);
-  C.emp = Math.min(50, Math.round(t.emp));
-  C.fort = Math.min(200, Math.round(t.fort));
-  C.tRend = Math.min(70, Math.round(t.rend));
-  const tb = [treeBonuses(g.w1, (g.trees || {})[1] || [])]; // the calculator models weapon 1
-  const tv = k => tb.reduce((s, b) => s + ((b[k] && b[k].always) || 0), 0);
-  C.critC = Math.min(100, Math.round(t.crit + tv('crit')));
-  C.critD = Math.round(t.critd + tv('critd'));
-  C.base = Math.round(t.dmg + tv('dmg'));
-  C.abs = Math.min(100, Math.round(t.abs));
+  const { t: sums } = totals(g);
+  C.emp = Math.min(50, Math.round(sums.emp));
+  C.fort = Math.min(200, Math.round(sums.fort));
+  C.tRend = Math.min(70, Math.round(sums.rend));
+  const table = [treeBonuses(g.w1, (g.trees || {})[1] || [])]; // the calculator models weapon 1
+  const tv = key => table.reduce((total, value) => total + ((value[key] && value[key].always) || 0), 0);
+  C.critC = Math.min(100, Math.round(sums.crit + tv('crit')));
+  C.critD = Math.round(sums.critd + tv('critd'));
+  C.base = Math.round(sums.dmg + tv('dmg'));
+  C.abs = Math.min(100, Math.round(sums.abs));
   const counts = {};
-  ARMOR_SLOTS.forEach(s => {
-    const w = (g.armor && g.armor[s] && g.armor[s].wt) || 'Medium';
+  ARMOR_SLOTS.forEach(slot => {
+    const w = (g.armor && g.armor[slot] && g.armor[slot].wt) || 'Medium';
     counts[w] = (counts[w] || 0) + 1;
   });
   C.weight = counts.Heavy >= 3 ? 'Heavy' : counts.Light >= 4 ? 'Light' : 'Medium';
   C.mit = WEIGHTS[C.weight];
   if (CALC?.abilities?.[g.w1]) {
     C.weapon = g.w1;
-    const l = CALC.abilities[g.w1];
-    if (l[0]) C.ability = l[0].n;
+    const ability = CALC.abilities[g.w1];
+    if (ability[0]) C.ability = ability[0].n;
   }
   const a = g.attrs || {};
-  if (Object.values(a).some(v => +v > 0))
+  if (Object.values(a).some(value => +value > 0))
     [
       ['STR', 'Str'],
       ['DEX', 'Dex'],
       ['INT', 'Int'],
       ['FOC', 'Foc'],
       ['CON', 'Con']
-    ].forEach(([k, c]) => (C[c] = Math.max(0, Math.min(500, parseInt(a[k]) || 0))));
+    ].forEach(([key, c]) => (C[c] = Math.max(0, Math.min(500, parseInt(a[key]) || 0))));
   saveC();
 }
 
@@ -5776,16 +5816,16 @@ const saveMYLO = () => {
 };
 // Send a request to the worker's /los endpoint (loadouts saved to your Discord login).
 async function loApi(body) {
-  const r = await fetch(CFG.worker + '/los', {
+  const response = await fetch(CFG.worker + '/los', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ pass: dPass(), ...body })
   });
   let d = {};
   try {
-    d = await r.json();
-  } catch (e) {}
-  if (!r.ok) throw Object.assign(new Error(d.error || 'error ' + r.status), { status: r.status });
+    d = await response.json();
+  } catch (error) {}
+  if (!response.ok) throw Object.assign(new Error(d.error || 'error ' + response.status), { status: response.status });
   return d;
 }
 // Upload your loadouts (waits a moment so quick changes are sent together).
@@ -5811,20 +5851,20 @@ function loSync() {
   LOUID = u.id;
   LOSTATE = 'loading';
   loApi({ op: 'get' })
-    .then(d => {
+    .then(result => {
       if (LOUID !== u.id) return;
-      const cloud = d.data && Array.isArray(d.data.los) ? d.data.los : [];
+      const cloud = result.data && Array.isArray(result.data.los) ? result.data.los : [];
       const byId = {};
-      cloud.forEach(x => (byId[x.id] = x));
+      cloud.forEach(entry => (byId[entry.id] = entry));
       let added = 0;
-      MYLO.forEach(x => {
-        const c = byId[x.id];
+      MYLO.forEach(entry => {
+        const c = byId[entry.id];
         if (!c) {
-          byId[x.id] = x;
+          byId[entry.id] = entry;
           added++;
-        } else if ((x.saved || '') > (c.saved || '')) byId[x.id] = x;
+        } else if ((entry.saved || '') > (c.saved || '')) byId[entry.id] = entry;
       });
-      MYLO = Object.values(byId).sort((a, b) => (b.saved || '').localeCompare(a.saved || ''));
+      MYLO = Object.values(byId).sort((first, second) => (second.saved || '').localeCompare(first.saved || ''));
       LS.set('nw_myloadouts', MYLO);
       LOSTATE = 'synced';
       if (added || MYLO.length !== cloud.length) loPush(true);
@@ -5851,15 +5891,15 @@ window.addEventListener('pagehide', () => {
             type: 'text/plain'
           })
         );
-    } catch (e) {}
+    } catch (error) {}
   }
 });
 // A copy of G that's safe to save.
 function snapG() {
-  const g = JSON.parse(JSON.stringify(G));
-  delete g.note;
-  delete g.mode;
-  return g;
+  const data = JSON.parse(JSON.stringify(G));
+  delete data.note;
+  delete data.mode;
+  return data;
 }
 const LO_TAGS = [
   'Open-world PvE',
@@ -5882,22 +5922,22 @@ const LO_TAGS = [
 const loTags = s =>
   (s || '')
     .split(/\s*[,·]\s*/)
-    .map(x => x.trim())
+    .map(part => part.trim())
     .filter(Boolean);
 // The mode drop-down for a saved loadout.
 function loTagSelect(id, val) {
-  return `<select id="${id}" class="lomode" title="What is this loadout for?"><option value="">Made for&hellip; (pick one)</option>${LO_TAGS.map(t => `<option ${val === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
+  return `<select id="${id}" class="lomode" title="What is this loadout for?"><option value="">Made for&hellip; (pick one)</option>${LO_TAGS.map(entry => `<option ${val === entry ? 'selected' : ''}>${esc(entry)}</option>`).join('')}</select>`;
 }
 // Save the builder as a named loadout.
 function saveCurrentLoadout(name, mode) {
   if (!mode) {
     toast('Pick what the loadout is for (open world, M3, OPR, war...) first');
-    const s = document.querySelector('.lomode');
-    if (s) s.focus();
+    const select = document.querySelector('.lomode');
+    if (select) select.focus();
     return null;
   }
   name = (name || '').trim() || `${G.w1} + ${G.w2}`;
-  const ex = MYLO.find(x => x.name.toLowerCase() === name.toLowerCase());
+  const ex = MYLO.find(entry => entry.name.toLowerCase() === name.toLowerCase());
   const rec = { id: ex ? ex.id : 'l' + Date.now(), name, mode, saved: new Date().toISOString(), g: snapG() };
   if (ex) Object.assign(ex, rec);
   else MYLO.unshift(rec);
@@ -5909,10 +5949,10 @@ function saveCurrentLoadout(name, mode) {
 // a shared loadout comes from someone else's link: keep only the expected shapes and safe values
 function cleanLo(g) {
   g = JSON.parse(JSON.stringify(g || {}));
-  const str = v => (typeof v === 'string' ? v.slice(0, 120) : '');
+  const str = value => (typeof value === 'string' ? value.slice(0, 120) : '');
   const out = {};
   const wl = CALC ? Object.keys(CALC.abilities) : [];
-  ['w1', 'w2'].forEach(k => (out[k] = !wl.length || wl.includes(g[k]) ? str(g[k]) : wl[0]));
+  ['w1', 'w2'].forEach(entry => (out[entry] = !wl.length || wl.includes(g[entry]) ? str(g[entry]) : wl[0]));
   [
     'w1gem',
     'w2gem',
@@ -5937,11 +5977,11 @@ function cleanLo(g) {
     'w2p4',
     'rune',
     'runev'
-  ].forEach(k => (out[k] = str(g[k])));
+  ].forEach(entry => (out[entry] = str(g[entry])));
   out.armor = {};
-  ARMOR_SLOTS.forEach(s => {
-    const a = (g.armor || {})[s] || {};
-    out.armor[s] = {
+  ARMOR_SLOTS.forEach(slot => {
+    const a = (g.armor || {})[slot] || {};
+    out.armor[slot] = {
       wt: ['Light', 'Medium', 'Heavy'].includes(a.wt) ? a.wt : 'Heavy',
       item: str(a.item),
       gem: str(a.gem),
@@ -5956,9 +5996,9 @@ function cleanLo(g) {
     };
   });
   out.jew = {};
-  JEW_SLOTS.forEach(s => {
-    const a = (g.jew || {})[s] || {};
-    out.jew[s] = {
+  JEW_SLOTS.forEach(slot => {
+    const a = (g.jew || {})[slot] || {};
+    out.jew[slot] = {
       item: str(a.item),
       gem: str(a.gem),
       p1: str(a.p1),
@@ -5971,19 +6011,19 @@ function cleanLo(g) {
       ch4: str(a.ch4)
     };
   });
-  const arr = v =>
-    Array.isArray(v)
-      ? v
-          .filter(x => typeof x === 'string')
-          .map(x => x.slice(0, 80))
+  const arr = value =>
+    Array.isArray(value)
+      ? value
+          .filter(entry => typeof entry === 'string')
+          .map(entry => entry.slice(0, 80))
           .slice(0, 40)
       : [];
   out.abil = { 1: arr((g.abil || {})[1]).slice(0, 3), 2: arr((g.abil || {})[2]).slice(0, 3) };
   out.trees = { 1: arr((g.trees || {})[1]), 2: arr((g.trees || {})[2]) };
   out.attrs = {};
-  ['STR', 'DEX', 'INT', 'FOC', 'CON'].forEach(k => {
-    const n = parseInt((g.attrs || {})[k], 10);
-    out.attrs[k] = isFinite(n) ? Math.max(0, Math.min(500, n)) : 0;
+  ['STR', 'DEX', 'INT', 'FOC', 'CON'].forEach(entry => {
+    const n = parseInt((g.attrs || {})[entry], 10);
+    out.attrs[entry] = isFinite(n) ? Math.max(0, Math.min(500, n)) : 0;
   });
   return out;
 }
@@ -5992,13 +6032,13 @@ function applyLo(g, label) {
   g = s10Fix(g);
   LS.set('nw_gear_prev', snapG()); // keep what was in the builder, just in case
   const mode = G.mode;
-  Object.keys(G).forEach(k => delete G[k]);
+  Object.keys(G).forEach(key => delete G[key]);
   Object.assign(G, cleanLo(g), { mode });
-  ARMOR_SLOTS.forEach(s => {
-    if (G.armor[s].ch === undefined) G.armor[s].ch = '';
+  ARMOR_SLOTS.forEach(slot => {
+    if (G.armor[slot].ch === undefined) G.armor[slot].ch = '';
   });
-  JEW_SLOTS.forEach(s => {
-    if (G.jew[s].ch === undefined) G.jew[s].ch = '';
+  JEW_SLOTS.forEach(slot => {
+    if (G.jew[slot].ch === undefined) G.jew[slot].ch = '';
   });
   if (!G.abil) G.abil = { 1: [], 2: [] };
   if (!G.trees) G.trees = { 1: [], 2: [] };
@@ -6014,14 +6054,14 @@ async function encodeLo(rec) {
     tag = 'j';
   if (typeof CompressionStream !== 'undefined') {
     try {
-      const cs = new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'));
-      bytes = new Uint8Array(await new Response(cs).arrayBuffer());
+      const computedStyle = new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+      bytes = new Uint8Array(await new Response(computedStyle).arrayBuffer());
       tag = 'z';
-    } catch (e) {}
+    } catch (error) {}
   }
-  let s = '';
-  for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
-  return tag + btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  let encoded = '';
+  for (let index = 0; index < bytes.length; index++) encoded += String.fromCharCode(bytes[index]);
+  return tag + btoa(encoded).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 // Unpack a share-link text into a loadout.
 async function decodeLo(str) {
@@ -6047,43 +6087,43 @@ async function shareLink(rec) {
   return shareBase() + '#lo=' + (await encodeLo(rec));
 }
 // Copy text to the clipboard.
-async function copyText(t) {
+async function copyText(text) {
   try {
-    await navigator.clipboard.writeText(t);
+    await navigator.clipboard.writeText(text);
     return true;
-  } catch (e) {
+  } catch (error) {
     return false;
   }
 }
 // Open a loadout from a share link.
 async function openSharedLo(code) {
   try {
-    const d = await decodeLo(code);
-    applyLo(d.g, d.n + (d.by ? ' by ' + d.by : ''));
-    G.note = `Shared loadout “${d.n}”${d.by ? ' by ' + d.by : ''}${d.m ? ' (' + d.m + ')' : ''}. Press 💾 Save to keep a copy in Your loadouts.`;
+    const item = await decodeLo(code);
+    applyLo(item.g, item.n + (item.by ? ' by ' + item.by : ''));
+    G.note = `Shared loadout “${item.n}”${item.by ? ' by ' + item.by : ''}${item.m ? ' (' + item.m + ')' : ''}. Press 💾 Save to keep a copy in Your loadouts.`;
     saveG();
     openView('gear', false);
     toast('Opened a shared loadout');
-  } catch (e) {
+  } catch (error) {
     toast('That loadout link is damaged or incomplete');
   }
 }
 let COMMUNITY = []; // community.json in the GitHub repo, written by the owner's Review page
 // Community loadouts: site ones plus submitted ones.
 function communityLos() {
-  const out = COMMUNITY.map(x => ({ ...x, src: 'site' }));
-  const p = NAMES['Community Loadouts'];
-  if (p)
-    tableRows(META[p].body)
+  const out = COMMUNITY.map(loadout => ({ ...loadout, src: 'site' }));
+  const notePath = NAMES['Community Loadouts'];
+  if (notePath)
+    tableRows(META[notePath].body)
       .slice(1)
-      .forEach(r => {
-        const m = r.join(' ').match(/#lo=([A-Za-z0-9_-]+)/);
-        if (m && !out.some(x => x.code === m[1]))
+      .forEach(entry => {
+        const match = entry.join(' ').match(/#lo=([A-Za-z0-9_-]+)/);
+        if (match && !out.some(innerEntry => innerEntry.code === match[1]))
           out.push({
-            name: r[0].replace(/\[|\]/g, ''),
-            by: r[1] || '',
-            mode: r[2] || '',
-            code: m[1],
+            name: entry[0].replace(/\[|\]/g, ''),
+            by: entry[1] || '',
+            mode: entry[2] || '',
+            code: match[1],
             src: 'note'
           });
       });
@@ -6096,26 +6136,26 @@ const ghToken = () => LS.get('nw_gh_token', '');
 // Call the GitHub API with your token.
 async function gh(path, opts = {}) {
   const h = { Accept: 'application/vnd.github+json' };
-  const t = ghToken();
-  if (t) h.Authorization = 'Bearer ' + t;
+  const token = ghToken();
+  if (token) h.Authorization = 'Bearer ' + token;
   if (opts.body) h['Content-Type'] = 'application/json';
-  const r = await fetch('https://api.github.com/repos/' + GH.owner + '/' + GH.repo + path, {
+  const response = await fetch('https://api.github.com/repos/' + GH.owner + '/' + GH.repo + path, {
     ...opts,
     headers: h,
     cache: 'no-store'
   });
-  if (!r.ok) {
+  if (!response.ok) {
     let m = '';
     try {
-      m = (await r.json()).message;
-    } catch (e) {}
-    throw new Error(r.status + ' ' + (m || r.statusText));
+      m = (await response.json()).message;
+    } catch (error) {}
+    throw new Error(response.status + ' ' + (m || response.statusText));
   }
-  return r.status === 204 ? null : r.json();
+  return response.status === 204 ? null : response.json();
 }
 // Base64 encode / decode that copes with any characters.
-const b64e = s => btoa(unescape(encodeURIComponent(s))),
-  b64d = s => decodeURIComponent(escape(atob(s.replace(/\n/g, ''))));
+const b64e = text => btoa(unescape(encodeURIComponent(text))),
+  b64d = text => decodeURIComponent(escape(atob(text.replace(/\n/g, ''))));
 /* ---------- pictures of a loadout for Discord posts (drawn on a canvas, sent as PNG) ---------- */
 const RARCOL = { Artifact: '#e8913a', Named: '#d9a84e', Set: '#5fbf6a', PVP: '#d65c5c', Faction: '#6fa8dc' };
 const _imgC = {};
@@ -6124,66 +6164,66 @@ function loadImg(src) {
   if (!src) return Promise.resolve(null);
   if (!_imgC[src])
     _imgC[src] = new Promise(res => {
-      const im = new Image();
-      im.onload = () => res(im);
-      im.onerror = () => res(null);
-      im.src = src;
+      const image = new Image();
+      image.onload = () => res(image);
+      image.onerror = () => res(null);
+      image.src = src;
     });
   return _imgC[src];
 }
 // Draw an item picture on a canvas.
-async function drawItemIcon(cx, it, x, y, sz) {
-  if (!ITEMDB || !it || it.x < 0 || !SPRITES.length) return false;
+async function drawItemIcon(ctx, item, x, y, sz) {
+  if (!ITEMDB || !item || item.x < 0 || !SPRITES.length) return false;
   const T = ITEMDB.tile,
     C = ITEMDB.cols,
-    sheet = Math.floor(it.x / ITEMDB.per),
-    j = it.x % ITEMDB.per;
-  const im = await loadImg(SPRITES[sheet]);
-  if (!im) return false;
-  cx.drawImage(im, (j % C) * T, Math.floor(j / C) * T, T, T, x, y, sz, sz);
+    sheet = Math.floor(item.x / ITEMDB.per),
+    innerIndex = item.x % ITEMDB.per;
+  const image = await loadImg(SPRITES[sheet]);
+  if (!image) return false;
+  ctx.drawImage(image, (innerIndex % C) * T, Math.floor(innerIndex / C) * T, T, T, x, y, sz, sz);
   return true;
 }
 // Shorten text to fit a width on a canvas.
-function fitText(cx, t, w) {
-  t = String(t || '');
-  if (cx.measureText(t).width <= w) return t;
-  while (t.length > 1 && cx.measureText(t + '…').width > w) t = t.slice(0, -1);
-  return t + '…';
+function fitText(ctx, text, w) {
+  text = String(text || '');
+  if (ctx.measureText(text).width <= w) return text;
+  while (text.length > 1 && ctx.measureText(text + '…').width > w) text = text.slice(0, -1);
+  return text + '…';
 }
 // Draw a rounded rectangle on a canvas.
-function rrect(cx, x, y, w, h, r) {
-  cx.beginPath();
-  cx.moveTo(x + r, y);
-  cx.arcTo(x + w, y, x + w, y + h, r);
-  cx.arcTo(x + w, y + h, x, y + h, r);
-  cx.arcTo(x, y + h, x, y, r);
-  cx.arcTo(x, y, x + w, y, r);
-  cx.closePath();
+function rrect(ctx, x, y, width, height, radius) {
+  ctx.beginPath();
+  ctx.moveTo(x + radius, y);
+  ctx.arcTo(x + width, y, x + width, y + height, radius);
+  ctx.arcTo(x + width, y + height, x, y + height, radius);
+  ctx.arcTo(x, y + height, x, y, radius);
+  ctx.arcTo(x, y, x + width, y, radius);
+  ctx.closePath();
 }
 const FONT = '"Segoe UI",Roboto,Arial,sans-serif';
 // Start a picture card: background, title, subtitle.
 function cardBase(w, h, title, sub) {
-  const cv = document.createElement('canvas');
-  cv.width = w;
-  cv.height = h;
-  const cx = cv.getContext('2d');
-  const gr = cx.createLinearGradient(0, 0, 0, h);
+  const element = document.createElement('canvas');
+  element.width = w;
+  element.height = h;
+  const ctx = element.getContext('2d');
+  const gr = ctx.createLinearGradient(0, 0, 0, h);
   gr.addColorStop(0, '#1a1f2a');
   gr.addColorStop(1, '#10141c');
-  cx.fillStyle = gr;
-  cx.fillRect(0, 0, w, h);
-  cx.fillStyle = '#d9a84e';
-  cx.fillRect(0, 0, w, 4);
-  cx.font = '700 26px ' + FONT;
-  cx.fillStyle = '#f0d9a8';
-  cx.textBaseline = 'top';
-  cx.fillText(fitText(cx, title, w - 48), 24, 18);
+  ctx.fillStyle = gr;
+  ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = '#d9a84e';
+  ctx.fillRect(0, 0, w, 4);
+  ctx.font = '700 26px ' + FONT;
+  ctx.fillStyle = '#f0d9a8';
+  ctx.textBaseline = 'top';
+  ctx.fillText(fitText(ctx, title, w - 48), 24, 18);
   if (sub) {
-    cx.font = '15px ' + FONT;
-    cx.fillStyle = '#9aa3b2';
-    cx.fillText(fitText(cx, sub, w - 48), 24, 52);
+    ctx.font = '15px ' + FONT;
+    ctx.fillStyle = '#9aa3b2';
+    ctx.fillText(fitText(ctx, sub, w - 48), 24, 52);
   }
-  return { cv, cx };
+  return { cv: element, cx: ctx };
 }
 // Draw the loadout picture card posted to Discord.
 async function gearCard(rec) {
@@ -6207,10 +6247,10 @@ async function gearCard(rec) {
     ch: perks(g.w2perk, g.w2off, g.w2c3, g.w2c4).join(', ')
   });
   rows.push({ h: 'Armour' });
-  ARMOR_SLOTS.forEach(sl => {
-    const a = g.armor[sl] || {};
+  ARMOR_SLOTS.forEach(slot => {
+    const a = g.armor[slot] || {};
     rows.push({
-      slot: sl + (a.wt ? ' · ' + a.wt : ''),
+      slot: slot + (a.wt ? ' · ' + a.wt : ''),
       item: a.item,
       gem: a.gem,
       perks: perks(a.p1, a.p2, a.p3, a.p4),
@@ -6218,10 +6258,10 @@ async function gearCard(rec) {
     });
   });
   rows.push({ h: 'Jewelry' });
-  JEW_SLOTS.forEach(sl => {
-    const a = g.jew[sl] || {};
+  JEW_SLOTS.forEach(slot => {
+    const a = g.jew[slot] || {};
     rows.push({
-      slot: sl,
+      slot: slot,
       item: a.item,
       gem: a.gem,
       perks: perks(a.p1, a.p2, a.p3, a.p4),
@@ -6231,90 +6271,90 @@ async function gearCard(rec) {
   const W = 1000,
     RH = 58,
     HH = 34;
-  const H = 96 + rows.reduce((t, r) => t + (r.h ? HH : RH), 0) + 120;
-  const { cv, cx } = cardBase(
+  const H = 96 + rows.reduce((total, row) => total + (row.h ? HH : RH), 0) + 120;
+  const { cv: canvas, cx: ctx } = cardBase(
     W,
     H,
     rec.name,
     [rec.mode, rec.by ? 'by ' + rec.by : ''].filter(Boolean).join('  ·  ')
   );
   let y = 88;
-  for (const r of rows) {
-    if (r.h) {
-      cx.font = '700 13px ' + FONT;
-      cx.fillStyle = '#d9a84e';
-      cx.fillText(r.h.toUpperCase(), 24, y + 12);
-      cx.fillStyle = '#2a3140';
-      cx.fillRect(
-        24 + cx.measureText(r.h.toUpperCase()).width + 10,
+  for (const row of rows) {
+    if (row.h) {
+      ctx.font = '700 13px ' + FONT;
+      ctx.fillStyle = '#d9a84e';
+      ctx.fillText(row.h.toUpperCase(), 24, y + 12);
+      ctx.fillStyle = '#2a3140';
+      ctx.fillRect(
+        24 + ctx.measureText(row.h.toUpperCase()).width + 10,
         y + 19,
-        W - 60 - cx.measureText(r.h.toUpperCase()).width,
+        W - 60 - ctx.measureText(row.h.toUpperCase()).width,
         1
       );
       y += HH;
       continue;
     }
-    cx.fillStyle = '#161b25';
-    rrect(cx, 20, y + 3, W - 40, RH - 6, 8);
-    cx.fill();
-    const it = r.item ? itemByName(r.item) : null;
-    cx.fillStyle = '#232a37';
-    rrect(cx, 28, y + 8, 42, 42, 6);
-    cx.fill();
-    await drawItemIcon(cx, it, 29, y + 9, 40);
-    cx.font = '12px ' + FONT;
-    cx.fillStyle = '#8a93a3';
-    cx.fillText(fitText(cx, r.slot, 250), 82, y + 9);
-    cx.font = '600 16px ' + FONT;
-    cx.fillStyle = it ? RARCOL[it.r] || '#e8e4da' : r.item ? '#e8e4da' : '#6b7383';
-    cx.fillText(fitText(cx, r.item || 'Any', 260), 82, y + 27);
+    ctx.fillStyle = '#161b25';
+    rrect(ctx, 20, y + 3, W - 40, RH - 6, 8);
+    ctx.fill();
+    const item = row.item ? itemByName(row.item) : null;
+    ctx.fillStyle = '#232a37';
+    rrect(ctx, 28, y + 8, 42, 42, 6);
+    ctx.fill();
+    await drawItemIcon(ctx, item, 29, y + 9, 40);
+    ctx.font = '12px ' + FONT;
+    ctx.fillStyle = '#8a93a3';
+    ctx.fillText(fitText(ctx, row.slot, 250), 82, y + 9);
+    ctx.font = '600 16px ' + FONT;
+    ctx.fillStyle = item ? RARCOL[item.r] || '#e8e4da' : row.item ? '#e8e4da' : '#6b7383';
+    ctx.fillText(fitText(ctx, row.item || 'Any', 260), 82, y + 27);
     // gem + perks + charm with small icons
     let x = 360;
     const line = [];
-    if (r.gem) line.push({ t: r.gem, gem: 1 });
-    (r.perks || []).forEach(p => line.push({ t: p }));
-    if (r.ch) line.push({ t: r.ch, ch: 1 });
-    cx.font = '13.5px ' + FONT;
+    if (row.gem) line.push({ t: row.gem, gem: 1 });
+    (row.perks || []).forEach(perk => line.push({ t: perk }));
+    if (row.ch) line.push({ t: row.ch, ch: 1 });
+    ctx.font = '13.5px ' + FONT;
     for (const p of line) {
       if (x > W - 60) break;
-      const ic = icoFor(p.t);
-      const im = ic ? await loadImg(ic) : null;
-      if (im) {
-        cx.drawImage(im, x, y + 19, 20, 20);
+      const iconUrl = icoFor(p.t);
+      const image = iconUrl ? await loadImg(iconUrl) : null;
+      if (image) {
+        ctx.drawImage(image, x, y + 19, 20, 20);
         x += 24;
       }
-      cx.fillStyle = p.gem ? '#7fc4e8' : p.ch ? '#c9a6ff' : '#d6d0c4';
-      const t = fitText(cx, p.t.replace(/\s{2,}.*/, ''), Math.min(210, W - 40 - x));
-      cx.fillText(t, x, y + 21);
-      x += cx.measureText(t).width + 18;
+      ctx.fillStyle = p.gem ? '#7fc4e8' : p.ch ? '#c9a6ff' : '#d6d0c4';
+      const fitted = fitText(ctx, p.t.replace(/\s{2,}.*/, ''), Math.min(210, W - 40 - x));
+      ctx.fillText(fitted, x, y + 21);
+      x += ctx.measureText(fitted).width + 18;
     }
     y += RH;
   }
   // attributes, rune and perk totals
   y += 8;
-  cx.fillStyle = '#161b25';
-  rrect(cx, 20, y, W - 40, 96, 8);
-  cx.fill();
-  cx.font = '700 13px ' + FONT;
-  cx.fillStyle = '#d9a84e';
-  cx.fillText('ATTRIBUTES', 36, y + 12);
-  cx.fillText('HEARTRUNE', 560, y + 12);
+  ctx.fillStyle = '#161b25';
+  rrect(ctx, 20, y, W - 40, 96, 8);
+  ctx.fill();
+  ctx.font = '700 13px ' + FONT;
+  ctx.fillStyle = '#d9a84e';
+  ctx.fillText('ATTRIBUTES', 36, y + 12);
+  ctx.fillText('HEARTRUNE', 560, y + 12);
   const at = g.attrs || {};
   let ax = 36;
-  ['STR', 'DEX', 'INT', 'FOC', 'CON'].forEach(k => {
-    cx.font = '12px ' + FONT;
-    cx.fillStyle = '#8a93a3';
-    cx.fillText(k, ax, y + 36);
-    cx.font = '700 20px ' + FONT;
-    cx.fillStyle = '#e8e4da';
-    cx.fillText(String(at[k] || 0), ax, y + 52);
+  ['STR', 'DEX', 'INT', 'FOC', 'CON'].forEach(entry => {
+    ctx.font = '12px ' + FONT;
+    ctx.fillStyle = '#8a93a3';
+    ctx.fillText(entry, ax, y + 36);
+    ctx.font = '700 20px ' + FONT;
+    ctx.fillStyle = '#e8e4da';
+    ctx.fillText(String(at[entry] || 0), ax, y + 52);
     ax += 96;
   });
-  cx.font = '600 16px ' + FONT;
-  cx.fillStyle = '#e8e4da';
-  cx.fillText(fitText(cx, [g.runev, g.rune].filter(Boolean).join(' ') || '—', 400), 560, y + 36);
+  ctx.font = '600 16px ' + FONT;
+  ctx.fillStyle = '#e8e4da';
+  ctx.fillText(fitText(ctx, [g.runev, g.rune].filter(Boolean).join(' ') || '—', 400), 560, y + 36);
   const T = totals(g).t,
-    lb = {
+    label2 = {
       fort: 'Fortify',
       emp: 'Empower',
       rend: 'Rend',
@@ -6325,22 +6365,22 @@ async function gearCard(rec) {
       abs: 'Absorb',
       wkn: 'Weaken'
     };
-  const tl = Object.keys(lb)
-    .filter(k => T[k])
-    .map(k => lb[k] + ' ' + +T[k].toFixed(1) + '%');
-  cx.font = '13.5px ' + FONT;
-  cx.fillStyle = '#9aa3b2';
-  cx.fillText(fitText(cx, tl.length ? 'From perks: ' + tl.join(' · ') : '', W - 600), 560, y + 62);
-  return cv;
+  const keys = Object.keys(label2)
+    .filter(key => T[key])
+    .map(key => label2[key] + ' ' + +T[key].toFixed(1) + '%');
+  ctx.font = '13.5px ' + FONT;
+  ctx.fillStyle = '#9aa3b2';
+  ctx.fillText(fitText(ctx, keys.length ? 'From perks: ' + keys.join(' · ') : '', W - 600), 560, y + 62);
+  return canvas;
 }
 // Draw the skill tree picture card.
 async function treesCard(rec) {
   const g = rec.g,
-    ws = [1, 2].map(n => ({
-      n,
-      wt: g['w' + n],
-      picks: new Set((g.trees || {})[n] || []),
-      ab: (g.abil || {})[n] || []
+    weapons = [1, 2].map(entry => ({
+      n: entry,
+      wt: g['w' + entry],
+      picks: new Set((g.trees || {})[entry] || []),
+      ab: (g.abil || {})[entry] || []
     }));
   const P = 50,
     C = 22,
@@ -6348,95 +6388,95 @@ async function treesCard(rec) {
     BW = 2 * TW + 20,
     W = 24 * 2 + BW * 2 + 30,
     H = 540;
-  const { cv, cx } = cardBase(W, H, rec.name + '  ·  skill trees', ws.map(w => w.wt).join('  +  '));
-  for (const [wi, w] of ws.entries()) {
-    const ox = 24 + wi * (BW + 30),
-      oy = 88,
-      tr = (TREES || {})[w.wt] || [];
-    const pts = tr.reduce((s, t) => s + t.nodes.filter(nd => w.picks.has(nd.n)).length, 0);
-    cx.font = '700 17px ' + FONT;
-    cx.fillStyle = '#f0d9a8';
-    cx.fillText(w.wt, ox, oy);
-    const tw = cx.measureText(w.wt).width;
-    cx.font = '14px ' + FONT;
-    cx.fillStyle = pts > 19 ? '#e06c6c' : '#9aa3b2';
-    cx.fillText(pts + ' / 19 points', ox + tw + 12, oy + 2);
+  const { cv: canvas, cx: ctx } = cardBase(W, H, rec.name + '  ·  skill trees', weapons.map(weapon => weapon.wt).join('  +  '));
+  for (const [key, value] of weapons.entries()) {
+    const offsetX = 24 + key * (BW + 30),
+      offsetY = 88,
+      tr = (TREES || {})[value.wt] || [];
+    const pts = tr.reduce((total, innerValue) => total + innerValue.nodes.filter(node => value.picks.has(node.n)).length, 0);
+    ctx.font = '700 17px ' + FONT;
+    ctx.fillStyle = '#f0d9a8';
+    ctx.fillText(value.wt, offsetX, offsetY);
+    const tw = ctx.measureText(value.wt).width;
+    ctx.font = '14px ' + FONT;
+    ctx.fillStyle = pts > 19 ? '#e06c6c' : '#9aa3b2';
+    ctx.fillText(pts + ' / 19 points', offsetX + tw + 12, offsetY + 2);
     // chosen abilities
-    let ax = ox;
-    cx.font = '13px ' + FONT;
-    for (const a of w.ab) {
-      const ic = icoFor(a, w.wt),
-        im = ic ? await loadImg(ic) : null;
-      if (im) cx.drawImage(im, ax, oy + 26, 22, 22);
-      cx.fillStyle = '#d6d0c4';
-      const t = fitText(cx, a, 140);
-      cx.fillText(t, ax + (im ? 26 : 0), oy + 30);
-      ax += (im ? 26 : 0) + cx.measureText(t).width + 16;
+    let ax = offsetX;
+    ctx.font = '13px ' + FONT;
+    for (const a of value.ab) {
+      const iconUrl = icoFor(a, value.wt),
+        image = iconUrl ? await loadImg(iconUrl) : null;
+      if (image) ctx.drawImage(image, ax, offsetY + 26, 22, 22);
+      ctx.fillStyle = '#d6d0c4';
+      const fitted = fitText(ctx, a, 140);
+      ctx.fillText(fitted, ax + (image ? 26 : 0), offsetY + 30);
+      ax += (image ? 26 : 0) + ctx.measureText(fitted).width + 16;
     }
-    for (const [ti, t] of tr.entries()) {
-      const tx = ox + ti * (TW + 20),
-        ty = oy + 62;
-      cx.fillStyle = '#161b25';
-      rrect(cx, tx, ty, TW, H - ty - 14, 10);
-      cx.fill();
-      const n = t.nodes.filter(nd => w.picks.has(nd.n)).length;
-      cx.font = '600 13px ' + FONT;
-      cx.fillStyle = '#d9a84e';
-      cx.fillText(fitText(cx, t.t + '  ·  ' + n, TW - 20), tx + 10, ty + 8);
+    for (const [innerKey, innerValue] of tr.entries()) {
+      const tx = offsetX + innerKey * (TW + 20),
+        ty = offsetY + 62;
+      ctx.fillStyle = '#161b25';
+      rrect(ctx, tx, ty, TW, H - ty - 14, 10);
+      ctx.fill();
+      const n = innerValue.nodes.filter(node => value.picks.has(node.n)).length;
+      ctx.font = '600 13px ' + FONT;
+      ctx.fillStyle = '#d9a84e';
+      ctx.fillText(fitText(ctx, innerValue.t + '  ·  ' + n, TW - 20), tx + 10, ty + 8);
       const gx = tx + 8,
         gy = ty + 34,
         at = {};
-      t.nodes.forEach(nd => (at[nd.n] = nd));
-      t.nodes
-        .filter(nd => nd.k === 'A')
-        .forEach(a => {
-          const ch = [a].concat(t.nodes.filter(x => x.k === 'U' && x.p === a.n).sort((x, y) => x.r - y.r));
-          for (let i = 1; i < ch.length; i++) {
-            const p = ch[i - 1],
-              q = ch[i],
-              lit = w.picks.has(p.n) && w.picks.has(q.n);
-            cx.strokeStyle = lit ? '#d9a84e' : '#2c3443';
-            cx.lineWidth = lit ? 3 : 2;
-            cx.beginPath();
-            cx.moveTo(gx + p.c * P + C, gy + p.r * P + C);
-            cx.lineTo(gx + q.c * P + C, gy + q.r * P + C);
-            cx.stroke();
+      innerValue.nodes.forEach(node => (at[node.n] = node));
+      innerValue.nodes
+        .filter(node => node.k === 'A')
+        .forEach(node => {
+          const charm = [node].concat(innerValue.nodes.filter(innerNode => innerNode.k === 'U' && innerNode.p === node.n).sort((first, second) => first.r - second.r));
+          for (let index = 1; index < charm.length; index++) {
+            const innerNode = charm[index - 1],
+              node2 = charm[index],
+              lit = value.picks.has(innerNode.n) && value.picks.has(node2.n);
+            ctx.strokeStyle = lit ? '#d9a84e' : '#2c3443';
+            ctx.lineWidth = lit ? 3 : 2;
+            ctx.beginPath();
+            ctx.moveTo(gx + innerNode.c * P + C, gy + innerNode.r * P + C);
+            ctx.lineTo(gx + node2.c * P + C, gy + node2.r * P + C);
+            ctx.stroke();
           }
         });
-      for (const nd of t.nodes) {
-        const on = w.picks.has(nd.n),
-          r = nd.k === 'X' ? 21 : nd.k === 'A' ? 19 : 15,
-          x = gx + nd.c * P + C,
-          y = gy + nd.r * P + C;
-        cx.save();
-        cx.globalAlpha = on ? 1 : 0.28;
-        cx.beginPath();
-        cx.arc(x, y, r, 0, 7);
-        cx.fillStyle = '#0d1118';
-        cx.fill();
-        const ic = icoFor(nd.n, w.wt),
-          im = ic ? await loadImg(ic) : null;
-        if (im) {
-          cx.save();
-          cx.beginPath();
-          cx.arc(x, y, r - 2, 0, 7);
-          cx.clip();
-          cx.drawImage(im, x - r + 2, y - r + 2, (r - 2) * 2, (r - 2) * 2);
-          cx.restore();
+      for (const node of innerValue.nodes) {
+        const on = value.picks.has(node.n),
+          r = node.k === 'X' ? 21 : node.k === 'A' ? 19 : 15,
+          x = gx + node.c * P + C,
+          y = gy + node.r * P + C;
+        ctx.save();
+        ctx.globalAlpha = on ? 1 : 0.28;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, 7);
+        ctx.fillStyle = '#0d1118';
+        ctx.fill();
+        const iconUrl = icoFor(node.n, value.wt),
+          image = iconUrl ? await loadImg(iconUrl) : null;
+        if (image) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(x, y, r - 2, 0, 7);
+          ctx.clip();
+          ctx.drawImage(image, x - r + 2, y - r + 2, (r - 2) * 2, (r - 2) * 2);
+          ctx.restore();
         }
-        cx.beginPath();
-        cx.arc(x, y, r, 0, 7);
-        cx.lineWidth = on ? 3 : 1.5;
-        cx.strokeStyle = on ? (nd.k === 'X' ? '#ff9d4d' : '#d9a84e') : '#3a4252';
-        cx.stroke();
-        cx.restore();
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, 7);
+        ctx.lineWidth = on ? 3 : 1.5;
+        ctx.strokeStyle = on ? (node.k === 'X' ? '#ff9d4d' : '#d9a84e') : '#3a4252';
+        ctx.stroke();
+        ctx.restore();
       }
     }
   }
-  return cv;
+  return canvas;
 }
 // A canvas as base64 PNG data.
-const cvB64 = cv => cv.toDataURL('image/png').split(',')[1];
+const cvB64 = canvas => canvas.toDataURL('image/png').split(',')[1];
 // Both picture cards for a loadout.
 async function loPictures(rec) {
   return [
@@ -6469,13 +6509,13 @@ let CFG = { worker: '' }; // site-config.json: {"worker":"https://...workers.dev
 // Load community.json (shared loadouts).
 async function loadCommunity() {
   try {
-    const r = await fetch('community.json', { cache: 'no-cache' });
-    if (r.ok) COMMUNITY = await r.json();
-  } catch (e) {}
+    const response = await fetch('community.json', { cache: 'no-cache' });
+    if (response.ok) COMMUNITY = await response.json();
+  } catch (error) {}
   try {
-    const r = await fetch('site-config.json', { cache: 'no-cache' });
-    if (r.ok) CFG = Object.assign(CFG, await r.json());
-  } catch (e) {}
+    const response = await fetch('site-config.json', { cache: 'no-cache' });
+    if (response.ok) CFG = Object.assign(CFG, await response.json());
+  } catch (error) {}
   CFG.worker = (CFG.worker || '').replace(/\/+$/, '');
   CFG.gateway = (CFG.gateway || '').replace(/\/+$/, '');
 }
@@ -6483,18 +6523,18 @@ async function loadCommunity() {
 const dPass = () => LS.get('nw_discord', '');
 // The logged-in Discord user (name, id, avatar) or null.
 function dUser() {
-  const p = dPass();
-  if (!p) return null;
+  const notePath = dPass();
+  if (!notePath) return null;
   try {
-    let s = p.split('.')[0].replace(/-/g, '+').replace(/_/g, '/');
-    while (s.length % 4) s += '=';
-    const o = JSON.parse(decodeURIComponent(escape(atob(s))));
-    if (o.exp < Date.now()) {
+    let base64 = notePath.split('.')[0].replace(/-/g, '+').replace(/_/g, '/');
+    while (base64.length % 4) base64 += '=';
+    const data = JSON.parse(decodeURIComponent(escape(atob(base64))));
+    if (data.exp < Date.now()) {
       LS.del('nw_discord');
       return null;
     }
-    return o;
-  } catch (e) {
+    return data;
+  } catch (error) {
     return null;
   }
 }
@@ -6511,7 +6551,7 @@ function dAvatar(u) {
   let n = 0;
   try {
     n = Number((BigInt(u.id) >> 22n) % 6n);
-  } catch (e) {}
+  } catch (error) {}
   return 'https://cdn.discordapp.com/embed/avatars/' + n + '.png';
 }
 // Address of the Discord login.
@@ -6524,24 +6564,24 @@ function rememberReturn() {
 }
 // Draw the account button (log in / your name) in the top bar.
 function renderAcct() {
-  const el = document.getElementById('acct');
-  if (!el) return;
+  const element = document.getElementById('acct');
+  if (!element) return;
   if (!CFG.worker) {
-    el.innerHTML = '';
+    element.innerHTML = '';
     return;
   }
-  const u = dUser();
-  if (!u) {
-    el.innerHTML = `<a class="acctin" id="acctlogin" href="${esc(loginHref())}" title="Log in with Discord"><span class="dlogo">&#9673;</span> Log in</a>`;
+  const user = dUser();
+  if (!user) {
+    element.innerHTML = `<a class="acctin" id="acctlogin" href="${esc(loginHref())}" title="Log in with Discord"><span class="dlogo">&#9673;</span> Log in</a>`;
     document.getElementById('acctlogin').onclick = rememberReturn;
     return;
   }
   const own = !!(OWNER && OWNER.owner);
-  const letter = esc((u.name || '?').trim().charAt(0).toUpperCase() || '?');
-  el.innerHTML = `<div class="drop right acctd"><button class="nb acctnb" title="${esc(u.name)}"><span class="avw"><span class="avl">${letter}</span>${u.av ? `<img class="av" src="${esc(dAvatar(u))}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span><span class="acn">${esc(u.name)}</span>${own ? '<span class="ownb">owner</span>' : ''}<span class="car">&#9662;</span></button>
-    <div class="menu"><div class="mh">Logged in with Discord</div><div class="mn"><b>${esc(u.name)}</b> <span class="dimtx">@${esc(u.user || '')}</span></div>
-      ${u.av ? '' : `<div class="mn tiny">No profile picture in this login. ${OWNER && OWNER.owner ? 'Check the helper page says <b>Version 3</b>, then log out and back in.' : 'Log out and back in to load it.'}</div>`}
-      <div class="mn tiny">Your Discord ID: <code>${esc(u.id)}</code> <button class="mini tiny" id="acctid">Copy</button></div>
+  const letter = esc((user.name || '?').trim().charAt(0).toUpperCase() || '?');
+  element.innerHTML = `<div class="drop right acctd"><button class="nb acctnb" title="${esc(user.name)}"><span class="avw"><span class="avl">${letter}</span>${user.av ? `<img class="av" src="${esc(dAvatar(user))}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span><span class="acn">${esc(user.name)}</span>${own ? '<span class="ownb">owner</span>' : ''}<span class="car">&#9662;</span></button>
+    <div class="menu"><div class="mh">Logged in with Discord</div><div class="mn"><b>${esc(user.name)}</b> <span class="dimtx">@${esc(user.user || '')}</span></div>
+      ${user.av ? '' : `<div class="mn tiny">No profile picture in this login. ${OWNER && OWNER.owner ? 'Check the helper page says <b>Version 3</b>, then log out and back in.' : 'Log out and back in to load it.'}</div>`}
+      <div class="mn tiny">Your Discord ID: <code>${esc(user.id)}</code> <button class="mini tiny" id="acctid">Copy</button></div>
       <a class="mi" data-view="myloadouts">&#128190; Your loadouts</a>
       ${own ? `<a class="mi" data-view="admin">&#128736; Admin</a><div class="mn tiny">You can edit this site: use <b>&#9998; Edit</b> on any page, <b>&#9881;</b> (top right) for the look, and drag tabs to reorder.</div>` : ''}
       <a class="mi" id="acctout">&#8617; Log out</a></div></div>`;
@@ -6549,29 +6589,29 @@ function renderAcct() {
     LS.del('nw_discord');
     location.reload();
   };
-  const ci = document.getElementById('acctid');
-  if (ci)
-    ci.onclick = async e => {
-      e.stopPropagation();
+  const element2 = document.getElementById('acctid');
+  if (element2)
+    element2.onclick = async event => {
+      event.stopPropagation();
       try {
-        await navigator.clipboard.writeText(u.id);
+        await navigator.clipboard.writeText(user.id);
         toast('Copied your Discord ID');
       } catch (err) {
-        toast('Your Discord ID is ' + u.id);
+        toast('Your Discord ID is ' + user.id);
       }
     };
 }
 // Finish a Discord login when the worker sends you back.
-function handleAuthHash(h) {
-  if (h.startsWith('discord=')) {
-    LS.set('nw_discord', h.slice(8));
+function handleAuthHash(text) {
+  if (text.startsWith('discord=')) {
+    LS.set('nw_discord', text.slice(8));
     OWNER = null;
-    const u = dUser();
+    const user = dUser();
     const after = LS.get('nw_after_login', '') || 'myloadouts';
     LS.del('nw_after_login');
     try {
       history.replaceState(null, '', '#' + after);
-    } catch (e) {}
+    } catch (error) {}
     if (
       [
         'builds',
@@ -6592,20 +6632,20 @@ function handleAuthHash(h) {
     )
       openView(after, false);
     else {
-      const hit = Object.keys(NAMES).find(n => slug(n) === after);
+      const hit = Object.keys(NAMES).find(key => slug(key) === after);
       hit ? openNote(hit, false) : openView('myloadouts', false);
     }
     renderAcct();
     if (typeof renderPinMenu === 'function') renderPinMenu();
-    toast(u ? 'Logged in as ' + u.name : 'Logged in');
+    toast(user ? 'Logged in as ' + user.name : 'Logged in');
     return true;
   }
-  if (h.startsWith('error=login')) {
+  if (text.startsWith('error=login')) {
     try {
       history.replaceState(null, '', '#myloadouts');
-    } catch (e) {}
+    } catch (error) {}
     openView('myloadouts', false);
-    const why = (h.match(/why=([a-z]+)/) || [])[1] || '';
+    const why = (text.match(/why=([a-z]+)/) || [])[1] || '';
     const WHY = {
       discord: 'you cancelled on Discord',
       nocode: 'Discord sent nothing back',
@@ -6621,13 +6661,13 @@ function handleAuthHash(h) {
 }
 // Submit a loadout to the community list through the worker.
 async function submitViaHelper(rec) {
-  const u = dUser();
-  if (!u) {
+  const user = dUser();
+  if (!user) {
     toast('Log in with Discord first (top right)');
     return;
   }
   const code = await encodeLo(rec);
-  const r = await fetch(CFG.worker + '/submit', {
+  const response = await fetch(CFG.worker + '/submit', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -6640,12 +6680,12 @@ async function submitViaHelper(rec) {
   });
   let d = {};
   try {
-    d = await r.json();
-  } catch (e) {}
-  if (r.ok) toast('Submitted! The site owner will review it.');
+    d = await response.json();
+  } catch (error) {}
+  if (response.ok) toast('Submitted! The site owner will review it.');
   else {
-    if (r.status === 401) LS.del('nw_discord');
-    toast(d.error || 'Could not submit (' + r.status + ')');
+    if (response.status === 401) LS.del('nw_discord');
+    toast(d.error || 'Could not submit (' + response.status + ')');
     openView('myloadouts', false);
   }
 }
@@ -6653,20 +6693,20 @@ async function submitViaHelper(rec) {
 let OWNER = null; // null = not checked yet, {owner:true/false,name}
 // Owner-only requests to the worker (/own); the worker checks it's really you.
 async function ownerApi(action, data = {}) {
-  const r = await fetch(CFG.worker + '/owner', {
+  const response = await fetch(CFG.worker + '/owner', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ pass: dPass(), action, ...data })
   });
   let d = {};
   try {
-    d = await r.json();
-  } catch (e) {}
-  if (r.status === 401) {
+    d = await response.json();
+  } catch (error) {}
+  if (response.status === 401) {
     LS.del('nw_discord');
     OWNER = null;
   }
-  if (!r.ok) throw new Error(d.error || 'helper said ' + r.status);
+  if (!response.ok) throw new Error(d.error || 'helper said ' + response.status);
   return d;
 }
 // True when owner actions can go through the worker.
@@ -6679,8 +6719,8 @@ async function checkOwner() {
   }
   try {
     OWNER = await ownerApi('whoami');
-  } catch (e) {
-    OWNER = { owner: false, err: e.message };
+  } catch (error) {
+    OWNER = { owner: false, err: error.message };
   }
   renderAcct();
   if (OWNER && OWNER.owner && typeof topnav === 'function') topnav();
@@ -6700,25 +6740,25 @@ async function submitIssueUrl(rec) {
 // Owner: loadouts waiting for approval.
 async function listSubmissions() {
   const l = viaHelper()
-    ? (await ownerApi('submissions')).issues.map(i => ({ ...i, user: { login: i.login } }))
+    ? (await ownerApi('submissions')).issues.map(issue => ({ ...issue, user: { login: issue.login } }))
     : await gh('/issues?state=open&per_page=50');
   return l
-    .filter(i => !i.pull_request && /^\[Loadout\]/i.test(i.title))
-    .map(i => {
-      const m = (i.body || '').match(/#lo=([A-Za-z0-9_-]+)/);
-      const by = ((i.body || '').match(/\*\*By:\*\*\s*(.+)/) || [, ''])[1].trim();
-      const mode = ((i.body || '').match(/\*\*Mode:\*\*\s*(.+)/) || [, ''])[1].trim();
-      const did = ((i.body || '').match(/\(id (\d{5,25})\)/) || [, ''])[1];
+    .filter(index => !index.pull_request && /^\[Loadout\]/i.test(index.title))
+    .map(index => {
+      const match = (index.body || '').match(/#lo=([A-Za-z0-9_-]+)/);
+      const by = ((index.body || '').match(/\*\*By:\*\*\s*(.+)/) || [, ''])[1].trim();
+      const mode = ((index.body || '').match(/\*\*Mode:\*\*\s*(.+)/) || [, ''])[1].trim();
+      const did = ((index.body || '').match(/\(id (\d{5,25})\)/) || [, ''])[1];
       return {
-        num: i.number,
+        num: index.number,
         did,
-        title: i.title.replace(/^\[Loadout\]\s*/i, ''),
-        user: i.user.login,
+        title: index.title.replace(/^\[Loadout\]\s*/i, ''),
+        user: index.user.login,
         by: /^\(your/.test(by) ? '' : by,
         mode: /^\(say/.test(mode) ? '' : mode,
-        code: m ? m[1] : '',
-        url: i.html_url,
-        at: i.created_at
+        code: match ? match[1] : '',
+        url: index.html_url,
+        at: index.created_at
       };
     });
 }
@@ -6730,8 +6770,8 @@ async function writeCommunity(fn, msg) {
     const f = await gh('/contents/community.json');
     sha = f.sha;
     list = JSON.parse(b64d(f.content));
-  } catch (e) {
-    if (!/^404/.test(e.message)) throw e;
+  } catch (error) {
+    if (!/^404/.test(error.message)) throw error;
   }
   list = fn(list);
   await gh('/contents/community.json', {
@@ -6749,13 +6789,13 @@ async function writeCommunity(fn, msg) {
 // Owner: approve a submitted loadout.
 async function publishToCommunity(entry, issueNum) {
   if (viaHelper()) {
-    const d = await ownerApi('publish', { entry, issue: issueNum || 0 });
-    COMMUNITY = d.community;
+    const reply = await ownerApi('publish', { entry, issue: issueNum || 0 });
+    COMMUNITY = reply.community;
     topnav();
     return;
   }
   await writeCommunity(l => {
-    l = l.filter(x => x.code !== entry.code);
+    l = l.filter(innerEntry => innerEntry.code !== entry.code);
     l.unshift({
       name: entry.name,
       by: entry.by || '',
@@ -6775,18 +6815,18 @@ async function publishToCommunity(entry, issueNum) {
         method: 'PATCH',
         body: JSON.stringify({ state: 'closed', state_reason: 'completed' })
       });
-    } catch (e) {}
+    } catch (error) {}
   }
 }
 // Owner: remove a community loadout.
 async function removeFromCommunity(code) {
   if (viaHelper()) {
-    const d = await ownerApi('remove', { code });
-    COMMUNITY = d.community;
+    const reply = await ownerApi('remove', { code });
+    COMMUNITY = reply.community;
     topnav();
     return;
   }
-  await writeCommunity(l => l.filter(x => x.code !== code), 'Remove community loadout');
+  await writeCommunity(l => l.filter(entry => entry.code !== code), 'Remove community loadout');
 }
 // Owner: reject a submitted loadout.
 async function rejectSubmission(num) {
@@ -6825,7 +6865,7 @@ function serverGate() {
       : '<p class="dimtx">Loading your servers&hellip;</p>';
   if (!BOTCH.guilds.length)
     return '<p class="dimtx">The bot isn\'t in a server yet. Add it from the Discord bot tab.</p>';
-  if (!AMG || !BOTCH.guilds.some(g => g.id === AMG)) AMG = BOTCH.guilds[0].id;
+  if (!AMG || !BOTCH.guilds.some(guild => guild.id === AMG)) AMG = BOTCH.guilds[0].id;
   if (GI === null || GI.guild !== AMG)
     return GIERR ? `<p class="bad">${esc(GIERR)}</p>` : '<p class="dimtx">Loading server details&hellip;</p>';
   return '';
@@ -6833,7 +6873,7 @@ function serverGate() {
 // Drop-down to choose which Discord server.
 function serverPick() {
   return BOTCH.guilds.length > 1
-    ? `<label class="lof"><span>Server</span><select id="amguild">${BOTCH.guilds.map(g => `<option value="${g.id}" ${g.id === AMG ? 'selected' : ''}>${esc(g.name)}</option>`).join('')}</select></label>`
+    ? `<label class="lof"><span>Server</span><select id="amguild">${BOTCH.guilds.map(guild => `<option value="${guild.id}" ${guild.id === AMG ? 'selected' : ''}>${esc(guild.name)}</option>`).join('')}</select></label>`
     : `<div class="dimtx">Server: <b>${esc(BOTCH.guilds[0].name)}</b></div>`;
 }
 // Load the Discord server's channels and roles.
@@ -6841,10 +6881,10 @@ async function loadGuildInfo() {
   GIERR = '';
   const g = AMG;
   try {
-    const d = await ownerApi('guildinfo', { guild: g });
-    GI = { guild: g, ...d };
-  } catch (e) {
-    GIERR = e.message;
+    const reply = await ownerApi('guildinfo', { guild: g });
+    GI = { guild: g, ...reply };
+  } catch (error) {
+    GIERR = error.message;
     GI = null;
   }
   if (current?.kind === 'view' && current.v === 'admin' && ['advanced', 'roles', 'live'].includes(ADMTAB))
@@ -6854,8 +6894,8 @@ async function loadGuildInfo() {
 const optsOf = (list, sel) =>
   list
     .map(
-      x =>
-        `<option value="${x.id}" ${(sel || []).includes(x.id) ? 'selected' : ''}>${esc(x.name)}${x.cat ? ' (' + esc(x.cat) + ')' : ''}</option>`
+      entry =>
+        `<option value="${entry.id}" ${(sel || []).includes(entry.id) ? 'selected' : ''}>${esc(entry.name)}${entry.cat ? ' (' + esc(entry.cat) + ')' : ''}</option>`
     )
     .join('');
 
@@ -6871,8 +6911,8 @@ async function loadLive() {
   LIVEERR = '';
   try {
     LIVECFG = (await ownerApi('liveget')).live;
-  } catch (e) {
-    LIVEERR = e.message;
+  } catch (error) {
+    LIVEERR = error.message;
     LIVECFG = null;
   }
   if (current?.kind === 'view' && current.v === 'admin' && ADMTAB === 'live') openView('admin', false);
@@ -6886,11 +6926,11 @@ async function loadLiveStatus(path) {
     return;
   }
   try {
-    const r = await fetch(gwURL() + (path || '/status'), { cache: 'no-store' });
-    LIVEST = await r.json();
-  } catch (e) {
+    const response = await fetch(gwURL() + (path || '/status'), { cache: 'no-store' });
+    LIVEST = await response.json();
+  } catch (error) {
     LIVEST = null;
-    LIVESTERR = e.message;
+    LIVESTERR = error.message;
   }
   if (current?.kind === 'view' && current.v === 'admin' && ADMTAB === 'live') openView('admin', false);
 }
@@ -6916,10 +6956,10 @@ function liveView() {
           : st.stopped
             ? '&#128308; Stopped'
             : '&#128993; ' + esc(st.state);
-  const on = (id, v, label) =>
-    `<label class="amon"><input type="checkbox" id="${id}" ${v ? 'checked' : ''}> ${label}</label>`;
-  const num = (id, v, label, min, max) =>
-    `<label class="lof"><span>${label}</span><input type="number" class="pk" id="${id}" min="${min}" max="${max}" value="${v}"></label>`;
+  const on = (id, value, label) =>
+    `<label class="amon"><input type="checkbox" id="${id}" ${value ? 'checked' : ''}> ${label}</label>`;
+  const num = (id, value, label, min, max) =>
+    `<label class="lof"><span>${label}</span><input type="number" class="pk" id="${id}" min="${min}" max="${max}" value="${value}"></label>`;
   const TO = [
     [0, 'No timeout'],
     [60, '1 minute'],
@@ -6930,10 +6970,10 @@ function liveView() {
     [86400, '1 day'],
     [604800, '1 week']
   ];
-  const to = (id, v, label) =>
-    `<label class="lof"><span>${label || 'Time them out for'}</span><select id="${id}">${TO.map(([x, l]) => `<option value="${x}" ${+v === x ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`;
-  const card = (t, inner, full) =>
-    `<div class="slot lcard"${full ? ' style="grid-column:1/-1"' : ''}><div class="sh">${t}</div>${inner}</div>`;
+  const to = (id, value, label) =>
+    `<label class="lof"><span>${label || 'Time them out for'}</span><select id="${id}">${TO.map(([x, l]) => `<option value="${x}" ${+value === x ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`;
+  const card = (title, inner, full) =>
+    `<div class="slot lcard"${full ? ' style="grid-column:1/-1"' : ''}><div class="sh">${title}</div>${inner}</div>`;
   return `<p class="dimtx">The live bot stays connected to Discord all the time, so it shows as <b>Online</b> and can react to messages as they're sent. It runs as its own small Cloudflare worker (<code>nw-vault-gateway</code>) and picks up changes here within about 2 minutes.</p>
   <div class="slots lobar">
    ${card(
@@ -6953,7 +6993,7 @@ function liveView() {
        ['competing', 'Competing in'],
        ['custom', 'Custom text']
      ]
-       .map(([v, l]) => `<option value="${v}" ${L.presence.type === v ? 'selected' : ''}>${l}</option>`)
+       .map(([value, l]) => `<option value="${value}" ${L.presence.type === value ? 'selected' : ''}>${l}</option>`)
        .join('')}</select></label>
      <label class="lof"><span>Text</span><input class="pk" id="lv_ptext" maxlength="100" value="${esc(L.presence.text)}"></label></div>`
    )}
@@ -6968,7 +7008,7 @@ function liveView() {
        ['kick', 'Kick'],
        ['ban', 'Ban']
      ]
-       .map(([v, l]) => `<option value="${v}" ${L.violations.action === v ? 'selected' : ''}>${l}</option>`)
+       .map(([value, l]) => `<option value="${value}" ${L.violations.action === value ? 'selected' : ''}>${l}</option>`)
        .join('')}</select></label>${to('lv_vioto', L.violations.timeout, 'Timeout length')}</div>
      <p class="dimtx tiny">Spam, repeats and anything Discord AutoMod blocks all count as violations.</p>`
    )}
@@ -7010,58 +7050,58 @@ function advView() {
   const A = GI.advanced,
     chOpts = sel =>
       `<optgroup label="Categories">${optsOf(GI.categories, sel)}</optgroup><optgroup label="Channels">${optsOf(GI.channels, sel)}</optgroup>`;
-  const lines = v => esc((v || []).join('\n'));
-  const rule = (r, i, k) => {
-    const p = `${i}:${k}:`;
+  const lines = value => esc((value || []).join('\n'));
+  const rule = (r, index, key) => {
+    const prefix = `${index}:${key}:`;
     const listLabel = {
       words: 'Words or phrases (one per line; *word* also matches inside other words)',
       sites: 'Websites (one per line)',
       names: 'Words not allowed in names (one per line)'
     }[r.type];
     return `<div class="advrule ${r.enabled ? '' : 'off'}">
-      <div class="advhd"><input class="pk advname" data-adv="${p}name" value="${esc(r.name)}" placeholder="Rule name"><label class="amon"><input type="checkbox" data-adv="${p}enabled" ${r.enabled ? 'checked' : ''}> On</label><button class="mini" data-advdel="${i}:${k}">Delete rule</button></div>
-      <div class="two"><label class="lof"><span>Trigger</span><select data-adv="${p}type" data-advre="1">${ADV_T.map(([v, l]) => `<option value="${v}" ${r.type === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-        ${r.type === 'names' ? `<div class="dimtx tiny" style="align-self:end">Blocks members whose name contains these words from chatting until they change it.</div>` : `<label class="lof"><span>Then time them out for</span><select data-adv="${p}timeout">${ADV_TO.map(([v, l]) => `<option value="${v}" ${r.timeout === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`}</div>
-      ${listLabel ? `<label class="lof"><span>${listLabel}</span><textarea class="pk amta" data-adv="${p}list">${lines(r.list)}</textarea></label>` : ''}
-      ${['links', 'invites', 'words', 'names'].includes(r.type) ? `<label class="lof"><span>${r.type === 'links' ? 'Approved sites' : r.type === 'invites' ? 'Allowed invite codes' : 'Let these through anyway'} (one per line)</span><textarea class="pk amta" data-adv="${p}allow">${lines(r.allow)}</textarea></label>` : ''}
-      ${r.type === 'words' || r.type === 'names' ? `<details class="tiny"><summary>Advanced: patterns (regex, up to 10)</summary><textarea class="pk amta" data-adv="${p}regex">${lines(r.regex)}</textarea></details>` : ''}
-      <div class="two">${r.type !== 'names' ? `<label class="lof"><span>Message the member sees</span><input class="pk" data-adv="${p}message" maxlength="150" value="${esc(r.message)}" placeholder="Blocked by the server's rules."></label>` : '<span></span>'}
-        <label class="amon" style="align-self:end"><input type="checkbox" data-adv="${p}alert" ${r.alert ? 'checked' : ''}> Send an alert to the log channel</label></div></div>`;
+      <div class="advhd"><input class="pk advname" data-adv="${prefix}name" value="${esc(r.name)}" placeholder="Rule name"><label class="amon"><input type="checkbox" data-adv="${prefix}enabled" ${r.enabled ? 'checked' : ''}> On</label><button class="mini" data-advdel="${index}:${key}">Delete rule</button></div>
+      <div class="two"><label class="lof"><span>Trigger</span><select data-adv="${prefix}type" data-advre="1">${ADV_T.map(([value, l]) => `<option value="${value}" ${r.type === value ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+        ${r.type === 'names' ? `<div class="dimtx tiny" style="align-self:end">Blocks members whose name contains these words from chatting until they change it.</div>` : `<label class="lof"><span>Then time them out for</span><select data-adv="${prefix}timeout">${ADV_TO.map(([value, l]) => `<option value="${value}" ${r.timeout === value ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`}</div>
+      ${listLabel ? `<label class="lof"><span>${listLabel}</span><textarea class="pk amta" data-adv="${prefix}list">${lines(r.list)}</textarea></label>` : ''}
+      ${['links', 'invites', 'words', 'names'].includes(r.type) ? `<label class="lof"><span>${r.type === 'links' ? 'Approved sites' : r.type === 'invites' ? 'Allowed invite codes' : 'Let these through anyway'} (one per line)</span><textarea class="pk amta" data-adv="${prefix}allow">${lines(r.allow)}</textarea></label>` : ''}
+      ${r.type === 'words' || r.type === 'names' ? `<details class="tiny"><summary>Advanced: patterns (regex, up to 10)</summary><textarea class="pk amta" data-adv="${prefix}regex">${lines(r.regex)}</textarea></details>` : ''}
+      <div class="two">${r.type !== 'names' ? `<label class="lof"><span>Message the member sees</span><input class="pk" data-adv="${prefix}message" maxlength="150" value="${esc(r.message)}" placeholder="Blocked by the server's rules."></label>` : '<span></span>'}
+        <label class="amon" style="align-self:end"><input type="checkbox" data-adv="${prefix}alert" ${r.alert ? 'checked' : ''}> Send an alert to the log channel</label></div></div>`;
   };
-  const rs = (x, i) => `<div class="slot lcard advrs" style="grid-column:1/-1">
-     <div class="advhd"><span class="sh">Ruleset</span><input class="pk advname" data-adv="${i}::name" value="${esc(x.name)}" placeholder="Ruleset name"><label class="amon"><input type="checkbox" data-adv="${i}::enabled" ${x.enabled ? 'checked' : ''}> Enabled</label><button class="mini" data-advrsdel="${i}">Delete ruleset</button></div>
+  const rs = (x, index) => `<div class="slot lcard advrs" style="grid-column:1/-1">
+     <div class="advhd"><span class="sh">Ruleset</span><input class="pk advname" data-adv="${index}::name" value="${esc(x.name)}" placeholder="Ruleset name"><label class="amon"><input type="checkbox" data-adv="${index}::enabled" ${x.enabled ? 'checked' : ''}> Enabled</label><button class="mini" data-advrsdel="${index}">Delete ruleset</button></div>
      <div class="dimtx tiny">Ruleset conditions apply to every rule below.</div>
-     <div class="two"><label class="lof"><span>Ignore these roles</span><select multiple size="4" class="amms" data-adv="${i}::ignoreRoles">${optsOf(GI.roles, x.ignoreRoles)}</select></label>
-       <label class="lof"><span>Only active in (leave empty for everywhere)</span><select multiple size="4" class="amms" data-adv="${i}::onlyIn">${chOpts(x.onlyIn)}</select></label></div>
-     <label class="lof"><span>Alerts go to</span><select data-adv="${i}::alertChannel"><option value="">The mod log channel</option>${optsOf(GI.channels, [x.alertChannel])}</select></label>
+     <div class="two"><label class="lof"><span>Ignore these roles</span><select multiple size="4" class="amms" data-adv="${index}::ignoreRoles">${optsOf(GI.roles, x.ignoreRoles)}</select></label>
+       <label class="lof"><span>Only active in (leave empty for everywhere)</span><select multiple size="4" class="amms" data-adv="${index}::onlyIn">${chOpts(x.onlyIn)}</select></label></div>
+     <label class="lof"><span>Alerts go to</span><select data-adv="${index}::alertChannel"><option value="">The mod log channel</option>${optsOf(GI.channels, [x.alertChannel])}</select></label>
      <div class="sh" style="margin-top:6px">Rules</div>
-     ${x.rules.map((r, k) => rule(r, i, k)).join('') || '<p class="dimtx">No rules yet.</p>'}
-     <div class="lbtns"><button class="mini" data-advadd="${i}">&#65291; Add rule</button></div></div>`;
+     ${x.rules.map((innerRule, innerIndex) => rule(innerRule, index, innerIndex)).join('') || '<p class="dimtx">No rules yet.</p>'}
+     <div class="lbtns"><button class="mini" data-advadd="${index}">&#65291; Add rule</button></div></div>`;
   return `<p class="dimtx">Like YAGPDB's Advanced Automoderator: group rules into rulesets, give each ruleset conditions (roles to ignore, where it's active) and give each rule a trigger and effects. The rules run inside Discord's AutoMod, so they work 24/7. Bots and admins are always ignored.</p>
   <div class="slots lobar"><div class="slot lcard" style="grid-column:1/-1">${serverPick()}<p class="dimtx tiny">Discord allows 6 word/link rules per server in total (the AutoMod tab uses up to 4) and one username rule.</p></div>
   ${A.rulesets.map(rs).join('')}</div>
   <div class="lbtns" style="margin-top:12px"><button class="mini" id="advnewrs">&#65291; New ruleset</button><button class="mini go" id="advsave">&#128190; Save and apply to Discord</button><span id="advst" class="dimtx"></span></div>
-  ${ADVRES ? `<div class="tw" style="margin-top:10px"><table><tbody>${ADVRES.map(r => `<tr><td>${esc(r.rule)}</td><td class="${/fail/.test(r.status) ? 'bad' : ''}">${esc(r.status)}</td></tr>`).join('') || '<tr><td>No rules switched on.</td></tr>'}</tbody></table></div>` : ''}`;
+  ${ADVRES ? `<div class="tw" style="margin-top:10px"><table><tbody>${ADVRES.map(entry => `<tr><td>${esc(entry.rule)}</td><td class="${/fail/.test(entry.status) ? 'bad' : ''}">${esc(entry.status)}</td></tr>`).join('') || '<tr><td>No rules switched on.</td></tr>'}</tbody></table></div>` : ''}`;
 }
 // Read the advanced settings form.
 function advCollect() {
-  document.querySelectorAll('[data-adv]').forEach(el => {
-    const [i, k, f] = el.dataset.adv.split(':');
-    const rs = GI.advanced.rulesets[+i];
+  document.querySelectorAll('[data-adv]').forEach(element => {
+    const [index, key, f] = element.dataset.adv.split(':');
+    const rs = GI.advanced.rulesets[+index];
     if (!rs) return;
-    const tgt = k === '' ? rs : rs.rules[+k];
+    const tgt = key === '' ? rs : rs.rules[+key];
     if (!tgt) return;
-    let v;
-    if (el.type === 'checkbox') v = el.checked;
-    else if (el.multiple) v = [...el.selectedOptions].map(o => o.value);
-    else if (el.tagName === 'TEXTAREA')
-      v = el.value
+    let value;
+    if (element.type === 'checkbox') value = element.checked;
+    else if (element.multiple) value = [...element.selectedOptions].map(selectedOption => selectedOption.value);
+    else if (element.tagName === 'TEXTAREA')
+      value = element.value
         .split('\n')
-        .map(x => x.trim())
+        .map(line => line.trim())
         .filter(Boolean);
-    else v = el.value;
-    if (f === 'timeout') v = +v;
-    tgt[f] = v;
+    else value = element.value;
+    if (f === 'timeout') value = +value;
+    tgt[f] = value;
   });
 }
 
@@ -7071,36 +7111,36 @@ function rmView() {
   if (gate) return gate;
   const M = GI.rolemenus,
     top = GI.botTop;
-  const roleRow = (r, i, k) => {
-    const ro = GI.roles.find(x => x.id === r.id);
+  const roleRow = (r, index, key) => {
+    const ro = GI.roles.find(role => role.id === r.id);
     const high = ro && ro.position >= top;
-    return `<div class="rmrow"><select data-rm="${i}:${k}:id" data-rmre="1"><option value="">Pick a role…</option>${GI.roles.map(x => `<option value="${x.id}" ${x.id === r.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
-      <input class="pk" data-rm="${i}:${k}:emoji" value="${esc(r.emoji || '')}" placeholder="Emoji" maxlength="8" style="max-width:80px">
-      <input class="pk" data-rm="${i}:${k}:label" value="${esc(r.label || '')}" placeholder="Label">
-      <input class="pk" data-rm="${i}:${k}:desc" value="${esc(r.desc || '')}" placeholder="Description (menu only)">
-      <button class="mini" data-rmrdel="${i}:${k}">&times;</button>${high ? '<div class="bad tiny" style="flex-basis:100%">This role is above the bot\'s role, so the bot can\'t give it. Drag the bot\'s role higher in Server Settings → Roles.</div>' : ''}</div>`;
+    return `<div class="rmrow"><select data-rm="${index}:${key}:id" data-rmre="1"><option value="">Pick a role…</option>${GI.roles.map(role => `<option value="${role.id}" ${role.id === r.id ? 'selected' : ''}>${esc(role.name)}</option>`).join('')}</select>
+      <input class="pk" data-rm="${index}:${key}:emoji" value="${esc(r.emoji || '')}" placeholder="Emoji" maxlength="8" style="max-width:80px">
+      <input class="pk" data-rm="${index}:${key}:label" value="${esc(r.label || '')}" placeholder="Label">
+      <input class="pk" data-rm="${index}:${key}:desc" value="${esc(r.desc || '')}" placeholder="Description (menu only)">
+      <button class="mini" data-rmrdel="${index}:${key}">&times;</button>${high ? '<div class="bad tiny" style="flex-basis:100%">This role is above the bot\'s role, so the bot can\'t give it. Drag the bot\'s role higher in Server Settings → Roles.</div>' : ''}</div>`;
   };
-  const menu = (m, i) => `<div class="slot lcard" style="grid-column:1/-1">
-    <div class="advhd"><span class="sh">Role menu</span>${m.message ? '<span class="tag">posted</span>' : '<span class="tag">not posted yet</span>'}<button class="mini" data-rmdel="${i}">Delete menu</button></div>
-    <div class="two"><label class="lof"><span>Title</span><input class="pk" data-rm="${i}::title" value="${esc(m.title)}"></label>
-      <label class="lof"><span>Post in channel</span><select data-rm="${i}::channel"><option value="">Pick a channel…</option>${optsOf(GI.channels, [m.channel])}</select></label></div>
-    <label class="lof"><span>Text (Discord formatting works)</span><textarea class="pk amta" data-rm="${i}::text">${esc(m.text)}</textarea></label>
-    <label class="lof"><span>Style</span><select data-rm="${i}::mode"><option value="menu" ${m.mode === 'menu' ? 'selected' : ''}>Dropdown menu (pick several)</option><option value="buttons" ${m.mode === 'buttons' ? 'selected' : ''}>Buttons (click to add or remove)</option></select></label>
-    <div class="lof"><span>Roles (up to 25)</span></div>${m.roles.map((r, k) => roleRow(r, i, k)).join('')}
-    <div class="lbtns"><button class="mini" data-rmradd="${i}">&#65291; Add role</button><button class="mini go" data-rmpost="${i}">${m.message ? 'Update in Discord' : 'Post to Discord'}</button><span class="dimtx" id="rmst${i}"></span></div></div>`;
+  const menu = (m, index) => `<div class="slot lcard" style="grid-column:1/-1">
+    <div class="advhd"><span class="sh">Role menu</span>${m.message ? '<span class="tag">posted</span>' : '<span class="tag">not posted yet</span>'}<button class="mini" data-rmdel="${index}">Delete menu</button></div>
+    <div class="two"><label class="lof"><span>Title</span><input class="pk" data-rm="${index}::title" value="${esc(m.title)}"></label>
+      <label class="lof"><span>Post in channel</span><select data-rm="${index}::channel"><option value="">Pick a channel…</option>${optsOf(GI.channels, [m.channel])}</select></label></div>
+    <label class="lof"><span>Text (Discord formatting works)</span><textarea class="pk amta" data-rm="${index}::text">${esc(m.text)}</textarea></label>
+    <label class="lof"><span>Style</span><select data-rm="${index}::mode"><option value="menu" ${m.mode === 'menu' ? 'selected' : ''}>Dropdown menu (pick several)</option><option value="buttons" ${m.mode === 'buttons' ? 'selected' : ''}>Buttons (click to add or remove)</option></select></label>
+    <div class="lof"><span>Roles (up to 25)</span></div>${m.roles.map((role, innerIndex) => roleRow(role, index, innerIndex)).join('')}
+    <div class="lbtns"><button class="mini" data-rmradd="${index}">&#65291; Add role</button><button class="mini go" data-rmpost="${index}">${m.message ? 'Update in Discord' : 'Post to Discord'}</button><span class="dimtx" id="rmst${index}"></span></div></div>`;
   return `<p class="dimtx">Post a message where members pick their own roles (for example Tank / Healer / DPS, or PvP / PvE pings). The bot needs the <b>Manage Roles</b> permission, and its role must sit above the roles it hands out.</p>
   <div class="slots lobar"><div class="slot lcard" style="grid-column:1/-1">${serverPick()}</div>${M.map(menu).join('')}</div>
   <div class="lbtns" style="margin-top:12px"><button class="mini" id="rmnew">&#65291; New role menu</button><span class="dimtx">${esc(RMMSG)}</span></div>`;
 }
 // Read the reaction-role form.
 function rmCollect() {
-  document.querySelectorAll('[data-rm]').forEach(el => {
-    const [i, k, f] = el.dataset.rm.split(':');
-    const m = GI.rolemenus[+i];
+  document.querySelectorAll('[data-rm]').forEach(element => {
+    const [index, key, f] = element.dataset.rm.split(':');
+    const m = GI.rolemenus[+index];
     if (!m) return;
-    const tgt = k === '' ? m : m.roles[+k];
+    const tgt = key === '' ? m : m.roles[+key];
     if (!tgt) return;
-    tgt[f] = el.value;
+    tgt[f] = element.value;
   });
 }
 // Admin: AutoMod rules.
@@ -7113,10 +7153,10 @@ function automodView() {
       : '<p class="dimtx">Loading your servers&hellip;</p>';
   if (!BOTCH.guilds.length)
     return '<p class="dimtx">The bot isn\'t in a server yet. Add it from the Discord bot tab.</p>';
-  if (!AMG || !BOTCH.guilds.some(g => g.id === AMG)) AMG = BOTCH.guilds[0].id;
+  if (!AMG || !BOTCH.guilds.some(guild => guild.id === AMG)) AMG = BOTCH.guilds[0].id;
   const pick =
     BOTCH.guilds.length > 1
-      ? `<label class="lof"><span>Server</span><select id="amguild">${BOTCH.guilds.map(g => `<option value="${g.id}" ${g.id === AMG ? 'selected' : ''}>${esc(g.name)}</option>`).join('')}</select></label>`
+      ? `<label class="lof"><span>Server</span><select id="amguild">${BOTCH.guilds.map(guild => `<option value="${guild.id}" ${guild.id === AMG ? 'selected' : ''}>${esc(guild.name)}</option>`).join('')}</select></label>`
       : `<div class="dimtx">Server: <b>${esc(BOTCH.guilds[0].name)}</b></div>`;
   if (AM === null || AM.guild !== AMG)
     return `<div class="slots lobar"><div class="slot lcard" style="grid-column:1/-1">${pick}<p class="dimtx">${AMERR ? `<span class="bad">${esc(AMERR)}</span>` : 'Loading AutoMod settings&hellip;'}</p></div></div>`;
@@ -7132,27 +7172,27 @@ function automodView() {
     [86400, '1 day'],
     [604800, '1 week']
   ];
-  const to = (id, v) =>
-    `<label class="lof"><span>Then time them out for</span><select id="${id}">${T.map(([s, l]) => `<option value="${s}" ${+v === s ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`;
-  const on = (id, v, label) =>
-    `<label class="amon"><input type="checkbox" id="${id}" ${v ? 'checked' : ''}> ${label}</label>`;
-  const ta = (id, v, ph) =>
-    `<textarea id="${id}" class="pk amta" rows="3" placeholder="${esc(ph)}">${esc((v || []).join('\n'))}</textarea>`;
+  const to = (id, value) =>
+    `<label class="lof"><span>Then time them out for</span><select id="${id}">${T.map(([s, l]) => `<option value="${s}" ${+value === s ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`;
+  const on = (id, value, label) =>
+    `<label class="amon"><input type="checkbox" id="${id}" ${value ? 'checked' : ''}> ${label}</label>`;
+  const textarea = (id, value, placeholder) =>
+    `<textarea id="${id}" class="pk amta" rows="3" placeholder="${esc(placeholder)}">${esc((value || []).join('\n'))}</textarea>`;
   const ms = (id, list, sel) =>
-    `<select id="${id}" multiple size="5" class="amms">${list.map(x => `<option value="${x.id}" ${sel.includes(x.id) ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>`;
+    `<select id="${id}" multiple size="5" class="amms">${list.map(entry => `<option value="${entry.id}" ${sel.includes(entry.id) ? 'selected' : ''}>${esc(entry.name)}</option>`).join('')}</select>`;
   const card = (title, inner, full) =>
     `<div class="slot lcard"${full ? ' style="grid-column:1/-1"' : ''}><div class="sh">${title}</div>${inner}</div>`;
-  const others = AM.rules.filter(r => !r.ours);
+  const others = AM.rules.filter(rule => !rule.ours);
   return `<p class="dimtx">These rules run inside Discord itself (Discord AutoMod), so they work 24/7 even when nobody is online. Blocked messages never appear, the member sees a short note, and${OWNER.bot.log ? ' the mod log channel gets an alert' : ' (pick a mod log channel on the Discord bot tab to get alerts)'}.</p>
   <div class="slots lobar">
-   ${card('Server', pick + (others.length ? `<p class="dimtx tiny">Other AutoMod rules already in this server: ${others.map(r => esc(r.name) + (r.enabled ? '' : ' (off)')).join(', ')}. The spam, mention and word-filter ones are shared with these settings.</p>` : ''), true)}
+   ${card('Server', pick + (others.length ? `<p class="dimtx tiny">Other AutoMod rules already in this server: ${others.map(other => esc(other.name) + (other.enabled ? '' : ' (off)')).join(', ')}. The spam, mention and word-filter ones are shared with these settings.</p>` : ''), true)}
    ${card('&#128680; Spam', on('am_spam', c.spam.on, 'Block messages Discord thinks are spam') + '<p class="dimtx tiny">Discord\'s own spam detection (scam links, copy-paste raids). For "too many messages too fast", use <code>/slowmode</code> in that channel.</p>')}
    ${card('&#128226; Mass mentions', on('am_men', c.mentions.on, 'Block messages with lots of mentions') + `<div class="two"><label class="lof"><span>Mentions allowed per message</span><input type="number" id="am_menlim" class="pk" min="1" max="50" value="${c.mentions.limit}"></label>${to('am_mento', c.mentions.timeout)}</div>` + on('am_raid', c.mentions.raid, 'Also catch mention raids across many messages'))}
-   ${card('&#128279; Server invites', on('am_inv', c.invites.on, 'Block invites to other Discord servers') + `<label class="lof"><span>Allowed invites (one per line, e.g. your own server's invite code)</span>${ta('am_invallow', c.invites.allow, 'nwbuddies')}</label>` + to('am_invto', c.invites.timeout))}
-   ${card('&#127760; Links', on('am_links', c.links.on, 'Block all links except approved sites') + `<label class="lof"><span>Approved sites (one per line)</span>${ta('am_linkallow', c.links.allow, 'youtube.com')}</label>` + to('am_linkto', c.links.timeout))}
-   ${card('&#9940; Banned websites', on('am_sites', c.sites.on, 'Block links to these websites') + `<label class="lof"><span>Websites (one per line)</span>${ta('am_siteslist', c.sites.list, 'example-scam.com')}</label>` + to('am_sitesto', c.sites.timeout))}
-   ${card('&#129324; Banned words', on('am_words', c.words.on, 'Block messages with these words') + `<label class="lof"><span>Words or phrases (one per line; *word* matches inside other words)</span>${ta('am_wordslist', c.words.list, 'badword')}</label><details class="tiny"><summary>Advanced: patterns (regex)</summary>${ta('am_wordsre', c.words.regex, '(?i)fr[e3]{2} n[i1]tro')}</details>` + to('am_wordsto', c.words.timeout))}
-   ${card('&#128683; Built-in word lists', on('am_pre', c.presets.on, "Use Discord's word lists") + on('am_pre_sl', c.presets.slurs, 'Slurs') + on('am_pre_sx', c.presets.sexual, 'Sexual content') + on('am_pre_pr', c.presets.profanity, 'Swearing') + `<label class="lof"><span>Words to let through anyway</span>${ta('am_preallow', c.presets.allow, 'one per line')}</label>`)}
+   ${card('&#128279; Server invites', on('am_inv', c.invites.on, 'Block invites to other Discord servers') + `<label class="lof"><span>Allowed invites (one per line, e.g. your own server's invite code)</span>${textarea('am_invallow', c.invites.allow, 'nwbuddies')}</label>` + to('am_invto', c.invites.timeout))}
+   ${card('&#127760; Links', on('am_links', c.links.on, 'Block all links except approved sites') + `<label class="lof"><span>Approved sites (one per line)</span>${textarea('am_linkallow', c.links.allow, 'youtube.com')}</label>` + to('am_linkto', c.links.timeout))}
+   ${card('&#9940; Banned websites', on('am_sites', c.sites.on, 'Block links to these websites') + `<label class="lof"><span>Websites (one per line)</span>${textarea('am_siteslist', c.sites.list, 'example-scam.com')}</label>` + to('am_sitesto', c.sites.timeout))}
+   ${card('&#129324; Banned words', on('am_words', c.words.on, 'Block messages with these words') + `<label class="lof"><span>Words or phrases (one per line; *word* matches inside other words)</span>${textarea('am_wordslist', c.words.list, 'badword')}</label><details class="tiny"><summary>Advanced: patterns (regex)</summary>${textarea('am_wordsre', c.words.regex, '(?i)fr[e3]{2} n[i1]tro')}</details>` + to('am_wordsto', c.words.timeout))}
+   ${card('&#128683; Built-in word lists', on('am_pre', c.presets.on, "Use Discord's word lists") + on('am_pre_sl', c.presets.slurs, 'Slurs') + on('am_pre_sx', c.presets.sexual, 'Sexual content') + on('am_pre_pr', c.presets.profanity, 'Swearing') + `<label class="lof"><span>Words to let through anyway</span>${textarea('am_preallow', c.presets.allow, 'one per line')}</label>`)}
    ${card('&#128101; Who the rules skip', `<div class="two"><label class="lof"><span>Roles (Ctrl+click for several)</span>${ms('am_xr', AM.roles, c.exemptRoles)}</label><label class="lof"><span>Channels</span>${ms('am_xc', AM.channels, c.exemptChannels)}</label></div><p class="dimtx tiny">Admins and anyone with Manage Server are always skipped by Discord.</p>` + on('am_alert', c.alert, 'Send an alert to the mod log channel when something is blocked'), true)}
    ${card(
      '&#9888;&#65039; Warnings: automatic punishments',
@@ -7165,17 +7205,17 @@ function automodView() {
    )}
   </div>
   <div class="lbtns" style="margin-top:12px"><button class="mini go" id="amsave">&#128190; Save and apply to Discord</button><span id="amst" class="dimtx"></span></div>
-  ${AM.results ? `<div class="tw" style="margin-top:10px"><table><tbody>${AM.results.map(r => `<tr><td>${esc(r.rule)}</td><td class="${/fail/.test(r.status) ? 'bad' : ''}">${esc(r.status)}</td></tr>`).join('')}</tbody></table></div>` : ''}`;
+  ${AM.results ? `<div class="tw" style="margin-top:10px"><table><tbody>${AM.results.map(result => `<tr><td>${esc(result.rule)}</td><td class="${/fail/.test(result.status) ? 'bad' : ''}">${esc(result.status)}</td></tr>`).join('')}</tbody></table></div>` : ''}`;
 }
 // Load AutoMod rules from Discord through the worker.
 async function loadAutomod() {
   AMERR = '';
   const g = AMG;
   try {
-    const d = await ownerApi('automodget', { guild: g });
-    AM = { guild: g, ...d };
-  } catch (e) {
-    AMERR = e.message;
+    const reply = await ownerApi('automodget', { guild: g });
+    AM = { guild: g, ...reply };
+  } catch (error) {
+    AMERR = error.message;
     AM = { guild: '_' };
   }
   if (current?.kind === 'view' && current.v === 'admin' && ADMTAB === 'automod') openView('admin', false);
@@ -7189,14 +7229,14 @@ let BOTCH = null,
 function statusView() {
   if (!viaHelper())
     return '<p class="dimtx">Service status needs the Discord login (helper Version 6 or newer).</p>';
-  const dot = i =>
+  const dot = index =>
     ({
       none: '&#128994;',
       minor: '&#128993;',
       major: '&#128992;',
       critical: '&#128308;',
       maintenance: '&#128309;'
-    })[i] || '&#9898;';
+    })[index] || '&#9898;';
   const list =
     STAT === null
       ? STATERR
@@ -7209,9 +7249,9 @@ function statusView() {
         sv.incidents.length
           ? sv.incidents
               .map(
-                i => `<div class="stinc"><div><a href="${esc(i.link)}" target="_blank" rel="noopener"><b>${esc(i.name)}</b></a> <span class="tag">${esc(i.status)}</span> <span class="tag">${esc(i.impact)} impact</span>${i.relevant ? '' : ' <span class="dimtx tiny">(not something the site uses)</span>'}</div>
-        ${i.components.length ? `<div class="dimtx tiny">Affects: ${esc(i.components.join(', '))}</div>` : ''}
-        <ol class="stups">${i.updates.map(u => `<li><b>${esc(u.status.replace(/_/g, ' '))}</b> <span class="dimtx tiny">${new Date(u.at).toLocaleString()}</span><div>${esc(u.body)}</div></li>`).join('')}</ol></div>`
+                incident => `<div class="stinc"><div><a href="${esc(incident.link)}" target="_blank" rel="noopener"><b>${esc(incident.name)}</b></a> <span class="tag">${esc(incident.status)}</span> <span class="tag">${esc(incident.impact)} impact</span>${incident.relevant ? '' : ' <span class="dimtx tiny">(not something the site uses)</span>'}</div>
+        ${incident.components.length ? `<div class="dimtx tiny">Affects: ${esc(incident.components.join(', '))}</div>` : ''}
+        <ol class="stups">${incident.updates.map(update => `<li><b>${esc(update.status.replace(/_/g, ' '))}</b> <span class="dimtx tiny">${new Date(update.at).toLocaleString()}</span><div>${esc(update.body)}</div></li>`).join('')}</ol></div>`
               )
               .join('')
           : `<p class="dimtx">No open issues${STATALL ? '' : ' affecting the site or bot'}.${sv.hidden ? ` ${sv.hidden} other issue${sv.hidden > 1 ? 's' : ''} elsewhere.` : ''}</p>`
@@ -7227,8 +7267,8 @@ async function loadStatus() {
   STATERR = '';
   try {
     STAT = (await ownerApi('status', { all: STATALL })).services;
-  } catch (e) {
-    STATERR = e.message;
+  } catch (error) {
+    STATERR = error.message;
   }
   if (current?.kind === 'view' && current.v === 'admin' && ADMTAB === 'status') openView('admin', false);
 }
@@ -7241,8 +7281,8 @@ function botCard(b) {
     BOTCH
       ? BOTCH.guilds
           .map(
-            g =>
-              `<optgroup label="${esc(g.name)}">${g.channels.map(c => `<option value="${c.id}" ${sel === c.id ? 'selected' : ''}>#${esc(c.name)}${c.cat ? ' (' + esc(c.cat) + ')' : ''}</option>`).join('')}</optgroup>`
+            guild =>
+              `<optgroup label="${esc(guild.name)}">${guild.channels.map(channel => `<option value="${channel.id}" ${sel === channel.id ? 'selected' : ''}>#${esc(channel.name)}${channel.cat ? ' (' + esc(channel.cat) + ')' : ''}</option>`).join('')}</optgroup>`
           )
           .join('')
       : '';
@@ -7278,14 +7318,14 @@ async function loadBotChannels() {
   BOTCH = null;
   BOTCHERR = '';
   try {
-    const d = await ownerApi('botchannels');
-    BOTCH = d;
+    const reply = await ownerApi('botchannels');
+    BOTCH = reply;
     if (OWNER && OWNER.bot) {
-      OWNER.bot.channel = d.channel;
-      OWNER.bot.log = d.log;
+      OWNER.bot.channel = reply.channel;
+      OWNER.bot.log = reply.log;
     }
-  } catch (e) {
-    BOTCHERR = e.message;
+  } catch (error) {
+    BOTCHERR = error.message;
   }
   if (
     current?.kind === 'view' &&
@@ -7311,38 +7351,38 @@ function admLayout(keys) {
   let L = LS.get('nw_admlayout', null);
   if (!L || !Array.isArray(L.groups)) L = { groups: JSON.parse(JSON.stringify(ADM_DEFAULT)), hidden: [] };
   L.hidden = Array.isArray(L.hidden) ? L.hidden : [];
-  const seen = new Set([...L.groups.flatMap(g => g.tabs), ...L.hidden]);
-  for (const k of keys)
-    if (!seen.has(k)) {
+  const seen = new Set([...L.groups.flatMap(group => group.tabs), ...L.hidden]);
+  for (const key of keys)
+    if (!seen.has(key)) {
       // a tab added after the layout was saved goes to its usual group
-      const dg = ADM_DEFAULT.find(g => g.tabs.includes(k));
-      let g = (dg && L.groups.find(x => x.name === dg.name)) || L.groups[L.groups.length - 1];
+      const dg = ADM_DEFAULT.find(entry => entry.tabs.includes(key));
+      let g = (dg && L.groups.find(group => group.name === dg.name)) || L.groups[L.groups.length - 1];
       if (!g) {
         g = { name: 'Other', tabs: [] };
         L.groups.push(g);
       }
-      g.tabs.push(k);
+      g.tabs.push(key);
     }
   return L;
 }
 // Draw the Admin tabs (drag to reorder).
 function admTabsHTML(tabs) {
-  const lab = Object.fromEntries(tabs.map(([k, l]) => [k, l.replace(/^&#\d+;\s*/, '')]));
+  const lab = Object.fromEntries(tabs.map(([key, text]) => [key, text.replace(/^&#\d+;\s*/, '')]));
   const L = (ADMLAY = admLayout(Object.keys(lab)));
-  const chip = (k, extra = '') =>
-    `<button class="chip ${ADMTAB === k ? 'on' : ''} ${extra}" data-admtab="${k}"${ADMEDIT ? ' draggable="true" aria-describedby="admhelp"' : ''}>${lab[k]}${ADMEDIT ? `<span class="admx" data-admhide="${k}" role="button" aria-label="Hide ${esc(lab[k].replace(/<[^>]+>/g, ''))}" title="Hide">&times;</span>` : ''}</button>`;
+  const chip = (key, extra = '') =>
+    `<button class="chip ${ADMTAB === key ? 'on' : ''} ${extra}" data-admtab="${key}"${ADMEDIT ? ' draggable="true" aria-describedby="admhelp"' : ''}>${lab[key]}${ADMEDIT ? `<span class="admx" data-admhide="${key}" role="button" aria-label="Hide ${esc(lab[key].replace(/<[^>]+>/g, ''))}" title="Hide">&times;</span>` : ''}</button>`;
   const groups = L.groups
-    .map((g, gi) => {
-      const ks = g.tabs.filter(k => lab[k] && !L.hidden.includes(k));
-      if (!ks.length && !ADMEDIT) return '';
-      return `<div class="admgrp">${ADMEDIT ? `<input class="admgname" data-admgname="${gi}" value="${esc(g.name)}" aria-label="Group name" maxlength="30">` : `<span class="admglab">${esc(g.name)}</span>`}
-      <div class="admchips" data-admdrop="${gi}">${ks.map(k => chip(k)).join('')}${ADMEDIT && !ks.length ? '<span class="dimtx tiny">Drag tabs here</span>' : ''}</div>
-      ${ADMEDIT ? `<span class="admgbtns"><button class="mini" data-admgmove="${gi}:-1" ${gi ? '' : 'disabled'} aria-label="Move group up">&uarr;</button><button class="mini" data-admgmove="${gi}:1" ${gi < L.groups.length - 1 ? '' : 'disabled'} aria-label="Move group down">&darr;</button><button class="mini" data-admgdel="${gi}">Remove</button></span>` : ''}</div>`;
+    .map((group, index) => {
+      const innerTabs = group.tabs.filter(tab => lab[tab] && !L.hidden.includes(tab));
+      if (!innerTabs.length && !ADMEDIT) return '';
+      return `<div class="admgrp">${ADMEDIT ? `<input class="admgname" data-admgname="${index}" value="${esc(group.name)}" aria-label="Group name" maxlength="30">` : `<span class="admglab">${esc(group.name)}</span>`}
+      <div class="admchips" data-admdrop="${index}">${innerTabs.map(innerTab => chip(innerTab)).join('')}${ADMEDIT && !innerTabs.length ? '<span class="dimtx tiny">Drag tabs here</span>' : ''}</div>
+      ${ADMEDIT ? `<span class="admgbtns"><button class="mini" data-admgmove="${index}:-1" ${index ? '' : 'disabled'} aria-label="Move group up">&uarr;</button><button class="mini" data-admgmove="${index}:1" ${index < L.groups.length - 1 ? '' : 'disabled'} aria-label="Move group down">&darr;</button><button class="mini" data-admgdel="${index}">Remove</button></span>` : ''}</div>`;
     })
     .join('');
-  const hid = L.hidden.filter(k => lab[k]);
+  const hid = L.hidden.filter(entry => lab[entry]);
   return `<div class="admbar ${ADMEDIT ? 'editing' : ''}">${groups}
-    ${ADMEDIT ? `<div class="admgrp admhid"><span class="admglab">Hidden</span><div class="admchips" data-admdrop="hidden">${hid.map(k => chip(k, 'off')).join('') || '<span class="dimtx tiny">Drag a tab here, or click its &times;, to hide it</span>'}</div></div>` : ''}
+    ${ADMEDIT ? `<div class="admgrp admhid"><span class="admglab">Hidden</span><div class="admchips" data-admdrop="hidden">${hid.map(entry => chip(entry, 'off')).join('') || '<span class="dimtx tiny">Drag a tab here, or click its &times;, to hide it</span>'}</div></div>` : ''}
     <div class="admtools">${
       ADMEDIT
         ? `<span class="dimtx tiny" id="admhelp">Drag tabs to reorder them or move them to another group. With the keyboard: focus a tab, then arrow keys move it.</span><span><button class="mini" id="admaddg">Add group</button> <button class="mini" id="admreset">Reset to default</button> <button class="mini go" id="admdone">Done</button></span>`
@@ -7354,26 +7394,26 @@ function admTabEvents() {
   const L = ADMLAY;
   if (!L) return;
   const on = (id, f) => {
-    const e = document.getElementById(id);
-    if (e) e.onclick = f;
+    const element = document.getElementById(id);
+    if (element) element.onclick = f;
   };
   const redraw = focusKey => {
     LS.set('nw_admlayout', L);
     openView('admin', false);
     if (focusKey) {
-      const f = document.querySelector(`[data-admtab="${focusKey}"]`);
-      if (f) f.focus();
+      const element = document.querySelector(`[data-admtab="${focusKey}"]`);
+      if (element) element.focus();
     }
   };
-  const rm = k => {
-    L.groups.forEach(g => (g.tabs = g.tabs.filter(x => x !== k)));
-    L.hidden = L.hidden.filter(x => x !== k);
+  const rm = key => {
+    L.groups.forEach(group => (group.tabs = group.tabs.filter(tab => tab !== key)));
+    L.hidden = L.hidden.filter(entry => entry !== key);
   };
-  const place = (k, dest, before) => {
-    rm(k);
+  const place = (key, dest, before) => {
+    rm(key);
     const arr = dest === 'hidden' ? L.hidden : L.groups[+dest].tabs;
-    const i = before ? arr.indexOf(before) : -1;
-    i < 0 ? arr.push(k) : arr.splice(i, 0, k);
+    const index = before ? arr.indexOf(before) : -1;
+    index < 0 ? arr.push(key) : arr.splice(index, 0, key);
   };
   on('admedit', () => {
     ADMEDIT = true;
@@ -7381,7 +7421,7 @@ function admTabEvents() {
   });
   on('admdone', () => {
     ADMEDIT = false;
-    L.groups = L.groups.filter(g => g.tabs.length || g.name.trim());
+    L.groups = L.groups.filter(group => group.tabs.length || group.name.trim());
     redraw();
   });
   on('admreset', () => {
@@ -7394,131 +7434,131 @@ function admTabEvents() {
     redraw();
   });
   document.querySelectorAll('[data-admgname]').forEach(
-    el =>
-      (el.onchange = () => {
-        L.groups[+el.dataset.admgname].name = el.value.trim() || 'Group';
+    element =>
+      (element.onchange = () => {
+        L.groups[+element.dataset.admgname].name = element.value.trim() || 'Group';
         LS.set('nw_admlayout', L);
       })
   );
   document.querySelectorAll('[data-admgmove]').forEach(
-    el =>
-      (el.onclick = () => {
-        const [i, d] = el.dataset.admgmove.split(':').map(Number);
-        const j = i + d;
-        if (j < 0 || j >= L.groups.length) return;
-        [L.groups[i], L.groups[j]] = [L.groups[j], L.groups[i]];
+    element =>
+      (element.onclick = () => {
+        const [index, d] = element.dataset.admgmove.split(':').map(Number);
+        const innerIndex = index + d;
+        if (innerIndex < 0 || innerIndex >= L.groups.length) return;
+        [L.groups[index], L.groups[innerIndex]] = [L.groups[innerIndex], L.groups[index]];
         redraw();
       })
   );
   document.querySelectorAll('[data-admgdel]').forEach(
-    el =>
-      (el.onclick = () => {
-        const i = +el.dataset.admgdel,
-          g = L.groups[i];
-        L.groups.splice(i, 1);
+    element =>
+      (element.onclick = () => {
+        const index = +element.dataset.admgdel,
+          g = L.groups[index];
+        L.groups.splice(index, 1);
         if (g.tabs.length) {
           if (!L.groups.length) L.groups.push({ name: 'Tabs', tabs: [] });
-          L.groups[Math.max(0, i - 1)].tabs.push(...g.tabs);
+          L.groups[Math.max(0, index - 1)].tabs.push(...g.tabs);
         }
         redraw();
       })
   );
   document.querySelectorAll('[data-admhide]').forEach(
-    el =>
-      (el.onclick = e => {
-        e.stopPropagation();
-        const k = el.dataset.admhide;
-        if (L.hidden.includes(k)) {
-          place(k, '0');
+    element =>
+      (element.onclick = event => {
+        event.stopPropagation();
+        const key = element.dataset.admhide;
+        if (L.hidden.includes(key)) {
+          place(key, '0');
         } else {
-          rm(k);
-          L.hidden.push(k);
+          rm(key);
+          L.hidden.push(key);
         }
         redraw();
       })
   );
   if (!ADMEDIT) return;
   let drag = null;
-  document.querySelectorAll('.admbar [draggable="true"]').forEach(el => {
-    el.ondragstart = e => {
-      drag = el.dataset.admtab;
-      el.classList.add('dragging');
-      e.dataTransfer.effectAllowed = 'move';
+  document.querySelectorAll('.admbar [draggable="true"]').forEach(element => {
+    element.ondragstart = event => {
+      drag = element.dataset.admtab;
+      element.classList.add('dragging');
+      event.dataTransfer.effectAllowed = 'move';
       try {
-        e.dataTransfer.setData('text/plain', drag);
-      } catch (_) {}
+        event.dataTransfer.setData('text/plain', drag);
+      } catch (error) {}
     };
-    el.ondragend = () => {
-      el.classList.remove('dragging');
-      document.querySelectorAll('.admchips.over').forEach(x => x.classList.remove('over'));
+    element.ondragend = () => {
+      element.classList.remove('dragging');
+      document.querySelectorAll('.admchips.over').forEach(innerElement => innerElement.classList.remove('over'));
     };
-    el.onkeydown = e => {
-      const k = el.dataset.admtab;
-      if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
-      e.preventDefault();
-      let gi = L.groups.findIndex(g => g.tabs.includes(k));
-      if (gi < 0) {
-        if (e.key === 'ArrowUp') {
-          place(k, String(L.groups.length - 1));
-          redraw(k);
+    element.onkeydown = event => {
+      const key = element.dataset.admtab;
+      if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
+      event.preventDefault();
+      let position = L.groups.findIndex(group => group.tabs.includes(key));
+      if (position < 0) {
+        if (event.key === 'ArrowUp') {
+          place(key, String(L.groups.length - 1));
+          redraw(key);
         }
         return;
       } // from Hidden, Up brings it back
-      const arr = L.groups[gi].tabs,
-        i = arr.indexOf(k);
-      if (e.key === 'ArrowLeft' && i > 0) {
-        arr.splice(i, 1);
-        arr.splice(i - 1, 0, k);
-      } else if (e.key === 'ArrowRight' && i < arr.length - 1) {
-        arr.splice(i, 1);
-        arr.splice(i + 1, 0, k);
-      } else if (e.key === 'ArrowUp' && gi > 0) place(k, String(gi - 1));
-      else if (e.key === 'ArrowDown') {
-        if (gi < L.groups.length - 1) place(k, String(gi + 1));
+      const arr = L.groups[position].tabs,
+        position2 = arr.indexOf(key);
+      if (event.key === 'ArrowLeft' && position2 > 0) {
+        arr.splice(position2, 1);
+        arr.splice(position2 - 1, 0, key);
+      } else if (event.key === 'ArrowRight' && position2 < arr.length - 1) {
+        arr.splice(position2, 1);
+        arr.splice(position2 + 1, 0, key);
+      } else if (event.key === 'ArrowUp' && position > 0) place(key, String(position - 1));
+      else if (event.key === 'ArrowDown') {
+        if (position < L.groups.length - 1) place(key, String(position + 1));
         else {
-          rm(k);
-          L.hidden.push(k);
+          rm(key);
+          L.hidden.push(key);
         }
       } else return;
-      redraw(k);
+      redraw(key);
     };
   });
-  document.querySelectorAll('.admbar [data-admdrop]').forEach(z => {
-    z.ondragover = e => {
+  document.querySelectorAll('.admbar [data-admdrop]').forEach(element => {
+    element.ondragover = event => {
       if (!drag) return;
-      e.preventDefault();
-      z.classList.add('over');
+      event.preventDefault();
+      element.classList.add('over');
     };
-    z.ondragleave = e => {
-      if (!z.contains(e.relatedTarget)) z.classList.remove('over');
+    element.ondragleave = event => {
+      if (!element.contains(event.relatedTarget)) element.classList.remove('over');
     };
-    z.ondrop = e => {
-      e.preventDefault();
+    element.ondrop = event => {
+      event.preventDefault();
       if (!drag) return;
-      const t = e.target.closest('[data-admtab]');
+      const innerElement = event.target.closest('[data-admtab]');
       let before = null;
-      if (t && t.dataset.admtab !== drag) {
-        const r = t.getBoundingClientRect();
+      if (innerElement && innerElement.dataset.admtab !== drag) {
+        const rect = innerElement.getBoundingClientRect();
         before =
-          e.clientX < r.left + r.width / 2
-            ? t.dataset.admtab
-            : (t.nextElementSibling && t.nextElementSibling.dataset.admtab) || null;
+          event.clientX < rect.left + rect.width / 2
+            ? innerElement.dataset.admtab
+            : (innerElement.nextElementSibling && innerElement.nextElementSibling.dataset.admtab) || null;
       }
-      place(drag, z.dataset.admdrop, before);
-      const k = drag;
+      place(drag, element.dataset.admdrop, before);
+      const key = drag;
       drag = null;
-      redraw(k);
+      redraw(key);
     };
   });
 }
 // Draw the Admin page.
 function viewReview() {
-  const t = ghToken(),
+  const token = ghToken(),
     u = CFG.worker ? dUser() : null,
     helper = viaHelper();
-  const tokenBox = `<div class="slot wide losave"><input id="ghtok" type="password" placeholder="Paste your GitHub token here" value=""><button class="mini go" id="ghtoksave">Save token</button>${t ? '<button class="mini" id="ghtokdel">Forget token</button>' : ''}</div>`;
+  const tokenBox = `<div class="slot wide losave"><input id="ghtok" type="password" placeholder="Paste your GitHub token here" value=""><button class="mini go" id="ghtoksave">Save token</button>${token ? '<button class="mini" id="ghtokdel">Forget token</button>' : ''}</div>`;
   // only the owner (or someone with the GitHub token saved) ever sees this page; everyone else is sent home
-  if (!helper && !t) {
+  if (!helper && !token) {
     if (CFG.worker && u && OWNER === null) return '<p class="dimtx">Loading&hellip;</p>';
     setTimeout(() => {
       if (current?.kind === 'view' && current.v === 'admin')
@@ -7534,13 +7574,13 @@ function viewReview() {
         : SUBS.length
           ? SUBS.map(
               (
-                s,
-                i
-              ) => `<div class="locard"><div><b>${esc(s.title)}</b><div class="dimtx">from ${esc(s.by || s.user)}${s.mode ? ' &middot; ' + esc(s.mode) : ''} &middot; ${new Date(s.at).toLocaleDateString()} &middot; <a href="${esc(s.url)}" target="_blank" rel="noopener">issue #${s.num}</a></div>${s.code ? '' : '<div class="bad">No loadout link found in this submission</div>'}</div>
-      <div class="lobtns">${s.code ? `<button class="mini" data-subprev="${i}">Preview</button><button class="mini go" data-subpub="${i}">Publish</button>` : ''}<button class="mini" data-subrej="${i}">Reject</button></div></div>`
+                submission,
+                index
+              ) => `<div class="locard"><div><b>${esc(submission.title)}</b><div class="dimtx">from ${esc(submission.by || submission.user)}${submission.mode ? ' &middot; ' + esc(submission.mode) : ''} &middot; ${new Date(submission.at).toLocaleDateString()} &middot; <a href="${esc(submission.url)}" target="_blank" rel="noopener">issue #${submission.num}</a></div>${submission.code ? '' : '<div class="bad">No loadout link found in this submission</div>'}</div>
+      <div class="lobtns">${submission.code ? `<button class="mini" data-subprev="${index}">Preview</button><button class="mini go" data-subpub="${index}">Publish</button>` : ''}<button class="mini" data-subrej="${index}">Reject</button></div></div>`
             ).join('')
           : '<p class="dimtx">No submissions waiting.</p>';
-  const com = communityLos().filter(x => x.src === 'site');
+  const com = communityLos().filter(entry => entry.src === 'site');
   const tabs = [
     [
       'subs',
@@ -7555,7 +7595,7 @@ function viewReview() {
     [
       'status',
       '&#128225; Service status' +
-        (STAT && STAT.some(x => x.incidents.length) ? ' <span class="admn">!</span>' : '')
+        (STAT && STAT.some(entry => entry.incidents.length) ? ' <span class="admn">!</span>' : '')
     ],
     ['helper', '&#9881; Helper & links']
   ];
@@ -7581,11 +7621,11 @@ function viewReview() {
     tabs.push([
       'security',
       '&#128274; Security' +
-        (SECD && SECD.health && SECD.health.some(h => h.state === 'missing' || h.state === 'warn')
+        (SECD && SECD.health && SECD.health.some(entry => entry.state === 'missing' || entry.state === 'warn')
           ? ' <span class="admn">!</span>'
           : '')
     ]);
-  if (!tabs.some(x => x[0] === ADMTAB)) ADMTAB = 'subs';
+  if (!tabs.some(tab => tab[0] === ADMTAB)) ADMTAB = 'subs';
   const head = `<h1>Admin</h1>
   <p class="lede">Only you can see this page. ${helper ? `Signed in as <b>${esc(OWNER.name || u.name)}</b> with Discord.` : 'Using a GitHub token in this browser.'}</p>
   ${admTabsHTML(tabs)}`;
@@ -7606,7 +7646,7 @@ function viewReview() {
   if (ADMTAB === 'suggest') body = viewEditor(true);
   if (ADMTAB === 'published')
     body = `<p class="dimtx">Everything in Community loadouts. Changes go live after GitHub rebuilds the site (a minute or two).</p>
-  ${com.length ? com.map((x, i) => `<div class="locard"><div><b>${esc(x.name)}</b><div class="dimtx">${esc(x.by)}${x.mode ? ' &middot; ' + esc(x.mode) : ''}${x.added ? ' &middot; added ' + esc(x.added) : ''}${x.img ? ' &middot; has pictures' : ''}</div></div><div class="lobtns"><button class="mini" data-colo2="${esc(x.code)}">Open</button>${helper && OWNER.discord ? `<button class="mini" data-dpost="${esc(x.code)}">&#128227; Post to Discord</button>` : ''}<button class="mini" data-comdel="${esc(x.code)}">Remove</button></div></div>`).join('') : '<p class="dimtx">Nothing published yet.</p>'}`;
+  ${com.length ? com.map((entry, index) => `<div class="locard"><div><b>${esc(entry.name)}</b><div class="dimtx">${esc(entry.by)}${entry.mode ? ' &middot; ' + esc(entry.mode) : ''}${entry.added ? ' &middot; added ' + esc(entry.added) : ''}${entry.img ? ' &middot; has pictures' : ''}</div></div><div class="lobtns"><button class="mini" data-colo2="${esc(entry.code)}">Open</button>${helper && OWNER.discord ? `<button class="mini" data-dpost="${esc(entry.code)}">&#128227; Post to Discord</button>` : ''}<button class="mini" data-comdel="${esc(entry.code)}">Remove</button></div></div>`).join('') : '<p class="dimtx">Nothing published yet.</p>'}`;
   if (ADMTAB === 'bot')
     body =
       helper && OWNER.bot
@@ -7655,22 +7695,22 @@ async function refreshSubs() {
   SUBERR = '';
   try {
     SUBS = await listSubmissions();
-  } catch (e) {
+  } catch (error) {
     SUBS = [];
-    SUBERR = e.message;
+    SUBERR = error.message;
   }
   if (current?.kind === 'view' && current.v === 'admin') openView('admin', false);
 }
 // Wire up everything on the Admin page.
 function reviewEvents() {
   const on = (id, f) => {
-    const e = document.getElementById(id);
-    if (e) e.onclick = f;
+    const innerElement = document.getElementById(id);
+    if (innerElement) innerElement.onclick = f;
   };
   on('ghtoksave', () => {
-    const v = document.getElementById('ghtok').value.trim();
-    if (!v) return;
-    LS.set('nw_gh_token', v);
+    const value = document.getElementById('ghtok').value.trim();
+    if (!value) return;
+    LS.set('nw_gh_token', value);
     toast('Token saved in this browser');
     refreshSubs();
     openView('admin', false);
@@ -7688,49 +7728,49 @@ function reviewEvents() {
   if ((ADMTAB === 'updates' || ADMTAB === 'editors') && typeof edAdminEvents === 'function') edAdminEvents();
   if (ADMTAB === 'suggest' && typeof editorEvents === 'function') editorEvents();
   document.querySelectorAll('[data-admtab]').forEach(
-    el =>
-      (el.onclick = e => {
-        if (e.target.closest('[data-admhide]')) return;
-        ADMTAB = el.dataset.admtab;
+    innerElement =>
+      (innerElement.onclick = event => {
+        if (event.target.closest('[data-admhide]')) return;
+        ADMTAB = innerElement.dataset.admtab;
         LS.set('nw_admtab', ADMTAB);
         openView('admin', false);
       })
   );
   admTabEvents();
-  const hs = document.getElementById('helperst');
+  const element = document.getElementById('helperst');
   const chk = async () => {
-    if (!hs || !CFG.worker) return;
-    hs.textContent = 'Checking…';
+    if (!element || !CFG.worker) return;
+    element.textContent = 'Checking…';
     try {
-      const r = await fetch(CFG.worker + '/', { cache: 'no-store' });
-      hs.textContent = (await r.text()).trim();
-    } catch (e) {
-      hs.textContent = 'Could not reach the helper: ' + e.message;
+      const response = await fetch(CFG.worker + '/', { cache: 'no-store' });
+      element.textContent = (await response.text()).trim();
+    } catch (error) {
+      element.textContent = 'Could not reach the helper: ' + error.message;
     }
   };
-  if (hs) chk();
+  if (element) chk();
   on('helperchk', chk);
   on('revlogout', () => {
     LS.del('nw_discord');
     location.reload();
   });
-  const rl = document.getElementById('revlogin');
-  if (rl) rl.addEventListener('click', () => LS.set('nw_after_login', 'admin'));
-  const busy = async (el, f, ok) => {
-    el.disabled = true;
+  const element2 = document.getElementById('revlogin');
+  if (element2) element2.addEventListener('click', () => LS.set('nw_after_login', 'admin'));
+  const busy = async (innerElement, f, ok) => {
+    innerElement.disabled = true;
     try {
       await f();
       toast(ok);
-    } catch (e) {
-      toast((viaHelper() ? '' : 'GitHub said: ') + e.message);
+    } catch (error) {
+      toast((viaHelper() ? '' : 'GitHub said: ') + error.message);
     }
     await refreshSubs();
   };
   document.querySelectorAll('[data-subprev]').forEach(
-    el =>
-      (el.onclick = () => {
-        const s = SUBS[+el.dataset.subprev];
-        openSharedLo(s.code);
+    innerElement =>
+      (innerElement.onclick = () => {
+        const submission = SUBS[+innerElement.dataset.subprev];
+        openSharedLo(submission.code);
       })
   );
   const wantPost = () => viaHelper() && OWNER.discord && LS.get('nw_dpost', true);
@@ -7745,17 +7785,17 @@ function reviewEvents() {
     }
   };
   on('botsetup', async () => {
-    const st = document.getElementById('botstat'),
-      bt = document.getElementById('botsetup');
-    bt.disabled = true;
-    st.textContent = 'Registering…';
+    const innerElement = document.getElementById('botstat'),
+      button = document.getElementById('botsetup');
+    button.disabled = true;
+    innerElement.textContent = 'Registering…';
     try {
-      const d = await ownerApi('botsetup');
-      st.textContent = `Done: ${d.count} commands registered. They show up in Discord within a minute.`;
-    } catch (e) {
-      st.textContent = 'Failed: ' + e.message;
+      const reply = await ownerApi('botsetup');
+      innerElement.textContent = `Done: ${reply.count} commands registered. They show up in Discord within a minute.`;
+    } catch (error) {
+      innerElement.textContent = 'Failed: ' + error.message;
     }
-    bt.disabled = false;
+    button.disabled = false;
   });
   if (
     (ADMTAB === 'bot' || ADMTAB === 'automod') &&
@@ -7821,58 +7861,58 @@ function reviewEvents() {
       loadLiveStatus('/restart');
     });
     on('livesave', async () => {
-      const v = id => document.getElementById(id),
-        ck = id => !!v(id).checked,
-        sel = id => [...v(id).selectedOptions].map(o => o.value);
+      const value = id => document.getElementById(id),
+        checkbox = id => !!value(id).checked,
+        sel = id => [...value(id).selectedOptions].map(selectedOption => selectedOption.value);
       const live = {
-        presence: { type: v('lv_pt').value, text: v('lv_ptext').value },
+        presence: { type: value('lv_pt').value, text: value('lv_ptext').value },
         spam: {
-          on: ck('lv_spam'),
-          msgs: +v('lv_spamn').value,
-          secs: +v('lv_spams').value,
-          timeout: +v('lv_spamto').value
+          on: checkbox('lv_spam'),
+          msgs: +value('lv_spamn').value,
+          secs: +value('lv_spams').value,
+          timeout: +value('lv_spamto').value
         },
         dupes: {
-          on: ck('lv_dup'),
-          count: +v('lv_dupn').value,
-          secs: +v('lv_dups').value,
-          timeout: +v('lv_dupto').value
+          on: checkbox('lv_dup'),
+          count: +value('lv_dupn').value,
+          secs: +value('lv_dups').value,
+          timeout: +value('lv_dupto').value
         },
         violations: {
-          on: ck('lv_vio'),
-          count: +v('lv_vion').value,
-          mins: +v('lv_viom').value,
-          action: v('lv_vioa').value,
-          timeout: +v('lv_vioto').value
+          on: checkbox('lv_vio'),
+          count: +value('lv_vion').value,
+          mins: +value('lv_viom').value,
+          action: value('lv_vioa').value,
+          timeout: +value('lv_vioto').value
         },
-        newacc: { on: ck('lv_new'), days: +v('lv_newd').value, action: v('lv_newa').value },
-        welcome: { on: ck('lv_wel'), channel: v('lv_welc').value, text: v('lv_welt').value },
+        newacc: { on: checkbox('lv_new'), days: +value('lv_newd').value, action: value('lv_newa').value },
+        welcome: { on: checkbox('lv_wel'), channel: value('lv_welc').value, text: value('lv_welt').value },
         autoroles: sel('lv_ar'),
-        logs: { joins: ck('lv_lj'), leaves: ck('lv_ll'), edits: ck('lv_le'), deletes: ck('lv_ld') },
+        logs: { joins: checkbox('lv_lj'), leaves: checkbox('lv_ll'), edits: checkbox('lv_le'), deletes: checkbox('lv_ld') },
         ignoreRoles: sel('lv_ig')
       };
-      const st = v('livest'),
-        bt = v('livesave');
-      bt.disabled = true;
+      const st = value('livest'),
+        button = value('livesave');
+      button.disabled = true;
       st.textContent = 'Saving…';
       try {
         LIVECFG = (await ownerApi('liveset', { live })).live;
         if (gwURL()) setTimeout(() => fetch(gwURL() + '/reload').catch(() => {}), 4000);
         st.textContent = 'Saved ✓ The live bot picks it up in a few seconds.';
-        bt.disabled = false;
+        button.disabled = false;
         toast('Live bot settings saved');
-      } catch (e) {
-        st.textContent = 'Failed: ' + e.message;
-        bt.disabled = false;
+      } catch (error) {
+        st.textContent = 'Failed: ' + error.message;
+        button.disabled = false;
       }
     });
   }
   if (ADMTAB === 'advanced' && GI) {
-    const re = () => {
+    const pattern = () => {
       advCollect();
       openView('admin', false);
     };
-    document.querySelectorAll('[data-advre]').forEach(el => (el.onchange = re));
+    document.querySelectorAll('[data-advre]').forEach(innerElement => (innerElement.onchange = pattern));
     on('advnewrs', () => {
       advCollect();
       GI.advanced.rulesets.push({
@@ -7900,10 +7940,10 @@ function reviewEvents() {
       openView('admin', false);
     });
     document.querySelectorAll('[data-advadd]').forEach(
-      el =>
-        (el.onclick = () => {
+      innerElement =>
+        (innerElement.onclick = () => {
           advCollect();
-          GI.advanced.rulesets[+el.dataset.advadd].rules.push({
+          GI.advanced.rulesets[+innerElement.dataset.advadd].rules.push({
             id: rid6(),
             name: 'New rule',
             enabled: true,
@@ -7919,57 +7959,57 @@ function reviewEvents() {
         })
     );
     document.querySelectorAll('[data-advdel]').forEach(
-      el =>
-        (el.onclick = () => {
+      innerElement =>
+        (innerElement.onclick = () => {
           advCollect();
-          const [i, k] = el.dataset.advdel.split(':');
-          GI.advanced.rulesets[+i].rules.splice(+k, 1);
+          const [index, key] = innerElement.dataset.advdel.split(':');
+          GI.advanced.rulesets[+index].rules.splice(+key, 1);
           openView('admin', false);
         })
     );
     document.querySelectorAll('[data-advrsdel]').forEach(
-      el =>
-        (el.onclick = () => {
-          if (el.dataset.sure !== '1') {
-            el.dataset.sure = '1';
-            el.textContent = 'Click again to delete';
+      innerElement =>
+        (innerElement.onclick = () => {
+          if (innerElement.dataset.sure !== '1') {
+            innerElement.dataset.sure = '1';
+            innerElement.textContent = 'Click again to delete';
             return;
           }
           advCollect();
-          GI.advanced.rulesets.splice(+el.dataset.advrsdel, 1);
+          GI.advanced.rulesets.splice(+innerElement.dataset.advrsdel, 1);
           openView('admin', false);
         })
     );
     on('advsave', async () => {
       advCollect();
-      const st = document.getElementById('advst'),
-        bt = document.getElementById('advsave');
-      bt.disabled = true;
-      st.textContent = 'Applying to Discord…';
+      const innerElement = document.getElementById('advst'),
+        button = document.getElementById('advsave');
+      button.disabled = true;
+      innerElement.textContent = 'Applying to Discord…';
       try {
-        const d = await ownerApi('advset', { guild: AMG, advanced: GI.advanced });
-        GI.advanced = d.advanced;
-        ADVRES = d.results;
+        const reply = await ownerApi('advset', { guild: AMG, advanced: GI.advanced });
+        GI.advanced = reply.advanced;
+        ADVRES = reply.results;
         toast('Advanced rules saved');
         openView('admin', false);
-      } catch (e) {
-        st.textContent = 'Failed: ' + e.message;
-        bt.disabled = false;
+      } catch (error) {
+        innerElement.textContent = 'Failed: ' + error.message;
+        button.disabled = false;
       }
     });
   }
   if (ADMTAB === 'roles' && GI) {
-    const re = () => {
+    const pattern = () => {
       rmCollect();
       openView('admin', false);
     };
     document.querySelectorAll('[data-rmre]').forEach(
-      el =>
-        (el.onchange = () => {
+      innerElement =>
+        (innerElement.onchange = () => {
           rmCollect();
-          const [i, k] = el.dataset.rm.split(':');
-          const r = GI.rolemenus[+i].roles[+k];
-          const ro = GI.roles.find(x => x.id === r.id);
+          const [index, key] = innerElement.dataset.rm.split(':');
+          const r = GI.rolemenus[+index].roles[+key];
+          const ro = GI.roles.find(role => role.id === r.id);
           if (ro && !r.label) r.label = ro.name;
           openView('admin', false);
         })
@@ -7988,144 +8028,144 @@ function reviewEvents() {
       openView('admin', false);
     });
     document.querySelectorAll('[data-rmradd]').forEach(
-      el =>
-        (el.onclick = () => {
+      innerElement =>
+        (innerElement.onclick = () => {
           rmCollect();
-          GI.rolemenus[+el.dataset.rmradd].roles.push({ id: '', label: '', desc: '', emoji: '' });
+          GI.rolemenus[+innerElement.dataset.rmradd].roles.push({ id: '', label: '', desc: '', emoji: '' });
           openView('admin', false);
         })
     );
     document.querySelectorAll('[data-rmrdel]').forEach(
-      el =>
-        (el.onclick = () => {
+      innerElement =>
+        (innerElement.onclick = () => {
           rmCollect();
-          const [i, k] = el.dataset.rmrdel.split(':');
-          GI.rolemenus[+i].roles.splice(+k, 1);
+          const [index, key] = innerElement.dataset.rmrdel.split(':');
+          GI.rolemenus[+index].roles.splice(+key, 1);
           openView('admin', false);
         })
     );
     document.querySelectorAll('[data-rmpost]').forEach(
-      el =>
-        (el.onclick = async () => {
+      innerElement =>
+        (innerElement.onclick = async () => {
           rmCollect();
-          const i = +el.dataset.rmpost,
-            st = document.getElementById('rmst' + i);
-          el.disabled = true;
-          st.textContent = 'Posting…';
-          const m = GI.rolemenus[i];
-          m.roles = m.roles.filter(r => r.id);
+          const index = +innerElement.dataset.rmpost,
+            element5 = document.getElementById('rmst' + index);
+          innerElement.disabled = true;
+          element5.textContent = 'Posting…';
+          const m = GI.rolemenus[index];
+          m.roles = m.roles.filter(role => role.id);
           try {
-            const d = await ownerApi('rmpost', { guild: AMG, menu: m });
-            GI.rolemenus = d.rolemenus;
+            const reply = await ownerApi('rmpost', { guild: AMG, menu: m });
+            GI.rolemenus = reply.rolemenus;
             RMMSG = 'Posted ✓';
             toast('Role menu posted');
             openView('admin', false);
-          } catch (e) {
-            st.textContent = 'Failed: ' + e.message;
-            el.disabled = false;
+          } catch (error) {
+            element5.textContent = 'Failed: ' + error.message;
+            innerElement.disabled = false;
           }
         })
     );
     document.querySelectorAll('[data-rmdel]').forEach(
-      el =>
-        (el.onclick = async () => {
-          if (el.dataset.sure !== '1') {
-            el.dataset.sure = '1';
-            el.textContent = 'Click again to delete';
+      innerElement =>
+        (innerElement.onclick = async () => {
+          if (innerElement.dataset.sure !== '1') {
+            innerElement.dataset.sure = '1';
+            innerElement.textContent = 'Click again to delete';
             return;
           }
           rmCollect();
-          const m = GI.rolemenus[+el.dataset.rmdel];
+          const m = GI.rolemenus[+innerElement.dataset.rmdel];
           if (m.message) {
             try {
-              const d = await ownerApi('rmdelete', { guild: AMG, menu: m });
-              GI.rolemenus = d.rolemenus;
-            } catch (e) {
-              toast('Failed: ' + e.message);
+              const reply = await ownerApi('rmdelete', { guild: AMG, menu: m });
+              GI.rolemenus = reply.rolemenus;
+            } catch (error) {
+              toast('Failed: ' + error.message);
               return;
             }
-          } else GI.rolemenus.splice(+el.dataset.rmdel, 1);
+          } else GI.rolemenus.splice(+innerElement.dataset.rmdel, 1);
           RMMSG = 'Menu deleted';
           openView('admin', false);
         })
     );
   }
   on('amsave', async () => {
-    const v = id => document.getElementById(id),
-      ck = id => !!(v(id) && v(id).checked),
+    const value = id => document.getElementById(id),
+      checkbox = id => !!(value(id) && value(id).checked),
       lines = id =>
-        (v(id) ? v(id).value : '')
+        (value(id) ? value(id).value : '')
           .split('\n')
-          .map(x => x.trim())
+          .map(line => line.trim())
           .filter(Boolean),
-      sel = id => (v(id) ? [...v(id).selectedOptions].map(o => o.value) : []);
+      sel = id => (value(id) ? [...value(id).selectedOptions].map(selectedOption => selectedOption.value) : []);
     const cfg = {
-      spam: { on: ck('am_spam') },
+      spam: { on: checkbox('am_spam') },
       mentions: {
-        on: ck('am_men'),
-        limit: +v('am_menlim').value,
-        raid: ck('am_raid'),
-        timeout: +v('am_mento').value
+        on: checkbox('am_men'),
+        limit: +value('am_menlim').value,
+        raid: checkbox('am_raid'),
+        timeout: +value('am_mento').value
       },
       presets: {
-        on: ck('am_pre'),
-        slurs: ck('am_pre_sl'),
-        sexual: ck('am_pre_sx'),
-        profanity: ck('am_pre_pr'),
+        on: checkbox('am_pre'),
+        slurs: checkbox('am_pre_sl'),
+        sexual: checkbox('am_pre_sx'),
+        profanity: checkbox('am_pre_pr'),
         allow: lines('am_preallow')
       },
       words: {
-        on: ck('am_words'),
+        on: checkbox('am_words'),
         list: lines('am_wordslist'),
         regex: lines('am_wordsre'),
-        timeout: +v('am_wordsto').value
+        timeout: +value('am_wordsto').value
       },
-      invites: { on: ck('am_inv'), allow: lines('am_invallow'), timeout: +v('am_invto').value },
-      links: { on: ck('am_links'), allow: lines('am_linkallow'), timeout: +v('am_linkto').value },
-      sites: { on: ck('am_sites'), list: lines('am_siteslist'), timeout: +v('am_sitesto').value },
+      invites: { on: checkbox('am_inv'), allow: lines('am_invallow'), timeout: +value('am_invto').value },
+      links: { on: checkbox('am_links'), allow: lines('am_linkallow'), timeout: +value('am_linkto').value },
+      sites: { on: checkbox('am_sites'), list: lines('am_siteslist'), timeout: +value('am_sitesto').value },
       exemptRoles: sel('am_xr'),
       exemptChannels: sel('am_xc'),
-      alert: ck('am_alert')
+      alert: checkbox('am_alert')
     };
     const warn = {
-      timeoutAt: +v('w_to').value,
-      timeoutMins: +v('w_tom').value,
-      kickAt: +v('w_kick').value,
-      banAt: +v('w_ban').value,
-      expireDays: +v('w_exp').value
+      timeoutAt: +value('w_to').value,
+      timeoutMins: +value('w_tom').value,
+      kickAt: +value('w_kick').value,
+      banAt: +value('w_ban').value,
+      expireDays: +value('w_exp').value
     };
-    const st = v('amst'),
-      bt = v('amsave');
-    bt.disabled = true;
+    const st = value('amst'),
+      button = value('amsave');
+    button.disabled = true;
     st.textContent = 'Applying to Discord…';
     try {
-      const d = await ownerApi('automodset', { guild: AMG, cfg, warn });
-      AM = { ...AM, cfg, warn, results: d.results };
+      const reply = await ownerApi('automodset', { guild: AMG, cfg, warn });
+      AM = { ...AM, cfg, warn, results: reply.results };
       toast('AutoMod saved');
       openView('admin', false);
-    } catch (e) {
-      st.textContent = 'Failed: ' + e.message;
-      bt.disabled = false;
+    } catch (error) {
+      st.textContent = 'Failed: ' + error.message;
+      button.disabled = false;
     }
   });
   on('statnow', async () => {
-    const st = document.getElementById('statnowst');
-    st.textContent = 'checking…';
+    const innerElement = document.getElementById('statnowst');
+    innerElement.textContent = 'checking…';
     try {
-      const d = await ownerApi('statuscheck');
-      st.textContent = d.skipped
+      const reply = await ownerApi('statuscheck');
+      innerElement.textContent = reply.skipped
         ? 'Save a status channel first'
-        : `done, ${d.posted} new update${d.posted === 1 ? '' : 's'} posted`;
-    } catch (e) {
-      st.textContent = 'failed: ' + e.message;
+        : `done, ${reply.posted} new update${reply.posted === 1 ? '' : 's'} posted`;
+    } catch (error) {
+      innerElement.textContent = 'failed: ' + error.message;
     }
   });
   if (ADMTAB === 'status' && viaHelper() && STAT === null && !STATERR) loadStatus();
   on('statref', loadStatus);
-  const sa = document.getElementById('statall');
-  if (sa)
-    sa.onchange = () => {
-      STATALL = sa.checked;
+  const element3 = document.getElementById('statall');
+  if (element3)
+    element3.onchange = () => {
+      STATALL = element3.checked;
       LS.set('nw_statall', STATALL);
       loadStatus();
     };
@@ -8135,101 +8175,101 @@ function reviewEvents() {
     openView('admin', false);
   });
   on('botchsave', async () => {
-    const st = document.getElementById('botchst');
-    st.textContent = 'Saving…';
+    const innerElement = document.getElementById('botchst');
+    innerElement.textContent = 'Saving…';
     try {
-      const d = await ownerApi('setbotconfig', {
+      const reply = await ownerApi('setbotconfig', {
         channel: document.getElementById('botch').value,
         log: document.getElementById('botlog').value,
         status: document.getElementById('botstatus').value,
         statusAll: !!document.getElementById('botstatall').value
       });
-      OWNER.bot.channel = d.channel;
-      OWNER.bot.log = d.log;
-      OWNER.bot.status = d.status;
-      OWNER.bot.statusAll = d.statusAll;
-      OWNER.discord = OWNER.discord || !!d.channel;
-      st.textContent = 'Saved ✓';
-    } catch (e) {
-      st.textContent = 'Failed: ' + e.message;
+      OWNER.bot.channel = reply.channel;
+      OWNER.bot.log = reply.log;
+      OWNER.bot.status = reply.status;
+      OWNER.bot.statusAll = reply.statusAll;
+      OWNER.discord = OWNER.discord || !!reply.channel;
+      innerElement.textContent = 'Saved ✓';
+    } catch (error) {
+      innerElement.textContent = 'Failed: ' + error.message;
     }
   });
-  const dp = document.getElementById('dpost');
-  if (dp) dp.onchange = () => LS.set('nw_dpost', dp.checked);
+  const element4 = document.getElementById('dpost');
+  if (element4) element4.onchange = () => LS.set('nw_dpost', element4.checked);
   document.querySelectorAll('[data-subpub]').forEach(
-    el =>
-      (el.onclick = () => {
-        const s = SUBS[+el.dataset.subpub];
-        const e = { name: s.title, by: s.by || s.user, mode: s.mode, code: s.code, did: s.did };
+    innerElement =>
+      (innerElement.onclick = () => {
+        const submission = SUBS[+innerElement.dataset.subpub];
+        const e = { name: submission.title, by: submission.by || submission.user, mode: submission.mode, code: submission.code, did: submission.did };
         busy(
-          el,
+          innerElement,
           async () => {
-            await publishToCommunity(e, s.num);
+            await publishToCommunity(e, submission.num);
             await postAfter(e);
           },
-          'Published “' + s.title + '”'
+          'Published “' + submission.title + '”'
         );
       })
   );
   document.querySelectorAll('[data-dpost]').forEach(
-    el =>
-      (el.onclick = async () => {
-        const x = communityLos().find(c => c.code === el.dataset.dpost);
+    innerElement =>
+      (innerElement.onclick = async () => {
+        const x = communityLos().find(entry => entry.code === innerElement.dataset.dpost);
         if (!x) return;
-        el.disabled = true;
-        el.textContent = 'Posting…';
+        innerElement.disabled = true;
+        innerElement.textContent = 'Posting…';
         try {
           await announceToDiscord(x);
           toast('Posted “' + x.name + '” to Discord');
-          el.textContent = 'Posted ✓';
+          innerElement.textContent = 'Posted ✓';
         } catch (err) {
           toast('Discord post failed: ' + err.message);
-          el.disabled = false;
-          el.textContent = '📣 Post to Discord';
+          innerElement.disabled = false;
+          innerElement.textContent = '📣 Post to Discord';
         }
       })
   );
   document.querySelectorAll('[data-subrej]').forEach(
-    el =>
-      (el.onclick = () => {
-        if (el.dataset.sure !== '1') {
-          el.dataset.sure = '1';
-          el.textContent = 'Click again to reject';
+    innerElement =>
+      (innerElement.onclick = () => {
+        if (innerElement.dataset.sure !== '1') {
+          innerElement.dataset.sure = '1';
+          innerElement.textContent = 'Click again to reject';
           return;
         }
-        const s = SUBS[+el.dataset.subrej];
-        busy(el, () => rejectSubmission(s.num), 'Rejected');
+        const submission = SUBS[+innerElement.dataset.subrej];
+        busy(innerElement, () => rejectSubmission(submission.num), 'Rejected');
       })
   );
   document.querySelectorAll('[data-comdel]').forEach(
-    el =>
-      (el.onclick = () => {
-        if (el.dataset.sure !== '1') {
-          el.dataset.sure = '1';
-          el.textContent = 'Click again to remove';
+    innerElement =>
+      (innerElement.onclick = () => {
+        if (innerElement.dataset.sure !== '1') {
+          innerElement.dataset.sure = '1';
+          innerElement.textContent = 'Click again to remove';
           return;
         }
-        const c = el.dataset.comdel;
-        busy(el, () => removeFromCommunity(c), 'Removed');
+        const c = innerElement.dataset.comdel;
+        busy(innerElement, () => removeFromCommunity(c), 'Removed');
       })
   );
   document
     .querySelectorAll('[data-colo2]')
-    .forEach(el => (el.onclick = () => openSharedLo(el.dataset.colo2)));
+    .forEach(innerElement => (innerElement.onclick = () => openSharedLo(innerElement.dataset.colo2)));
   on('addpub', async () => {
-    const m = document.getElementById('addlink').value.match(/#lo=([A-Za-z0-9_-]+)/);
-    if (!m) {
+    const match = document.getElementById('addlink').value.match(/#lo=([A-Za-z0-9_-]+)/);
+    if (!match) {
       toast("That isn't a loadout share link");
       return;
     }
     let name = document.getElementById('addname').value.trim();
     try {
-      if (!name) name = (await decodeLo(m[1])).n;
-    } catch (e) {}
+      if (!name) name = (await decodeLo(match[1])).n;
+    } catch (error) {}
     let mode = document.getElementById('addmode').value;
     try {
-      if (!mode) mode = (await decodeLo(m[1])).m || '';
-    } catch (e) {}
+      if (!mode) mode = (await decodeLo(match[1])).m || '';
+    } catch (error) {}
     if (!mode) {
       toast('Pick what it is for (open world, M3, OPR...)');
       return;
@@ -8238,7 +8278,7 @@ function reviewEvents() {
       name: name || 'Shared loadout',
       by: document.getElementById('addby').value.trim(),
       mode,
-      code: m[1]
+      code: match[1]
     };
     busy(
       document.getElementById('addpub'),
@@ -8261,7 +8301,7 @@ function myLoMenu() {
     (MYLO.length
       ? `<div class="mh">${LOSTATE === 'synced' ? 'Saved to your account' : 'Saved on this device'}</div>` +
         MYLO.slice(0, 15)
-          .map(x => `<a class="mi" data-lo="${esc(x.id)}">${esc(x.name)}</a>`)
+          .map(entry => `<a class="mi" data-lo="${esc(entry.id)}">${esc(entry.name)}</a>`)
           .join('')
       : `<div class="mn">Nothing saved yet. Build one in Loadout, then Save.</div>`) +
     (com.length
@@ -8269,8 +8309,8 @@ function myLoMenu() {
         com
           .slice(0, 15)
           .map(
-            (x, i) =>
-              `<a class="mi" data-colo="${i}">${esc(x.name)}${x.mode ? ` <i class="dimtx">${esc(x.mode)}</i>` : ''}</a>`
+            (entry, index) =>
+              `<a class="mi" data-colo="${index}">${esc(entry.name)}${entry.mode ? ` <i class="dimtx">${esc(entry.mode)}</i>` : ''}</a>`
           )
           .join('')
       : '')
@@ -8280,14 +8320,14 @@ function myLoMenu() {
 let MYHOOK; // undefined = not checked yet, 'loading', null = none, or {name, channel, guild, at}
 // Send a request to the worker's /myhook endpoint (your own Discord webhook, stored encrypted).
 async function hookApi(op, data = {}) {
-  const r = await fetch(CFG.worker + '/myhook', {
+  const response = await fetch(CFG.worker + '/myhook', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ pass: dPass(), op, ...data })
   });
-  const d = await r.json().catch(() => ({}));
-  if (!r.ok) {
-    const e = new Error(d.error || 'The helper said ' + r.status);
+  const d = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const e = new Error(d.error || 'The helper said ' + response.status);
     e.gone = !!d.gone;
     throw e;
   }
@@ -8298,8 +8338,8 @@ function loadMyHook() {
   if (!CFG.worker || !dUser() || MYHOOK !== undefined) return;
   MYHOOK = 'loading';
   hookApi('get')
-    .then(d => {
-      MYHOOK = d.hook || null;
+    .then(result => {
+      MYHOOK = result.hook || null;
     })
     .catch(() => {
       MYHOOK = null;
@@ -8350,33 +8390,33 @@ function myHookHTML() {
 }
 // Wire up the webhook box.
 function hookEvents() {
-  const st = document.getElementById('hookset');
-  if (st)
-    st.onclick = async () => {
+  const element = document.getElementById('hookset');
+  if (element)
+    element.onclick = async () => {
       const u = document.getElementById('hookurl').value.trim();
       if (!u) {
         toast('Paste your webhook address first');
         return;
       }
-      st.disabled = true;
-      st.textContent = 'Checking with Discord…';
+      element.disabled = true;
+      element.textContent = 'Checking with Discord…';
       try {
         const d = await hookApi('set', { url: u });
         MYHOOK = d.hook;
         toast('Connected to ' + d.hook.name);
         openView('myloadouts', false);
-      } catch (e) {
-        toast(e.message);
-        st.disabled = false;
-        st.textContent = 'Connect';
+      } catch (error) {
+        toast(error.message);
+        element.disabled = false;
+        element.textContent = 'Connect';
       }
     };
-  const dl = document.getElementById('hookdel');
-  if (dl)
-    dl.onclick = async () => {
-      if (dl.dataset.sure !== '1') {
-        dl.dataset.sure = '1';
-        dl.textContent = 'Click again to disconnect';
+  const element2 = document.getElementById('hookdel');
+  if (element2)
+    element2.onclick = async () => {
+      if (element2.dataset.sure !== '1') {
+        element2.dataset.sure = '1';
+        element2.textContent = 'Click again to disconnect';
         return;
       }
       try {
@@ -8384,41 +8424,41 @@ function hookEvents() {
         MYHOOK = null;
         toast('Disconnected');
         openView('myloadouts', false);
-      } catch (e) {
-        toast(e.message);
+      } catch (error) {
+        toast(error.message);
       }
     };
-  const run = async (el, item) => {
-    el.disabled = true;
-    const t = el.textContent;
-    el.textContent = 'Posting…';
+  const run = async (innerElement, item) => {
+    innerElement.disabled = true;
+    const text = innerElement.textContent;
+    innerElement.textContent = 'Posting…';
     try {
       await postToMyDiscord(item);
-      el.textContent = 'Posted ✓';
+      innerElement.textContent = 'Posted ✓';
       toast('Posted “' + item.name + '” to ' + MYHOOK.name);
-    } catch (e) {
-      toast(e.message);
-      el.disabled = false;
-      el.textContent = t;
-      if (e.gone) {
+    } catch (error) {
+      toast(error.message);
+      innerElement.disabled = false;
+      innerElement.textContent = text;
+      if (error.gone) {
         MYHOOK = null;
         openView('myloadouts', false);
       }
     }
   };
   document.querySelectorAll('[data-lohook]').forEach(
-    el =>
-      (el.onclick = async () => {
-        const x = MYLO.find(y => y.id === el.dataset.lohook);
+    innerElement =>
+      (innerElement.onclick = async () => {
+        const x = MYLO.find(entry => entry.id === innerElement.dataset.lohook);
         if (!x) return;
-        run(el, { code: await encodeLo(x), name: x.name, mode: x.mode });
+        run(innerElement, { code: await encodeLo(x), name: x.name, mode: x.mode });
       })
   );
   document.querySelectorAll('[data-cohook]').forEach(
-    el =>
-      (el.onclick = () => {
-        const x = communityLos()[+el.dataset.cohook];
-        if (x) run(el, { code: x.code, name: x.name, mode: x.mode });
+    innerElement =>
+      (innerElement.onclick = () => {
+        const x = communityLos()[+innerElement.dataset.cohook];
+        if (x) run(innerElement, { code: x.code, name: x.name, mode: x.mode });
       })
   );
 }
@@ -8446,7 +8486,7 @@ function viewMyLo() {
   <h2>${LOSTATE === 'synced' ? 'Saved to your Discord account' : 'Saved on this device'} (${MYLO.length})</h2>${LOSTATE === 'synced' ? '<p class="dimtx small">These follow your Discord login to any device. Changes save automatically.</p>' : LOSTATE === 'error' ? '<p class="bad small">Couldn\'t reach your account just now, so these are only in this browser for the moment.</p>' : ''}
   ${MYLO.length ? MYLO.map(card).join('') : '<p class="dimtx">Nothing saved yet.</p>'}
   <h2>Community loadouts (${com.length})</h2>
-  ${com.length ? com.map((x, i) => `<div class="locard"><div><b>${esc(x.name)}</b><div class="dimtx">${esc(x.by)}${x.mode ? ' &middot; ' + esc(x.mode) : ''} ${typeof talkBadge === 'function' ? talkBadge('lo:' + h32(x.code)) : ''}</div></div><div class="lobtns"><button class="mini go" data-colo="${i}">Open</button>${hookOn() ? `<button class="mini" data-cohook="${i}">&#128227; Post to my Discord</button>` : ''}${typeof talkSlot === 'function' && CFG.worker ? `<button class="mini" data-cotalk="${i}">&#128172; Ratings and comments</button>` : ''}</div></div><div class="cotalk" id="cotalk_${i}" hidden></div>`).join('') : '<p class="dimtx">None yet.</p>'}
+  ${com.length ? com.map((entry, index) => `<div class="locard"><div><b>${esc(entry.name)}</b><div class="dimtx">${esc(entry.by)}${entry.mode ? ' &middot; ' + esc(entry.mode) : ''} ${typeof talkBadge === 'function' ? talkBadge('lo:' + h32(entry.code)) : ''}</div></div><div class="lobtns"><button class="mini go" data-colo="${index}">Open</button>${hookOn() ? `<button class="mini" data-cohook="${index}">&#128227; Post to my Discord</button>` : ''}${typeof talkSlot === 'function' && CFG.worker ? `<button class="mini" data-cotalk="${index}">&#128172; Ratings and comments</button>` : ''}</div></div><div class="cotalk" id="cotalk_${index}" hidden></div>`).join('') : '<p class="dimtx">None yet.</p>'}
   ${typeof OWNER !== 'undefined' && OWNER && OWNER.owner ? `<p class="dimtx tiny" style="margin-top:24px"><a class="wl" data-view="admin">&#128736; Admin &rarr;</a></p>` : ''}`;
 }
 // Wire up the My loadouts page.
@@ -8454,11 +8494,11 @@ function myLoEvents() {
   hookEvents();
   if (typeof talkSummary === 'function') talkSummary();
   document.querySelectorAll('[data-cotalk]').forEach(
-    b =>
-      (b.onclick = () => {
-        const i = +b.dataset.cotalk,
-          x = communityLos()[i],
-          box = document.getElementById('cotalk_' + i);
+    innerButton =>
+      (innerButton.onclick = () => {
+        const index = +innerButton.dataset.cotalk,
+          x = communityLos()[index],
+          box = document.getElementById('cotalk_' + index);
         if (!x || !box) return;
         if (!box.hidden) {
           box.hidden = true;
@@ -8469,25 +8509,25 @@ function myLoEvents() {
         talkMount(box);
       })
   );
-  const b = document.getElementById('losave2');
-  if (b)
-    b.onclick = () => {
+  const button = document.getElementById('losave2');
+  if (button)
+    button.onclick = () => {
       if (
         saveCurrentLoadout(document.getElementById('loname2').value, document.getElementById('lomode2').value)
       )
         openView('myloadouts', false);
     };
   document.querySelectorAll('[data-lodel]').forEach(
-    el =>
-      (el.onclick = () => {
-        const x = MYLO.find(y => y.id === el.dataset.lodel);
+    innerElement =>
+      (innerElement.onclick = () => {
+        const x = MYLO.find(entry => entry.id === innerElement.dataset.lodel);
         if (!x) return;
-        if (el.dataset.sure !== '1') {
-          el.dataset.sure = '1';
-          el.textContent = 'Click again to delete';
+        if (innerElement.dataset.sure !== '1') {
+          innerElement.dataset.sure = '1';
+          innerElement.textContent = 'Click again to delete';
           return;
         }
-        MYLO = MYLO.filter(y => y.id !== x.id);
+        MYLO = MYLO.filter(entry => entry.id !== x.id);
         saveMYLO();
         topnav();
         openView('myloadouts', false);
@@ -8495,36 +8535,36 @@ function myLoEvents() {
       })
   );
   document.querySelectorAll('[data-losub]').forEach(
-    el =>
-      (el.onclick = async () => {
-        const x = MYLO.find(y => y.id === el.dataset.losub);
+    innerElement =>
+      (innerElement.onclick = async () => {
+        const x = MYLO.find(entry => entry.id === innerElement.dataset.losub);
         if (!x) return;
         if (!x.mode) {
           toast('Load it and save it again with "Made for…" picked, so people can find it');
           return;
         }
         if (CFG.worker) {
-          el.disabled = true;
+          innerElement.disabled = true;
           await submitViaHelper(x);
-          el.disabled = false;
+          innerElement.disabled = false;
           return;
         }
         window.open(await submitIssueUrl(x), '_blank', 'noopener');
         toast('GitHub opened in a new tab: press "Submit new issue" there');
       })
   );
-  const lo = document.getElementById('dlogout');
-  if (lo)
-    lo.onclick = () => {
+  const element = document.getElementById('dlogout');
+  if (element)
+    element.onclick = () => {
       LS.del('nw_discord');
       location.reload();
     };
-  const li = document.querySelector('.dlogin a.dbtn');
-  if (li && !li.id) li.addEventListener('click', () => LS.set('nw_after_login', 'myloadouts'));
+  const element2 = document.querySelector('.dlogin a.dbtn');
+  if (element2 && !element2.id) element2.addEventListener('click', () => LS.set('nw_after_login', 'myloadouts'));
   document.querySelectorAll('[data-loshare]').forEach(
-    el =>
-      (el.onclick = async () => {
-        const x = MYLO.find(y => y.id === el.dataset.loshare);
+    innerElement =>
+      (innerElement.onclick = async () => {
+        const x = MYLO.find(entry => entry.id === innerElement.dataset.loshare);
         if (!x) return;
         const link = await shareLink(x);
         const box = document.getElementById('ll_' + x.id);
@@ -8535,45 +8575,45 @@ function myLoEvents() {
       })
   );
 }
-document.addEventListener('click', e => {
-  const a = e.target.closest('[data-lo]');
-  if (a) {
-    e.preventDefault();
-    document.querySelectorAll('.drop').forEach(x => x.classList.remove('open'));
-    const x = MYLO.find(y => y.id === a.dataset.lo);
+document.addEventListener('click', event => {
+  const element = event.target.closest('[data-lo]');
+  if (element) {
+    event.preventDefault();
+    document.querySelectorAll('.drop').forEach(innerElement => innerElement.classList.remove('open'));
+    const x = MYLO.find(entry => entry.id === element.dataset.lo);
     if (x) {
       applyLo(x.g, x.name);
       openView('gear');
     }
     return;
   }
-  const c = e.target.closest('[data-colo]');
-  if (c) {
-    e.preventDefault();
-    document.querySelectorAll('.drop').forEach(x => x.classList.remove('open'));
-    const x = communityLos()[+c.dataset.colo];
+  const element2 = event.target.closest('[data-colo]');
+  if (element2) {
+    event.preventDefault();
+    document.querySelectorAll('.drop').forEach(innerElement => innerElement.classList.remove('open'));
+    const x = communityLos()[+element2.dataset.colo];
     if (x) openSharedLo(x.code);
   }
 });
 
 /* ================= build preview: the same pictures as the Discord posts, for any build with a Full loadout ================= */
 function presetRec(name) {
-  const L = parseLoadout(name);
-  if (!L || !Object.keys(L.slots).length) return null;
+  const loadout = parseLoadout(name);
+  if (!loadout || !Object.keys(loadout.slots).length) return null;
   const keep = JSON.stringify(G);
   try {
-    applyLoadout(name, L);
+    applyLoadout(name, loadout);
     return { name, mode: '', g: snapG() };
   } finally {
-    const o = JSON.parse(keep);
-    Object.keys(G).forEach(k => delete G[k]);
-    Object.assign(G, o);
+    const data = JSON.parse(keep);
+    Object.keys(G).forEach(key => delete G[key]);
+    Object.assign(G, data);
   }
 }
 // Close the build preview popup.
 function closePeek() {
-  const m = document.getElementById('peek');
-  if (m) m.remove();
+  const popup = document.getElementById('peek');
+  if (popup) popup.remove();
   document.removeEventListener('keydown', peekKey);
 }
 // Close the build preview with Escape.
@@ -8585,45 +8625,45 @@ async function peekBuild(name, tab) {
   const rec = presetRec(name);
   if (!rec) return toast('This build has no Full loadout table yet');
   closePeek();
-  const m = document.createElement('div');
-  m.id = 'peek';
-  m.className = 'peekbg';
-  m.innerHTML = `<div class="peekbox" role="dialog" aria-modal="true" aria-label="${esc(name)} loadout">
+  const popup = document.createElement('div');
+  popup.id = 'peek';
+  popup.className = 'peekbg';
+  popup.innerHTML = `<div class="peekbox" role="dialog" aria-modal="true" aria-label="${esc(name)} loadout">
     <div class="peekhead"><b>${esc(name)}</b>
       <span class="peektabs"><button class="chip ${tab !== 'trees' ? 'on' : ''}" data-pt="gear">Gear</button><button class="chip ${tab === 'trees' ? 'on' : ''}" data-pt="trees">Skill trees</button></span>
       <button class="mini go" data-pload="1">Open in loadout builder</button>
       <button class="mini" data-pnote="1">Read the guide</button>
       <button class="peekx" aria-label="Close">&times;</button></div>
     <div class="peekimg"><p class="dimtx">Drawing the loadout&hellip;</p></div></div>`;
-  document.body.appendChild(m);
+  document.body.appendChild(popup);
   document.addEventListener('keydown', peekKey);
-  m.onclick = e => {
-    if (e.target === m || e.target.closest('.peekx')) closePeek();
+  popup.onclick = event => {
+    if (event.target === popup || event.target.closest('.peekx')) closePeek();
   };
-  m.querySelectorAll('[data-pt]').forEach(b => (b.onclick = () => peekBuild(name, b.dataset.pt)));
-  m.querySelector('[data-pload]').onclick = () => {
-    const L = parseLoadout(name);
-    applyLoadout(name, L);
+  popup.querySelectorAll('[data-pt]').forEach(button => (button.onclick = () => peekBuild(name, button.dataset.pt)));
+  popup.querySelector('[data-pload]').onclick = () => {
+    const loadout = parseLoadout(name);
+    applyLoadout(name, loadout);
     saveG();
     closePeek();
     openView('gear');
     toast('Loaded ' + name + ' into the loadout builder');
   };
-  m.querySelector('[data-pnote]').onclick = () => {
+  popup.querySelector('[data-pnote]').onclick = () => {
     closePeek();
     openNote(name);
   };
-  m.querySelector('.peekx').focus();
+  popup.querySelector('.peekx').focus();
   try {
-    const cv = tab === 'trees' ? await treesCard(rec) : await gearCard(rec);
-    if (!document.body.contains(m)) return;
-    cv.className = 'peekcv';
-    const box = m.querySelector('.peekimg');
+    const canvas = tab === 'trees' ? await treesCard(rec) : await gearCard(rec);
+    if (!document.body.contains(popup)) return;
+    canvas.className = 'peekcv';
+    const box = popup.querySelector('.peekimg');
     box.innerHTML = '';
-    box.appendChild(cv);
-  } catch (e) {
-    m.querySelector('.peekimg').innerHTML =
-      `<p class="dimtx">Couldn't draw this loadout: ${esc(e.message || String(e))}</p>`;
+    box.appendChild(canvas);
+  } catch (error) {
+    popup.querySelector('.peekimg').innerHTML =
+      `<p class="dimtx">Couldn't draw this loadout: ${esc(error.message || String(error))}</p>`;
   }
 }
 
@@ -8645,7 +8685,7 @@ function pickerize(root) {
       if (!PICK || PICK.inp !== inp) pickOpen(inp, false);
     });
     inp.addEventListener('input', () => pickOpen(inp, true));
-    inp.addEventListener('keydown', e => pickKey(e, inp));
+    inp.addEventListener('keydown', event => pickKey(event, inp));
     inp.addEventListener('blur', () =>
       setTimeout(() => {
         if (PICK && PICK.inp === inp) pickClose();
@@ -8657,16 +8697,16 @@ function pickerize(root) {
 function pickOpen(inp, typed) {
   const dlEl = document.getElementById(inp.dataset.dl);
   if (!dlEl) return;
-  const all = [...dlEl.options].map(o => ({ v: o.value, d: (o.textContent || '').trim() }));
+  const all = [...dlEl.options].map(option => ({ v: option.value, d: (option.textContent || '').trim() }));
   const q = (typed ? inp.value : '').trim().toLowerCase();
   const rank = o => {
-    const v = o.v.toLowerCase();
-    return v.startsWith(q) ? 0 : v.includes(q) ? 1 : 2;
+    const value = o.v.toLowerCase();
+    return value.startsWith(q) ? 0 : value.includes(q) ? 1 : 2;
   };
   let l = q
     ? all
-        .filter(o => o.v.toLowerCase().includes(q) || o.d.toLowerCase().includes(q))
-        .sort((a, b) => rank(a) - rank(b))
+        .filter(entry => entry.v.toLowerCase().includes(q) || entry.d.toLowerCase().includes(q))
+        .sort((first, second) => rank(first) - rank(second))
     : all;
   const more = l.length > 80;
   l = l.slice(0, 80);
@@ -8681,78 +8721,78 @@ function pickOpen(inp, typed) {
   box.innerHTML =
     (l.length
       ? l
-          .map((o, k) => {
-            const t = !isItem && typeof charmType === 'function' ? charmType(o.v) : '';
-            const ic = isItem
-              ? itemIcon(itemByName(o.v), 28)
-              : icoFor(o.v)
-                ? `<img class="ico" src="${icoFor(o.v)}" alt="">`
+          .map((entry, index) => {
+            const charmKind = !isItem && typeof charmType === 'function' ? charmType(entry.v) : '';
+            const icon = isItem
+              ? itemIcon(itemByName(entry.v), 28)
+              : icoFor(entry.v)
+                ? `<img class="ico" src="${icoFor(entry.v)}" alt="">`
                 : '<span class="ico none"></span>';
-            return `<div class="pkopt" role="option" id="pko${k}" data-pk="${k}" aria-selected="false">${ic}<div class="pkt"><b>${esc(o.v)}</b>${o.d ? `<small>${esc(o.d)}</small>` : ''}</div>${t ? `<span class="skt skt-${t}">${SOCKNAME[t]}</span>` : ''}</div>`;
+            return `<div class="pkopt" role="option" id="pko${index}" data-pk="${index}" aria-selected="false">${icon}<div class="pkt"><b>${esc(entry.v)}</b>${entry.d ? `<small>${esc(entry.d)}</small>` : ''}</div>${charmKind ? `<span class="skt skt-${charmKind}">${SOCKNAME[charmKind]}</span>` : ''}</div>`;
           })
           .join('')
       : '<div class="pkempty">No matches. Keep typing, or clear the box.</div>') +
     (more ? '<div class="pkempty">Showing the first 80: type to narrow it down.</div>' : '');
-  const r = inp.getBoundingClientRect(),
-    w = Math.min(Math.max(r.width, 320), innerWidth - 16);
+  const rect = inp.getBoundingClientRect(),
+    w = Math.min(Math.max(rect.width, 320), innerWidth - 16);
   box.style.width = w + 'px';
-  box.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + scrollX + 'px';
-  const below = innerHeight - r.bottom,
-    up = below < 260 && r.top > below;
-  box.style.maxHeight = Math.max(180, Math.min(420, (up ? r.top : below) - 16)) + 'px';
+  box.style.left = Math.max(8, Math.min(rect.left, innerWidth - w - 8)) + scrollX + 'px';
+  const below = innerHeight - rect.bottom,
+    up = below < 260 && rect.top > below;
+  box.style.maxHeight = Math.max(180, Math.min(420, (up ? rect.top : below) - 16)) + 'px';
   box.style.top =
     (up
-      ? r.top + scrollY - Math.min(box.scrollHeight, parseInt(box.style.maxHeight)) - 6
-      : r.bottom + scrollY + 6) + 'px';
+      ? rect.top + scrollY - Math.min(box.scrollHeight, parseInt(box.style.maxHeight)) - 6
+      : rect.bottom + scrollY + 6) + 'px';
   box.hidden = false;
   inp.setAttribute('aria-expanded', 'true');
   PICK = { inp, l, i: -1, box };
-  box.querySelectorAll('[data-pk]').forEach(el => {
-    el.onmousedown = e => {
-      e.preventDefault();
-      pickChoose(+el.dataset.pk);
+  box.querySelectorAll('[data-pk]').forEach(element => {
+    element.onmousedown = event => {
+      event.preventDefault();
+      pickChoose(+element.dataset.pk);
     };
   });
 }
 // Highlight an option in the older picker.
-function pickMark(i) {
+function pickMark(index) {
   if (!PICK) return;
   const els = PICK.box.querySelectorAll('.pkopt');
   if (!els.length) return;
-  PICK.i = (i + els.length) % els.length;
-  els.forEach((e, k) => {
-    e.classList.toggle('act', k === PICK.i);
-    e.setAttribute('aria-selected', k === PICK.i);
+  PICK.i = (index + els.length) % els.length;
+  els.forEach((element, innerIndex) => {
+    element.classList.toggle('act', innerIndex === PICK.i);
+    element.setAttribute('aria-selected', innerIndex === PICK.i);
   });
   els[PICK.i].scrollIntoView({ block: 'nearest' });
   PICK.inp.setAttribute('aria-activedescendant', 'pko' + PICK.i);
 }
 // Arrow keys / Enter in the older picker.
-function pickKey(e, inp) {
+function pickKey(event, inp) {
   if (!PICK || PICK.inp !== inp) {
-    if (e.key === 'ArrowDown') {
+    if (event.key === 'ArrowDown') {
       pickOpen(inp, false);
-      e.preventDefault();
+      event.preventDefault();
     }
     return;
   }
-  if (e.key === 'ArrowDown') {
-    e.preventDefault();
+  if (event.key === 'ArrowDown') {
+    event.preventDefault();
     pickMark(PICK.i + 1);
-  } else if (e.key === 'ArrowUp') {
-    e.preventDefault();
+  } else if (event.key === 'ArrowUp') {
+    event.preventDefault();
     pickMark(PICK.i - 1);
-  } else if (e.key === 'Enter' && PICK.i >= 0) {
-    e.preventDefault();
+  } else if (event.key === 'Enter' && PICK.i >= 0) {
+    event.preventDefault();
     pickChoose(PICK.i);
-  } else if (e.key === 'Escape') {
+  } else if (event.key === 'Escape') {
     pickClose();
   }
 }
 // Use an option in the older picker.
-function pickChoose(k) {
+function pickChoose(key) {
   if (!PICK) return;
-  const o = PICK.l[k],
+  const o = PICK.l[key],
     inp = PICK.inp;
   if (!o) return;
   inp.value = o.v;
@@ -8761,8 +8801,8 @@ function pickChoose(k) {
 }
 // Close the older picker.
 function pickClose() {
-  const b = document.getElementById('pickbox');
-  if (b) b.hidden = true;
+  const button = document.getElementById('pickbox');
+  if (button) button.hidden = true;
   if (PICK && PICK.inp) PICK.inp.setAttribute('aria-expanded', 'false');
   PICK = null;
 }
@@ -8774,7 +8814,7 @@ addEventListener('resize', () => pickClose());
    custom.js - owner-only site customising: colours and logo (applySite), page edits and addenda,
    drafts that you publish in one go, and where those edits are stored (database mode or GitHub mode).
    Visitors only ever read; writing needs the owner login.
-   Last edited: 29 Nov 2026 - tidied layout and added notes.
+   Last edited: 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 29 Nov 2026 - tidied layout and added notes.
    ===================================================================================================== */
 
 let CDB = null,
@@ -8807,7 +8847,7 @@ let DRAFT_ON = LS.get('nw_draftmode', true),
   DRAFTS = {},
   LIVE = { pages: {}, overrides: {}, addenda: {}, site: null };
 // Turn a path into a safe database key.
-const dkey = p => p.replace(/\//g, '__');
+const dkey = notePath => notePath.replace(/\//g, '__');
 let GHMODE = false; // GitHub Pages: page edits are saved to custom.json in the repo through the Discord helper
 // True when owner edits go into drafts instead of going live.
 const drafting = () => IS_OWNER && CMODE === 'db' && DRAFT_ON && !GHMODE;
@@ -8825,11 +8865,11 @@ async function dbDel(path) {
 function overlay(coll) {
   const o = Object.assign({}, LIVE[coll]);
   if (IS_OWNER)
-    Object.values(DRAFTS).forEach(d => {
-      if (d.path.startsWith(coll + '/')) {
-        const id = d.path.slice(coll.length + 1);
-        if (d.del) delete o[id];
-        else o[id] = d.data;
+    Object.values(DRAFTS).forEach(value => {
+      if (value.path.startsWith(coll + '/')) {
+        const id = value.path.slice(coll.length + 1);
+        if (value.del) delete o[id];
+        else o[id] = value.data;
       }
     });
   return o;
@@ -8839,58 +8879,58 @@ function recompute() {
   CPAGES = overlay('pages');
   COVR = overlay('overrides');
   CADD = overlay('addenda');
-  let s = LIVE.site;
+  let site = LIVE.site;
   const ds = IS_OWNER && DRAFTS[dkey('site/settings')];
-  if (ds) s = ds.del ? null : ds.data;
-  if (s) {
-    SITE = Object.assign({}, DEFAULT_SITE, s);
+  if (ds) site = ds.del ? null : ds.data;
+  if (site) {
+    SITE = Object.assign({}, DEFAULT_SITE, site);
     applySite();
   }
 }
 // How many drafts are waiting.
 const draftCount = () => {
   const l = Object.values(DRAFTS);
-  const v = l.filter(d => /^vault(meta)?\//.test(d.path)).length;
-  return l.length - v + (v ? 1 : 0);
+  const value = l.filter(entry => /^vault(meta)?\//.test(entry.path)).length;
+  return l.length - value + (value ? 1 : 0);
 };
 // The bar that says "N drafts: publish / discard".
 function renderDraftBar() {
-  let b = document.getElementById('draftbar');
+  let button = document.getElementById('draftbar');
   if (GHMODE) {
     if (!IS_OWNER || (!GHPENDING && !GHJUST)) {
-      if (b) b.remove();
+      if (button) button.remove();
       return;
     }
-    if (!b) {
-      b = document.createElement('div');
-      b.id = 'draftbar';
-      document.body.appendChild(b);
+    if (!button) {
+      button = document.createElement('div');
+      button.id = 'draftbar';
+      document.body.appendChild(button);
     }
-    b.className = 'has';
-    b.innerHTML = GHPENDING
+    button.className = 'has';
+    button.innerHTML = GHPENDING
       ? `<span>&#9998; Saving your change&hellip;</span>`
       : `<span>&#9989; Saved. Everyone sees it after GitHub rebuilds the site (a minute or two).</span>`;
     return;
   }
   if (!(IS_OWNER && CMODE === 'db')) {
-    if (b) b.remove();
+    if (button) button.remove();
     return;
   }
-  if (!b) {
-    b = document.createElement('div');
-    b.id = 'draftbar';
-    document.body.appendChild(b);
+  if (!button) {
+    button = document.createElement('div');
+    button.id = 'draftbar';
+    document.body.appendChild(button);
   }
   const n = draftCount();
-  b.className = DRAFT_ON ? (n ? 'has' : '') : 'off';
-  b.innerHTML = DRAFT_ON
+  button.className = DRAFT_ON ? (n ? 'has' : '') : 'off';
+  button.innerHTML = DRAFT_ON
     ? `<span>&#9998; <b>Draft mode</b> &middot; ${n ? `${n} unpublished change${n > 1 ? 's' : ''} &mdash; only you can see ${n > 1 ? 'them' : 'it'}` : 'your changes stay hidden until you publish'}</span>
        ${n ? `<button class="mini go" id="dpub">Publish to live</button><button class="mini" id="ddis">Discard</button>` : ''}
        <button class="mini" id="doff" title="Changes go live straight away">Turn off</button>`
     : `<span>Draft mode is off: your changes go live straight away.</span><button class="mini" id="don">Turn on</button>`;
   const on = (id, f) => {
-    const e = document.getElementById(id);
-    if (e) e.onclick = f;
+    const element = document.getElementById(id);
+    if (element) element.onclick = f;
   };
   on('dpub', publishDrafts);
   on('ddis', discardDrafts);
@@ -8913,25 +8953,25 @@ function renderDraftBar() {
 async function publishDrafts() {
   const l = Object.entries(DRAFTS);
   if (!l.length) return;
-  const rank = p => (/^vaultmeta\//.test(p) ? 2 : /^vault\//.test(p) ? 0 : 1); // vault notes first, the vault's "current" marker last
-  l.sort((a, b) => rank(a[1].path) - rank(b[1].path));
+  const rank = path => (/^vaultmeta\//.test(path) ? 2 : /^vault\//.test(path) ? 0 : 1); // vault notes first, the vault's "current" marker last
+  l.sort((first, second) => rank(first[1].path) - rank(second[1].path));
   toast(`Publishing ${draftCount()} change(s)…`);
   try {
     for (const r of [0, 1, 2]) {
-      const part = l.filter(x => rank(x[1].path) === r);
-      for (let i = 0; i < part.length; i += 8)
+      const part = l.filter(entry => rank(entry[1].path) === r);
+      for (let index = 0; index < part.length; index += 8)
         await Promise.all(
           part
-            .slice(i, i + 8)
-            .map(([k, d]) => (d.del ? CDB.doc(d.path).delete() : CDB.doc(d.path).set(d.data)))
+            .slice(index, index + 8)
+            .map(([key, d]) => (d.del ? CDB.doc(d.path).delete() : CDB.doc(d.path).set(d.data)))
         );
     }
-    for (let i = 0; i < l.length; i += 8)
-      await Promise.all(l.slice(i, i + 8).map(([k]) => CDB.doc('drafts/' + k).delete()));
+    for (let index = 0; index < l.length; index += 8)
+      await Promise.all(l.slice(index, index + 8).map(([key]) => CDB.doc('drafts/' + key).delete()));
     toast('Published: everyone now sees the new version');
-  } catch (e) {
+  } catch (error) {
     toast(
-      'Publishing stopped part-way: ' + ((e && e.message) || 'error') + '. Press Publish again to finish.'
+      'Publishing stopped part-way: ' + ((error && error.message) || 'error') + '. Press Publish again to finish.'
     );
   }
 }
@@ -8940,9 +8980,9 @@ async function discardDrafts() {
   const l = Object.keys(DRAFTS);
   if (!l.length) return;
   try {
-    for (let i = 0; i < l.length; i += 8)
-      await Promise.all(l.slice(i, i + 8).map(k => CDB.doc('drafts/' + k).delete()));
-  } catch (e) {}
+    for (let index = 0; index < l.length; index += 8)
+      await Promise.all(l.slice(index, index + 8).map(entry => CDB.doc('drafts/' + entry).delete()));
+  } catch (error) {}
   LS.del('nw_vault');
   LS.del('nw_vault_at');
   location.reload();
@@ -8955,15 +8995,15 @@ function canWrite() {
 }
 
 /* ---- settings ---- */
-function hex2rgb(h) {
-  const m = h.replace('#', '').match(/.{2}/g) || ['d9', 'a8', '4e'];
-  return m.map(x => parseInt(x, 16));
+function hex2rgb(text) {
+  const m = text.replace('#', '').match(/.{2}/g) || ['d9', 'a8', '4e'];
+  return m.map(entry => parseInt(entry, 16));
 }
 // A lighter version of a colour.
 function lighten(h, f) {
   const [r, g, b] = hex2rgb(h);
-  const L = v => Math.round(v + (255 - v) * f);
-  return '#' + [L(r), L(g), L(b)].map(v => v.toString(16).padStart(2, '0')).join('');
+  const L = value => Math.round(value + (255 - value) * f);
+  return '#' + [L(r), L(g), L(b)].map(entry => entry.toString(16).padStart(2, '0')).join('');
 }
 // Apply the site colours, fonts and logo from the owner settings.
 function applySite() {
@@ -8983,15 +9023,15 @@ function applySite() {
   document.body.classList.remove('w-wide', 'w-full');
   if (SITE.width !== 'normal') document.body.classList.add('w-' + SITE.width);
   document.body.classList.toggle('noicons', !SITE.icons);
-  const b = document.querySelector('.brand');
-  if (b) {
+  const button = document.querySelector('.brand');
+  if (button) {
     const t =
       (SITE.brand === 'New World · S10 Nighthaven' ||
       SITE.brand === 'New World vault' ||
       SITE.brand === 'New World Vault'
         ? ''
         : SITE.brand) || DEFAULT_SITE.brand;
-    b.innerHTML =
+    button.innerHTML =
       esc(t) +
       (t === DEFAULT_SITE.brand ? ' <small>Season 10 Nighthaven</small>' : '') +
       `<span class="sstag" id="sstag">${esc(window.NWSEASON ? NWSEASON.n : '')}</span>`;
@@ -9006,7 +9046,7 @@ async function saveSite(next) {
     try {
       await dbSet('site/settings', SITE);
       return 'saved';
-    } catch (e) {
+    } catch (error) {
       return 'local';
     }
   }
@@ -9014,9 +9054,9 @@ async function saveSite(next) {
 }
 
 /* ---- virtual notes for my pages ---- */
-function h32(t) {
+function h32(text) {
   let h = 5381;
-  for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0;
+  for (let index = 0; index < text.length; index++) h = ((h << 5) + h + text.charCodeAt(index)) | 0;
   return (h >>> 0).toString(36);
 }
 // The owner's replacement text for a page, if any.
@@ -9026,45 +9066,45 @@ function overrideFor(name) {
 }
 // Put the owner's page edits into the site's page index.
 function injectCustom() {
-  Object.keys(META).forEach(p => {
-    const m = META[p];
-    if (m.custom) return;
-    const o = overrideFor(m.name);
+  Object.keys(META).forEach(key => {
+    const note = META[key];
+    if (note.custom) return;
+    const o = overrideFor(note.name);
     if (o) {
-      m.orig = m.body;
-      m.body = o.body;
-      m.edited = true;
-      m.stale = o.base && o.base !== h32(m.orig);
+      note.orig = note.body;
+      note.body = o.body;
+      note.edited = true;
+      note.stale = o.base && o.base !== h32(note.orig);
     }
   });
   const pages = CMODE === 'db' ? CPAGES : LOCAL.pages;
-  Object.entries(pages).forEach(([id, pg]) => {
-    if (!pg || !pg.title) return;
-    let name = pg.title.trim();
+  Object.entries(pages).forEach(([key, value]) => {
+    if (!value || !value.title) return;
+    let name = value.title.trim();
     if (NAMES[name] && !(META[NAMES[name]] || {}).custom) name += ' (mine)';
-    const sec = (pg.section || '').trim();
+    const sec = (value.section || '').trim();
     // pages an editor added (approved by the owner) sit in their real folder; only editor areas are allowed
     // (the helper only saves these for folders inside an editor's area; here they just have to be a real folder of the site)
-    const fol = String(pg.folder || '').replace(/\/$/, '');
+    const fol = String(value.folder || '').replace(/\/$/, '');
     const inArea =
       fol &&
       !fol.includes('..') &&
       !/^My Pages/i.test(fol) &&
-      Object.keys(META).some(p => !META[p].custom && p.startsWith(fol.split('/')[0] + '/'));
+      Object.keys(META).some(innerKey => !META[innerKey].custom && innerKey.startsWith(fol.split('/')[0] + '/'));
     const path = inArea
       ? fol + '/' + name + '.md'
       : 'My Pages/' + (sec ? sec.replace(/[\/]/g, '-') + '/' : '') + name + '.md';
-    let body = pg.body || '',
+    let body = value.body || '',
       tags = ['custom'];
-    const fm = body.match(/^---\n([\s\S]*?)\n---\n?/);
-    if (fm) {
-      body = body.slice(fm[0].length);
-      const tg = fm[1].match(/tags:\s*\[(.*?)\]/);
-      if (tg)
+    const match = body.match(/^---\n([\s\S]*?)\n---\n?/);
+    if (match) {
+      body = body.slice(match[0].length);
+      const innerMatch = match[1].match(/tags:\s*\[(.*?)\]/);
+      if (innerMatch)
         tags = tags.concat(
-          tg[1]
+          innerMatch[1]
             .split(',')
-            .map(s => s.trim())
+            .map(part => part.trim())
             .filter(Boolean)
         );
     }
@@ -9073,11 +9113,11 @@ function injectCustom() {
       folder: path.split('/').slice(0, -1).join('/'),
       tags,
       source: '',
-      body: /^#\s/.test(body.trim()) ? body : '# ' + pg.title + '\n\n' + body,
+      body: /^#\s/.test(body.trim()) ? body : '# ' + value.title + '\n\n' + body,
       path,
       custom: true,
-      cid: id,
-      by: pg.by || ''
+      cid: key,
+      by: value.by || ''
     };
     NAMES[name] = path;
   });
@@ -9120,7 +9160,7 @@ function openPageEditor(id) {
   const secs = [
     ...new Set(
       Object.values(pages)
-        .map(p => p.section)
+        .map(value => value.section)
         .filter(Boolean)
     )
   ];
@@ -9130,7 +9170,7 @@ function openPageEditor(id) {
      <div class="edl">
        <label class="in"><span>Title</span><input id="pgtitle" value="${esc(pg.title || '')}" placeholder="e.g. My Ennead M3 run notes"></label>
        <label class="in"><span>Group it under<i>optional &mdash; becomes a heading in the My Pages menu</i></span>
-         <input id="pgsec" list="pgsecs" value="${esc(pg.section || '')}" placeholder="e.g. Raids, Gear plans"><datalist id="pgsecs">${secs.map(s => `<option value="${esc(s)}">`).join('')}</datalist></label>
+         <input id="pgsec" list="pgsecs" value="${esc(pg.section || '')}" placeholder="e.g. Raids, Gear plans"><datalist id="pgsecs">${secs.map(sec => `<option value="${esc(sec)}">`).join('')}</datalist></label>
        <label class="in"><span>Content</span><textarea id="pgbody" rows="20" placeholder="Write anything. Tables, lists and [[links]] work.">${esc(pg.body || '')}</textarea></label>
        ${MDHELP}
        <div class="saverow"><button class="mini go" id="pgsave">Save</button><button class="mini" id="pgcancel">Cancel</button>
@@ -9146,12 +9186,12 @@ function openPageEditor(id) {
         document.getElementById('pgbody').value
     );
   };
-  ['pgtitle', 'pgbody'].forEach(i => (document.getElementById(i).oninput = prev));
+  ['pgtitle', 'pgbody'].forEach(index => (document.getElementById(index).oninput = prev));
   prev();
   document.getElementById('pgcancel').onclick = () => {
     editing = false;
-    const p = hist.pop();
-    p && p.kind === 'note' ? openNote(p.name, false) : openNote('New World Home', false);
+    const previousView = hist.pop();
+    previousView && previousView.kind === 'note' ? openNote(previousView.name, false) : openNote('New World Home', false);
   };
   document.getElementById('pgsave').onclick = async () => {
     const data = {
@@ -9178,17 +9218,17 @@ function openPageEditor(id) {
         LOCAL.pages[nid] = data;
         LS.set('nw_custom', LOCAL);
       }
-    } catch (e) {
+    } catch (error) {
       btn.disabled = false;
-      document.getElementById('pgstat').textContent = 'Could not save: ' + (e.message || e.code || e);
+      document.getElementById('pgstat').textContent = 'Could not save: ' + (error.message || error.code || error);
       return;
     }
     editing = false;
     reindex();
     topnav();
-    const nm = Object.values(META).find(m => m.custom && m.cid === nid);
+    const itemName = Object.values(META).find(value => value.custom && value.cid === nid);
     toast('Saved “' + data.title + '”');
-    openNote(nm ? nm.name : 'New World Home', false);
+    openNote(itemName ? itemName.name : 'New World Home', false);
   };
   const del = document.getElementById('pgdel');
   if (del)
@@ -9206,7 +9246,7 @@ function openPageEditor(id) {
           delete LOCAL.pages[id];
           LS.set('nw_custom', LOCAL);
         }
-      } catch (e) {}
+      } catch (error) {}
       editing = false;
       reindex();
       topnav();
@@ -9241,39 +9281,39 @@ function openAddendumEditor(name) {
   };
   document.getElementById('adcancel').onclick = back;
   const write = async body => {
-    const k = slug(name);
+    const key = slug(name);
     if (CMODE === 'db') {
       if (body) {
-        await dbSet('addenda/' + k, { note: name, body, updated: new Date().toISOString() });
-        CADD[k] = { note: name, body };
+        await dbSet('addenda/' + key, { note: name, body, updated: new Date().toISOString() });
+        CADD[key] = { note: name, body };
       } else {
-        await dbDel('addenda/' + k);
-        delete CADD[k];
+        await dbDel('addenda/' + key);
+        delete CADD[key];
       }
     } else {
-      if (body) LOCAL.addenda[k] = { note: name, body };
-      else delete LOCAL.addenda[k];
+      if (body) LOCAL.addenda[key] = { note: name, body };
+      else delete LOCAL.addenda[key];
       LS.set('nw_custom', LOCAL);
     }
   };
   document.getElementById('adsave').onclick = async () => {
-    const b = document.getElementById('adsave');
-    b.disabled = true;
+    const button = document.getElementById('adsave');
+    button.disabled = true;
     try {
       await write(document.getElementById('adbody').value.trim());
       toast('Notes saved');
       back();
-    } catch (e) {
-      b.disabled = false;
-      document.getElementById('adstat').textContent = 'Could not save: ' + (e.message || e.code || e);
+    } catch (error) {
+      button.disabled = false;
+      document.getElementById('adstat').textContent = 'Could not save: ' + (error.message || error.code || error);
     }
   };
-  const d = document.getElementById('addel');
-  if (d)
-    d.onclick = async () => {
+  const element = document.getElementById('addel');
+  if (element)
+    element.onclick = async () => {
       try {
         await write('');
-      } catch (e) {}
+      } catch (error) {}
       toast('Notes removed');
       back();
     };
@@ -9281,21 +9321,21 @@ function openAddendumEditor(name) {
 
 // Owner: edit a vault page directly.
 function openNoteEditor(name) {
-  const p = NAMES[name];
-  if (!p) return;
-  const m = META[p];
+  const notePath = NAMES[name];
+  if (!notePath) return;
+  const note = META[notePath];
   editing = true;
   if (current) hist.push(current);
   current = { kind: 'edit' };
-  const orig = m.orig != null ? m.orig : m.body;
+  const orig = note.orig != null ? note.orig : note.body;
   document.getElementById('main').innerHTML = `<h1>Edit &ldquo;${esc(name)}&rdquo;</h1>
    <p class="lede">Change anything on this page &mdash; numbers, tables, the Best in slot list. ${CMODE === 'db' ? 'Only you can do this, and it shows on every device.' : 'Saved in this browser only.'} Your Obsidian note isn't touched: use <b>Copy</b> to paste the new version into it.</p>
    <div class="edgrid"><div class="edl">
-     <textarea id="nebody" rows="26">${esc(m.body)}</textarea>
+     <textarea id="nebody" rows="26">${esc(note.body)}</textarea>
      ${MDHELP}
      <div class="saverow"><button class="mini go" id="nesave">Save</button><button class="mini" id="necancel">Cancel</button>
        <button class="mini" id="necopy">Copy</button>
-       ${m.edited ? `<button class="mini danger" id="nerevert">Revert to the original</button>` : ''}<span id="nestat" class="dimtx"></span></div>
+       ${note.edited ? `<button class="mini danger" id="nerevert">Revert to the original</button>` : ''}<span id="nestat" class="dimtx"></span></div>
    </div><div class="edr"><div class="dimtx">Preview</div><article id="neprev"></article></div></div>`;
   const prev = () =>
     (document.getElementById('neprev').innerHTML = md(document.getElementById('nebody').value));
@@ -9317,207 +9357,207 @@ function openNoteEditor(name) {
     try {
       await navigator.clipboard.writeText(document.getElementById('nebody').value);
       toast('Copied — paste it into the Obsidian note');
-    } catch (e) {
+    } catch (error) {
       document.getElementById('nebody').select();
       toast('Select-all done: press Ctrl+C to copy');
     }
   };
   const write = async body => {
-    const k = slug(name);
+    const key = slug(name);
     if (CMODE === 'db') {
       if (body != null) {
         const d = { note: name, body, base: h32(orig), updated: new Date().toISOString() };
-        await dbSet('overrides/' + k, d);
-        COVR[k] = d;
+        await dbSet('overrides/' + key, d);
+        COVR[key] = d;
       } else {
-        await dbDel('overrides/' + k);
-        delete COVR[k];
+        await dbDel('overrides/' + key);
+        delete COVR[key];
       }
     } else {
-      if (body != null) LOCAL.overrides[k] = { note: name, body, base: h32(orig) };
-      else delete LOCAL.overrides[k];
+      if (body != null) LOCAL.overrides[key] = { note: name, body, base: h32(orig) };
+      else delete LOCAL.overrides[key];
       LS.set('nw_custom', LOCAL);
     }
-    m.body = orig;
-    delete m.orig;
-    m.edited = false;
+    note.body = orig;
+    delete note.orig;
+    note.edited = false;
   };
   document.getElementById('nesave').onclick = async () => {
-    const b = document.getElementById('nesave');
-    b.disabled = true;
+    const button = document.getElementById('nesave');
+    button.disabled = true;
     const body = document.getElementById('nebody').value;
     try {
       if (body === orig) await write(null);
       else await write(body);
       toast('Page saved');
       back();
-    } catch (e) {
-      b.disabled = false;
-      document.getElementById('nestat').textContent = 'Could not save: ' + (e.message || e.code || e);
+    } catch (error) {
+      button.disabled = false;
+      document.getElementById('nestat').textContent = 'Could not save: ' + (error.message || error.code || error);
     }
   };
-  const rv = document.getElementById('nerevert');
-  if (rv)
-    rv.onclick = async () => {
+  const element = document.getElementById('nerevert');
+  if (element)
+    element.onclick = async () => {
       try {
         await write(null);
-      } catch (e) {}
+      } catch (error) {}
       toast('Back to the original');
       back();
     };
 }
 // "Edited on the site" note at the top of changed pages.
 function editedBanner(name) {
-  const m = META[NAMES[name]];
-  if (!m || !m.edited) return '';
-  return `<div class="edbanner">&#9998; You've edited this page.${m.stale ? ' <b>The original has been updated since</b> &mdash; check whether you still want your version.' : ''}
+  const note = META[NAMES[name]];
+  if (!note || !note.edited) return '';
+  return `<div class="edbanner">&#9998; You've edited this page.${note.stale ? ' <b>The original has been updated since</b> &mdash; check whether you still want your version.' : ''}
     <button class="mini" data-showorig="${esc(name)}">Show the original</button></div>`;
 }
 
 /* ---- customise panel ---- */
 function openPanel() {
-  const s = Object.assign({}, SITE);
-  s.hidden = [...(SITE.hidden || [])];
-  let order = navTabs().map(t => t.k);
+  const siteDraft = Object.assign({}, SITE);
+  siteDraft.hidden = [...(SITE.hidden || [])];
+  let order = navTabs().map(entry => entry.k);
   const sw = ['#d9a84e', '#6fa8dc', '#7fbf7f', '#d9705e', '#b48ce0', '#e08cc0', '#5ec4b6', '#c9c9c9'];
-  const el = document.createElement('div');
-  el.id = 'panel';
-  el.innerHTML = `<div class="pbox"><div class="ph"><b>&#9881; Customise</b><button class="mini" id="pclose">&times;</button></div>
+  const element = document.createElement('div');
+  element.id = 'panel';
+  element.innerHTML = `<div class="pbox"><div class="ph"><b>&#9881; Customise</b><button class="mini" id="pclose">&times;</button></div>
    <p class="dimtx">${CMODE === 'db' ? 'Changes are saved to the page, so they follow you to every device.' : 'Saved in this browser only.'}</p>
-   <label class="in"><span>Title in the top bar</span><input id="pbrand" value="${esc(s.brand)}"></label>
-   <div class="in"><span>Accent colour</span><div class="sw">${sw.map(c => `<button class="swb ${s.accent === c ? 'on' : ''}" data-sw="${c}" style="background:${c}"></button>`).join('')}
-     <input type="color" id="pacc" value="${esc(/^#[0-9a-f]{6}$/i.test(s.accent || '') ? s.accent : DEFAULT_SITE.accent)}"></div></div>
+   <label class="in"><span>Title in the top bar</span><input id="pbrand" value="${esc(siteDraft.brand)}"></label>
+   <div class="in"><span>Accent colour</span><div class="sw">${sw.map(entry => `<button class="swb ${siteDraft.accent === entry ? 'on' : ''}" data-sw="${entry}" style="background:${entry}"></button>`).join('')}
+     <input type="color" id="pacc" value="${esc(/^#[0-9a-f]{6}$/i.test(siteDraft.accent || '') ? siteDraft.accent : DEFAULT_SITE.accent)}"></div></div>
    <div class="in"><span>Theme</span><div class="seg">${[
      ['dark', 'Dark'],
      ['midnight', 'Midnight'],
      ['light', 'Light']
    ]
-     .map(([v, l]) => `<button class="${s.theme === v ? 'on' : ''}" data-th="${v}">${l}</button>`)
+     .map(([value, l]) => `<button class="${siteDraft.theme === value ? 'on' : ''}" data-th="${value}">${l}</button>`)
      .join('')}</div></div>
    <div class="in"><span>Text size</span><div class="seg">${[
      ['s', 'Small'],
      ['m', 'Normal'],
      ['l', 'Large']
    ]
-     .map(([v, l]) => `<button class="${s.font === v ? 'on' : ''}" data-fs="${v}">${l}</button>`)
+     .map(([value, l]) => `<button class="${siteDraft.font === value ? 'on' : ''}" data-fs="${value}">${l}</button>`)
      .join('')}</div></div>
    <div class="in"><span>Page width</span><div class="seg">${[
      ['normal', 'Normal'],
      ['wide', 'Wide'],
      ['full', 'Full']
    ]
-     .map(([v, l]) => `<button class="${s.width === v ? 'on' : ''}" data-wd="${v}">${l}</button>`)
+     .map(([value, l]) => `<button class="${siteDraft.width === value ? 'on' : ''}" data-wd="${value}">${l}</button>`)
      .join('')}</div></div>
-   <label class="chkl"><input type="checkbox" id="picons" ${s.icons ? 'checked' : ''}> Show game icons</label>
+   <label class="chkl"><input type="checkbox" id="picons" ${siteDraft.icons ? 'checked' : ''}> Show game icons</label>
    <div class="in"><span>Start page</span><select id="pstart">${Object.keys(NAMES)
      .sort()
-     .map(n => `<option ${n === s.start ? 'selected' : ''}>${esc(n)}</option>`)
+     .map(key => `<option ${key === siteDraft.start ? 'selected' : ''}>${esc(key)}</option>`)
      .join('')}</select></div>
    <div class="in"><span>Top bar tabs<i>tick to show &middot; arrows or drag to reorder</i></span><div id="taborder"></div></div>
    <div class="saverow"><button class="mini go" id="psave">Save</button><button class="mini" id="preset">Reset to defaults</button><span id="pstat" class="dimtx"></span></div></div>`;
-  document.body.appendChild(el);
+  document.body.appendChild(element);
   const live = () => {
-    SITE = Object.assign({}, DEFAULT_SITE, s);
+    SITE = Object.assign({}, DEFAULT_SITE, siteDraft);
     applySite();
   };
-  el.querySelector('#pbrand').oninput = e => {
-    s.brand = e.target.value;
+  element.querySelector('#pbrand').oninput = event => {
+    siteDraft.brand = event.target.value;
     live();
   };
-  el.querySelectorAll('[data-sw]').forEach(
-    b =>
-      (b.onclick = () => {
-        s.accent = b.dataset.sw;
-        el.querySelector('#pacc').value = s.accent;
-        el.querySelectorAll('.swb').forEach(x => x.classList.toggle('on', x === b));
+  element.querySelectorAll('[data-sw]').forEach(
+    button =>
+      (button.onclick = () => {
+        siteDraft.accent = button.dataset.sw;
+        element.querySelector('#pacc').value = siteDraft.accent;
+        element.querySelectorAll('.swb').forEach(innerElement => innerElement.classList.toggle('on', innerElement === button));
         live();
       })
   );
-  el.querySelector('#pacc').oninput = e => {
-    s.accent = e.target.value;
+  element.querySelector('#pacc').oninput = event => {
+    siteDraft.accent = event.target.value;
     live();
   };
   const seg = (attr, key) =>
-    el.querySelectorAll(`[data-${attr}]`).forEach(
-      b =>
-        (b.onclick = () => {
-          s[key] = b.dataset[attr];
-          el.querySelectorAll(`[data-${attr}]`).forEach(x => x.classList.toggle('on', x === b));
+    element.querySelectorAll(`[data-${attr}]`).forEach(
+      button =>
+        (button.onclick = () => {
+          siteDraft[key] = button.dataset[attr];
+          element.querySelectorAll(`[data-${attr}]`).forEach(innerElement => innerElement.classList.toggle('on', innerElement === button));
           live();
         })
     );
   seg('th', 'theme');
   seg('fs', 'font');
   seg('wd', 'width');
-  el.querySelector('#picons').onchange = e => {
-    s.icons = e.target.checked;
+  element.querySelector('#picons').onchange = event => {
+    siteDraft.icons = event.target.checked;
     live();
   };
-  el.querySelector('#pstart').onchange = e => {
-    s.start = e.target.value;
+  element.querySelector('#pstart').onchange = event => {
+    siteDraft.start = event.target.value;
   };
   const drawOrder = () => {
-    const box = el.querySelector('#taborder');
+    const box = element.querySelector('#taborder');
     box.innerHTML = order
       .map(
         (
-          k,
-          i
-        ) => `<div class="tord" draggable="true" data-ok="${esc(k)}"><span class="grip">&#8942;&#8942;</span>
-      <label class="chkl"><input type="checkbox" data-tab="${esc(k)}" ${s.hidden.includes(k) ? '' : 'checked'}> ${esc(k)}</label>
-      <button class="mini" data-up="${i}" ${i === 0 ? 'disabled' : ''}>&uarr;</button><button class="mini" data-dn="${i}" ${i === order.length - 1 ? 'disabled' : ''}>&darr;</button></div>`
+          entry,
+          index
+        ) => `<div class="tord" draggable="true" data-ok="${esc(entry)}"><span class="grip">&#8942;&#8942;</span>
+      <label class="chkl"><input type="checkbox" data-tab="${esc(entry)}" ${siteDraft.hidden.includes(entry) ? '' : 'checked'}> ${esc(entry)}</label>
+      <button class="mini" data-up="${index}" ${index === 0 ? 'disabled' : ''}>&uarr;</button><button class="mini" data-dn="${index}" ${index === order.length - 1 ? 'disabled' : ''}>&darr;</button></div>`
       )
       .join('');
     const sync = () => {
-      s.order = [...order];
+      siteDraft.order = [...order];
       live();
       topnav();
     };
     box.querySelectorAll('[data-tab]').forEach(
-      c =>
-        (c.onchange = () => {
-          const t = c.dataset.tab;
-          s.hidden = s.hidden.filter(x => x !== t);
-          if (!c.checked) s.hidden.push(t);
+      checkbox =>
+        (checkbox.onchange = () => {
+          const tabKey = checkbox.dataset.tab;
+          siteDraft.hidden = siteDraft.hidden.filter(entry => entry !== tabKey);
+          if (!checkbox.checked) siteDraft.hidden.push(tabKey);
           sync();
         })
     );
     box.querySelectorAll('[data-up]').forEach(
-      b =>
-        (b.onclick = () => {
-          const i = +b.dataset.up;
-          [order[i - 1], order[i]] = [order[i], order[i - 1]];
+      button =>
+        (button.onclick = () => {
+          const index = +button.dataset.up;
+          [order[index - 1], order[index]] = [order[index], order[index - 1]];
           drawOrder();
           sync();
         })
     );
     box.querySelectorAll('[data-dn]').forEach(
-      b =>
-        (b.onclick = () => {
-          const i = +b.dataset.dn;
-          [order[i + 1], order[i]] = [order[i], order[i + 1]];
+      button =>
+        (button.onclick = () => {
+          const index = +button.dataset.dn;
+          [order[index + 1], order[index]] = [order[index], order[index + 1]];
           drawOrder();
           sync();
         })
     );
     let dk = null;
-    box.querySelectorAll('.tord').forEach(r => {
-      r.ondragstart = () => {
-        dk = r.dataset.ok;
-        r.classList.add('dragging');
+    box.querySelectorAll('.tord').forEach(row => {
+      row.ondragstart = () => {
+        dk = row.dataset.ok;
+        row.classList.add('dragging');
       };
-      r.ondragend = () => {
-        r.classList.remove('dragging');
+      row.ondragend = () => {
+        row.classList.remove('dragging');
         dk = null;
       };
-      r.ondragover = e => {
-        e.preventDefault();
+      row.ondragover = event => {
+        event.preventDefault();
       };
-      r.ondrop = e => {
-        e.preventDefault();
-        if (!dk || dk === r.dataset.ok) return;
-        order = order.filter(x => x !== dk);
-        order.splice(order.indexOf(r.dataset.ok), 0, dk);
+      row.ondrop = event => {
+        event.preventDefault();
+        if (!dk || dk === row.dataset.ok) return;
+        order = order.filter(entry => entry !== dk);
+        order.splice(order.indexOf(row.dataset.ok), 0, dk);
         drawOrder();
         sync();
       };
@@ -9525,25 +9565,25 @@ function openPanel() {
   };
   drawOrder();
   const close = () => {
-    el.remove();
+    element.remove();
   };
-  el.querySelector('#pclose').onclick = () => {
+  element.querySelector('#pclose').onclick = () => {
     SITE = Object.assign({}, DEFAULT_SITE, LS.get('nw_site', {}));
     applySite();
     topnav();
     close();
   };
-  el.onclick = e => {
-    if (e.target === el) el.querySelector('#pclose').click();
+  element.onclick = event => {
+    if (event.target === element) element.querySelector('#pclose').click();
   };
-  el.querySelector('#preset').onclick = async () => {
+  element.querySelector('#preset').onclick = async () => {
     await saveSite(DEFAULT_SITE);
     topnav();
     close();
     toast('Back to the defaults');
   };
-  el.querySelector('#psave').onclick = async () => {
-    const r = await saveSite(s);
+  element.querySelector('#psave').onclick = async () => {
+    const r = await saveSite(siteDraft);
     topnav();
     close();
     toast(r === 'saved' ? "Saved — it'll look like this on every device" : 'Saved in this browser');
@@ -9556,17 +9596,17 @@ let GHPENDING = 0,
 // GitHub mode: store edits as files in the repo.
 function ghStore(docs, writable) {
   const subs = [];
-  const snapDoc = p => ({ exists: docs[p] != null, id: p.split('/').pop(), data: () => docs[p] });
+  const snapDoc = notePath => ({ exists: docs[notePath] != null, id: notePath.split('/').pop(), data: () => docs[notePath] });
   const snapCol = c => ({
     docs: Object.keys(docs)
-      .filter(k => k.startsWith(c + '/') && !k.slice(c.length + 1).includes('/'))
-      .map(k => ({ id: k.slice(c.length + 1), data: () => docs[k] }))
+      .filter(key => key.startsWith(c + '/') && !key.slice(c.length + 1).includes('/'))
+      .map(key => ({ id: key.slice(c.length + 1), data: () => docs[key] }))
   });
   const fire = () =>
-    subs.forEach(s => {
+    subs.forEach(sub => {
       try {
-        s.cb(s.doc ? snapDoc(s.key) : snapCol(s.key));
-      } catch (e) {}
+        sub.cb(sub.doc ? snapDoc(sub.key) : snapCol(sub.key));
+      } catch (error) {}
     });
   let queue = [],
     waiters = [],
@@ -9579,10 +9619,10 @@ function ghStore(docs, writable) {
     waiters = [];
     try {
       await ownerApi('setdocs', { ops });
-      w.forEach(x => x.res());
-    } catch (e) {
-      w.forEach(x => x.rej(e));
-      toast('Not saved: ' + e.message);
+      w.forEach(entry => entry.res());
+    } catch (error) {
+      w.forEach(entry => entry.rej(error));
+      toast('Not saved: ' + error.message);
     }
     GHPENDING = Math.max(0, GHPENDING - 1);
     clearTimeout(GHJUST);
@@ -9599,7 +9639,7 @@ function ghStore(docs, writable) {
     data = data == null ? null : JSON.parse(JSON.stringify(data));
     if (data == null) delete docs[path];
     else docs[path] = data;
-    queue = queue.filter(o => o.path !== path);
+    queue = queue.filter(entry => entry.path !== path);
     queue.push({ path, data });
     fire();
     if (!timer) {
@@ -9613,21 +9653,21 @@ function ghStore(docs, writable) {
     });
   };
   return {
-    doc: p => ({
-      set: d => write(p, d),
-      delete: () => write(p, null),
-      get: async () => snapDoc(p),
-      onSnapshot: cb => {
-        subs.push({ doc: true, key: p, cb });
-        cb(snapDoc(p));
+    doc: path => ({
+      set: d => write(path, d),
+      delete: () => write(path, null),
+      get: async () => snapDoc(path),
+      onSnapshot: callback => {
+        subs.push({ doc: true, key: path, cb: callback });
+        callback(snapDoc(path));
         return () => {};
       }
     }),
     collection: c => ({
       get: async () => snapCol(c),
-      onSnapshot: cb => {
-        subs.push({ doc: false, key: c, cb });
-        cb(snapCol(c));
+      onSnapshot: callback => {
+        subs.push({ doc: false, key: c, cb: callback });
+        callback(snapCol(c));
         return () => {};
       }
     })
@@ -9645,16 +9685,16 @@ async function initGitHubStore() {
       try {
         docs = (await ownerApi('getcustom')).docs || {};
         own = true;
-      } catch (e) {
-        toast("Couldn't load your saved edits: " + e.message);
+      } catch (error) {
+        toast("Couldn't load your saved edits: " + error.message);
       }
     }
   }
   if (!docs) {
     try {
-      const r = await fetch('custom.json', { cache: 'no-cache' });
-      docs = r.ok ? (await r.json()).docs || {} : {};
-    } catch (e) {
+      const response = await fetch('custom.json', { cache: 'no-cache' });
+      docs = response.ok ? (await response.json()).docs || {} : {};
+    } catch (error) {
       docs = {};
     }
   }
@@ -9671,9 +9711,9 @@ async function saveVaultToDb(obj, at) {
     const keep = new Set(),
       jobs = [];
     const liveBody = {};
-    old.docs.forEach(d => {
-      const v = d.data();
-      liveBody[d.id] = v && v.body;
+    old.docs.forEach(doc => {
+      const value = doc.data();
+      liveBody[doc.id] = value && value.body;
     });
     for (const [path, body] of Object.entries(obj)) {
       const id = h32(path) + '_' + path.length;
@@ -9681,16 +9721,16 @@ async function saveVaultToDb(obj, at) {
       if (drafting() && liveBody[id] === body && !DRAFTS[dkey('vault/' + id)]) continue; // unchanged note: no draft needed
       jobs.push(() => dbSet('vault/' + id, { path, body }));
     }
-    old.docs.forEach(d => {
-      if (!keep.has(d.id)) jobs.push(() => dbDel('vault/' + d.id));
+    old.docs.forEach(doc => {
+      if (!keep.has(doc.id)) jobs.push(() => dbDel('vault/' + doc.id));
     });
-    for (let i = 0; i < jobs.length; i += 8) await Promise.all(jobs.slice(i, i + 8).map(f => f()));
+    for (let index = 0; index < jobs.length; index += 8) await Promise.all(jobs.slice(index, index + 8).map(job => job()));
     if (jobs.length || !drafting())
       await dbSet('vaultmeta/current', { at: String(at), count: keep.size, saved: new Date().toISOString() });
     LS.set('nw_vault_at', String(at));
     return true;
-  } catch (e) {
-    return (e && e.message) || 'error';
+  } catch (error) {
+    return (error && error.message) || 'error';
   }
 }
 // Owner: remove the uploaded vault copy from the database.
@@ -9699,8 +9739,8 @@ async function clearVaultDb() {
   try {
     await dbDel('vaultmeta/current');
     const q = await CDB.collection('vault').get();
-    for (const d of q.docs) await dbDel('vault/' + d.id);
-  } catch (e) {}
+    for (const doc of q.docs) await dbDel('vault/' + doc.id);
+  } catch (error) {}
 }
 // Load the vault copy from the database, if there is one.
 async function loadVaultFromDb() {
@@ -9712,20 +9752,20 @@ async function loadVaultFromDb() {
     if (!meta) return;
     const q = await CDB.collection('vault').get();
     const docs = {};
-    q.docs.forEach(d => {
-      docs[d.id] = d.data();
+    q.docs.forEach(doc => {
+      docs[doc.id] = doc.data();
     });
     if (IS_OWNER)
-      Object.values(DRAFTS).forEach(d => {
-        if (d.path.startsWith('vault/')) {
-          const id = d.path.slice(6);
-          if (d.del) delete docs[id];
-          else docs[id] = d.data;
+      Object.values(DRAFTS).forEach(value => {
+        if (value.path.startsWith('vault/')) {
+          const id = value.path.slice(6);
+          if (value.del) delete docs[id];
+          else docs[id] = value.data;
         }
       });
     const obj = {};
-    Object.values(docs).forEach(v => {
-      if (v && v.path) obj[v.path] = v.body || '';
+    Object.values(docs).forEach(value => {
+      if (value && value.path) obj[value.path] = value.body || '';
     });
     if (!Object.keys(obj).length) return;
     if (IS_OWNER) {
@@ -9735,7 +9775,7 @@ async function loadVaultFromDb() {
     if (SRC === 'saved' && SRC_AT === meta.at) return;
     applyData(obj, 'saved', meta.at, true);
     renderDataMenu();
-  } catch (e) {}
+  } catch (error) {}
 }
 
 // Start-up: apply site settings and load page edits.
@@ -9743,12 +9783,12 @@ async function initCustom() {
   applySite();
   try {
     CUSER = await claude.use('user');
-  } catch (e) {
+  } catch (error) {
     CUSER = null;
   }
   try {
     CDB = await claude.use('db');
-  } catch (e) {
+  } catch (error) {
     CDB = null;
   }
   IS_OWNER = CUSER ? ((await CUSER.isOwner()) ?? false) : false;
@@ -9763,7 +9803,7 @@ async function initCustom() {
       try {
         const snap = await (await fetch('vault.json')).json();
         applyData(snap, 'snapshot', BUILD_AT, true);
-      } catch (e) {}
+      } catch (error) {}
     }
   }
   if (!CDB) {
@@ -9773,21 +9813,21 @@ async function initCustom() {
   } // no storage here: read-only for everyone
   CMODE = 'db';
   let first = true;
-  const t = setTimeout(() => {
+  const timer = setTimeout(() => {
     toast("Your saved pages and settings can't be reached yet");
   }, 10000);
   if (IS_OWNER) {
-    let tm = null,
+    let innerTimer = null,
       firstD = true;
     await new Promise(res => {
       CDB.collection('drafts').onSnapshot(
         q => {
           DRAFTS = {};
-          q.docs.forEach(d => (DRAFTS[d.id] = d.data()));
+          q.docs.forEach(doc => (DRAFTS[doc.id] = doc.data()));
           recompute();
           renderDraftBar();
-          clearTimeout(tm);
-          tm = setTimeout(() => customChanged(), 300);
+          clearTimeout(innerTimer);
+          innerTimer = setTimeout(() => customChanged(), 300);
           if (firstD) {
             firstD = false;
             res();
@@ -9802,11 +9842,11 @@ async function initCustom() {
     });
   }
   CDB.doc('site/settings').onSnapshot(
-    s => {
-      clearTimeout(t);
-      LIVE.site = s.exists ? s.data() : null;
+    snapshot2 => {
+      clearTimeout(timer);
+      LIVE.site = snapshot2.exists ? snapshot2.data() : null;
       recompute();
-      if (s.exists || (IS_OWNER && DRAFTS[dkey('site/settings')])) {
+      if (snapshot2.exists || (IS_OWNER && DRAFTS[dkey('site/settings')])) {
         LS.set('nw_site', SITE);
         if (!editing) topnav();
         if (
@@ -9828,7 +9868,7 @@ async function initCustom() {
   CDB.collection('pages').onSnapshot(
     q => {
       LIVE.pages = {};
-      q.docs.forEach(d => (LIVE.pages[d.id] = d.data()));
+      q.docs.forEach(doc => (LIVE.pages[doc.id] = doc.data()));
       recompute();
       customChanged();
     },
@@ -9839,7 +9879,7 @@ async function initCustom() {
   CDB.collection('overrides').onSnapshot(
     q => {
       LIVE.overrides = {};
-      q.docs.forEach(d => (LIVE.overrides[d.id] = d.data()));
+      q.docs.forEach(doc => (LIVE.overrides[doc.id] = doc.data()));
       recompute();
       customChanged();
     },
@@ -9848,7 +9888,7 @@ async function initCustom() {
   CDB.collection('addenda').onSnapshot(
     q => {
       LIVE.addenda = {};
-      q.docs.forEach(d => (LIVE.addenda[d.id] = d.data()));
+      q.docs.forEach(doc => (LIVE.addenda[doc.id] = doc.data()));
       recompute();
       if (current?.kind === 'note' && !editing) openNote(current.name, false);
     },
@@ -9863,7 +9903,7 @@ async function initCustom() {
 /* =====================================================================================================
    craft.js - the Crafting page: recipe search, the ingredient tree (crTree) and the "raw materials"
    shopping list (crRaw). Data: crafting.json (CR), loaded on first use.
-   Last edited: 29 Nov 2026 - tidied layout and added notes.
+   Last edited: 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 29 Nov 2026 - tidied layout and added notes.
    ===================================================================================================== */
 
 let CR = null,
@@ -9889,36 +9929,36 @@ async function loadCrafting() {
   if (CR || CRLOAD) return CRLOAD;
   CRLOAD = (async () => {
     try {
-      const d = await (await fetch('crafting.json')).json();
-      for (let k = 0; k < d.sheets; k++) CRSHEETS.push('craft_' + k + '.webp?v=' + (d.ver || d.tile));
-      d.byOut = {};
-      d.byId = {};
-      d.usedIn = {};
-      d.recipes.forEach((r, i) => {
-        r.ix = i;
-        d.byId[r.id] = r;
-        (d.byOut[r.o] = d.byOut[r.o] || []).push(r);
-        r.ev =
-          !r.ts ||
-          EVENT_RX.test(r.cat + ' ' + r.grp + ' ' + r.id) ||
-          /Seasons|SeasonalServers/.test(r.src) ||
-          r.cat === 'Furniture' ||
-          /Dye|Pattern|Faction/.test(r.cat);
-        r.lc = r.n.toLowerCase();
-        r.i.forEach(([id]) => {
-          if (id[0] !== '$' && !id.startsWith('c:')) (d.usedIn[id] = d.usedIn[id] || []).push(i);
+      const data = await (await fetch('crafting.json')).json();
+      for (let key = 0; key < data.sheets; key++) CRSHEETS.push('craft_' + key + '.webp?v=' + (data.ver || data.tile));
+      data.byOut = {};
+      data.byId = {};
+      data.usedIn = {};
+      data.recipes.forEach((recipe, index) => {
+        recipe.ix = index;
+        data.byId[recipe.id] = recipe;
+        (data.byOut[recipe.o] = data.byOut[recipe.o] || []).push(recipe);
+        recipe.ev =
+          !recipe.ts ||
+          EVENT_RX.test(recipe.cat + ' ' + recipe.grp + ' ' + recipe.id) ||
+          /Seasons|SeasonalServers/.test(recipe.src) ||
+          recipe.cat === 'Furniture' ||
+          /Dye|Pattern|Faction/.test(recipe.cat);
+        recipe.lc = recipe.n.toLowerCase();
+        recipe.i.forEach(([id]) => {
+          if (id[0] !== '$' && !id.startsWith('c:')) (data.usedIn[id] = data.usedIn[id] || []).push(index);
         });
       });
       const tsn = {};
-      d.recipes.forEach(r => {
-        if (r.ts) tsn[r.ts] = (tsn[r.ts] || 0) + 1;
+      data.recipes.forEach(recipe => {
+        if (recipe.ts) tsn[recipe.ts] = (tsn[recipe.ts] || 0) + 1;
       });
-      d.tradeskills = Object.keys(tsn)
-        .filter(t => tsn[t] >= 10)
+      data.tradeskills = Object.keys(tsn)
+        .filter(key => tsn[key] >= 10)
         .sort();
-      CR = d;
-    } catch (e) {
-      CRERR = String(e.message || e);
+      CR = data;
+    } catch (error) {
+      CRERR = String(error.message || error);
     }
     if (current?.kind === 'view' && (current.v === 'craft' || current.v === 'tslevel'))
       openView(current.v, false);
@@ -9935,7 +9975,7 @@ function crName(id) {
     if (!c) return id.slice(2);
     const ex = c[1]
       .slice(0, 2)
-      .map(m => crItem(m)[0])
+      .map(entry => crItem(entry)[0])
       .join(', ');
     return 'Any ' + c[0] + (ex ? ' (e.g. ' + ex + ')' : '');
   }
@@ -9946,21 +9986,21 @@ function crIcon(id, size = 32) {
   if (id[0] === '$') return `<span class="iic crcur" style="width:${size}px;height:${size}px">&#9883;</span>`;
   if (id.startsWith('c:')) {
     const m = (CR.cats[id.slice(2)] || [])[1] || [];
-    const f = m.find(x => crItem(x)[2] >= 0);
+    const f = m.find(entry => crItem(entry)[2] >= 0);
     if (f) id = f;
     else return `<span class="iic none" style="width:${size}px;height:${size}px"></span>`;
   }
-  const it = crItem(id),
-    x = it[2];
+  const item = crItem(id),
+    x = item[2];
   if (x >= 0 && CRSHEETS.length) {
     const T = CR.tile,
       C = CR.cols,
       sheet = Math.floor(x / CR.per),
-      j = x % CR.per,
+      innerIndex = x % CR.per,
       sc = size / T;
-    return `<span class="iic" style="width:${size}px;height:${size}px;background-image:url(${CRSHEETS[sheet]});background-size:${C * T * sc}px auto;background-position:-${(j % C) * T * sc}px -${Math.floor(j / C) * T * sc}px" title="${esc(it[0])}"></span>`;
+    return `<span class="iic" style="width:${size}px;height:${size}px;background-image:url(${CRSHEETS[sheet]});background-size:${C * T * sc}px auto;background-position:-${(innerIndex % C) * T * sc}px -${Math.floor(innerIndex / C) * T * sc}px" title="${esc(item[0])}"></span>`;
   }
-  const big = typeof itemByName === 'function' ? itemByName(it[0]) : null;
+  const big = typeof itemByName === 'function' ? itemByName(item[0]) : null;
   return big
     ? itemIcon(big, size)
     : `<span class="iic none" style="width:${size}px;height:${size}px"></span>`;
@@ -9973,7 +10013,7 @@ const crNoBreak = (id, r) =>
 function crRecipeFor(id) {
   const l = CR.byOut[id];
   if (!l) return null;
-  return l.find(r => !r.proc && !r.ev) || l.find(r => !r.proc) || l[0];
+  return l.find(entry => !entry.proc && !entry.ev) || l.find(entry => !entry.proc) || l[0];
 }
 // Build the ingredient tree for a recipe (up to 6 levels deep).
 function crTree(id, need, depth, path, key) {
@@ -9987,12 +10027,12 @@ function crTree(id, need, depth, path, key) {
     ${r ? `<span class="dimtx tiny">${esc(r.ts || '')}${r.lv ? ' ' + r.lv : ''}${r.st ? ' &middot; ' + esc(r.st) : ''}${crafts && r.q > 1 ? ` &middot; ${crafts} craft${crafts > 1 ? 's' : ''} (makes ${r.q})` : ''}</span><button class="mini tiny" data-crsel="${esc(r.id)}">Open</button>` : ''}</div>`;
   if (open && r)
     h += r.i
-      .map(([iid, q], k) => crTree(iid, q * crafts, depth + 1, path.concat(id), key + '/' + k))
+      .map(([iid, q], index) => crTree(iid, q * crafts, depth + 1, path.concat(id), key + '/' + index))
       .join('');
   if (open && cat)
     h += `<div class="crrow crany" style="padding-left:${(depth + 1) * 22 + 26}px"><span class="dimtx tiny">Any one of: ${cat[1]
       .slice(0, 24)
-      .map(m => esc(crItem(m)[0]))
+      .map(entry => esc(crItem(entry)[0]))
       .join(', ')}${cat[1].length > 24 ? '…' : ''}</span></div>`;
   return h;
 }
@@ -10015,14 +10055,14 @@ function viewCraft() {
   const q = CQ.q.trim().toLowerCase();
   const list = CR.recipes
     .filter(
-      r =>
-        (CQ.all || !r.ev) &&
-        (!CQ.ts || r.ts === CQ.ts) &&
-        (!CQ.cat || r.cat === CQ.cat) &&
-        (!q || r.lc.includes(q) || crItem(r.o)[0].toLowerCase().includes(q))
+      recipe =>
+        (CQ.all || !recipe.ev) &&
+        (!CQ.ts || recipe.ts === CQ.ts) &&
+        (!CQ.cat || recipe.cat === CQ.cat) &&
+        (!q || recipe.lc.includes(q) || crItem(recipe.o)[0].toLowerCase().includes(q))
     )
     .sort(
-      (a, b) => (q ? b.lc.startsWith(q) - a.lc.startsWith(q) : 0) || b.gs - a.gs || a.n.localeCompare(b.n)
+      (first, second) => (q ? second.lc.startsWith(q) - first.lc.startsWith(q) : 0) || second.gs - first.gs || first.n.localeCompare(second.n)
     );
   const per = 30,
     pages = Math.max(1, Math.ceil(list.length / per));
@@ -10031,8 +10071,8 @@ function viewCraft() {
   const cats = [
     ...new Set(
       CR.recipes
-        .filter(r => (CQ.all || !r.ev) && (!CQ.ts || r.ts === CQ.ts))
-        .map(r => r.cat)
+        .filter(recipe => (CQ.all || !recipe.ev) && (!CQ.ts || recipe.ts === CQ.ts))
+        .map(recipe => recipe.cat)
         .filter(Boolean)
     )
   ].sort();
@@ -10041,11 +10081,11 @@ function viewCraft() {
   <p class="lede">${CR.recipes.length.toLocaleString()} recipes straight from the game's own data. Pick one to see what it needs, where to make it and the full list of materials to gather.${CR.where ? ` <span class="credit">Where to gather each material comes from <a href="https://nw-buddy.de" target="_blank" rel="noopener">NW Buddy</a>'s game data.</span>` : ''}</p>
   <div class="crwrap"><div class="crleft">
    <div class="filters" data-h="Find a recipe"><input id="crq" class="isearch" placeholder="Search, e.g. prismatic ingot, artisan, infused health" value="${esc(CQ.q)}" autocomplete="off">
-    <div class="frow"><span class="fl">Skill</span>${['', ...CR.tradeskills].map(t => `<button class="chip ${CQ.ts === t ? 'on' : ''}" data-crts="${esc(t)}">${esc(t) || 'All'}</button>`).join('')}</div>
-    <div class="frow"><span class="fl">Category</span><select id="crcat"><option value="">Any</option>${cats.map(c => `<option ${CQ.cat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
+    <div class="frow"><span class="fl">Skill</span>${['', ...CR.tradeskills].map(entry => `<button class="chip ${CQ.ts === entry ? 'on' : ''}" data-crts="${esc(entry)}">${esc(entry) || 'All'}</button>`).join('')}</div>
+    <div class="frow"><span class="fl">Category</span><select id="crcat"><option value="">Any</option>${cats.map(cat => `<option ${CQ.cat === cat ? 'selected' : ''}>${esc(cat)}</option>`).join('')}</select>
      <label class="amon"><input type="checkbox" id="crall" ${CQ.all ? 'checked' : ''}> Include event, faction, cosmetic and quest recipes</label></div></div>
    <div class="pager"><button class="mini" data-crpg="-1" ${CQ.page ? '' : 'disabled'}>&larr; Prev</button><span>Page <b>${CQ.page + 1}</b> of ${pages} &middot; ${list.length.toLocaleString()} recipes</span><button class="mini" data-crpg="1" ${CQ.page >= pages - 1 ? 'disabled' : ''}>Next &rarr;</button></div>
-   <div class="crlist">${shown.map(r => `<div class="crli ${sel && sel.id === r.id ? 'on' : ''}" data-crsel="${esc(r.id)}">${crIcon(r.o, 36)}<div><b>${esc(r.n)}</b><div class="dimtx tiny">${esc(r.ts || '—')}${r.lv ? ' ' + r.lv : ''}${r.gs ? ' &middot; GS ' + r.gs : ''}${r.cat ? ' &middot; ' + esc(r.cat) : ''}</div></div></div>`).join('') || '<p class="empty">No recipes match.</p>'}</div>
+   <div class="crlist">${shown.map(entry => `<div class="crli ${sel && sel.id === entry.id ? 'on' : ''}" data-crsel="${esc(entry.id)}">${crIcon(entry.o, 36)}<div><b>${esc(entry.n)}</b><div class="dimtx tiny">${esc(entry.ts || '—')}${entry.lv ? ' ' + entry.lv : ''}${entry.gs ? ' &middot; GS ' + entry.gs : ''}${entry.cat ? ' &middot; ' + esc(entry.cat) : ''}</div></div></div>`).join('') || '<p class="empty">No recipes match.</p>'}</div>
   </div>
   <div class="crright">${sel ? craftDetail(sel) : '<div class="slot lcard"><p class="dimtx">Pick a recipe on the left.</p></div>'}</div></div>`;
 }
@@ -10054,12 +10094,12 @@ function craftDetail(r) {
   const n = Math.max(1, Math.min(9999, CQ.qty | 0)),
     raw = {};
   r.i.forEach(([id, q]) => crRaw(id, q * n, 0, [r.o], raw));
-  const rawList = Object.entries(raw).sort((a, b) => b[1] - a[1]);
+  const rawList = Object.entries(raw).sort((first, second) => second[1] - first[1]);
   const used = (CR.usedIn[r.o] || [])
-    .map(i => CR.recipes[i])
-    .filter(x => CQ.all || !x.ev)
+    .map(index => CR.recipes[index])
+    .filter(entry => CQ.all || !entry.ev)
     .slice(0, 12);
-  const others = (CR.byOut[r.o] || []).filter(x => x.id !== r.id);
+  const others = (CR.byOut[r.o] || []).filter(entry => entry.id !== r.id);
   return `<div class="slot lcard crdet">
     <div class="crhead">${crIcon(r.o, 56)}<div><h2 style="margin:0">${esc(r.n)}</h2>
       <div class="dimtx">${r.q > 1 ? 'Makes ' + r.q + ' &middot; ' : ''}${r.tier ? 'Tier ' + esc(r.tier) + ' &middot; ' : ''}${r.gs ? 'Gear score ' + r.gs + (r.proc ? ' (base, rolls higher with better materials)' : '') : ''}</div></div></div>
@@ -10072,7 +10112,7 @@ function craftDetail(r) {
     </tbody></table></div>
     <div class="advhd" style="margin-top:6px"><span class="sh">Ingredients</span><label class="lof" style="flex-direction:row;align-items:center;gap:8px"><span>How many to craft</span><input type="number" id="crqty" class="pk" min="1" max="9999" value="${n}" style="width:90px"></label>
       <button class="mini" id="crexp">Expand all</button><button class="mini" id="crcol">Collapse</button></div>
-    <div class="crtree">${r.i.map(([id, q], k) => crTree(id, q * n, 0, [r.o], r.id + ':' + k)).join('')}</div>
+    <div class="crtree">${r.i.map(([id, q], index) => crTree(id, q * n, 0, [r.o], r.id + ':' + index)).join('')}</div>
     <div class="advhd" style="margin-top:10px"><span class="sh">Shopping list</span><select id="crraw" style="max-width:320px"><option value="raw" ${CQ.raw === 'raw' ? 'selected' : ''}>Break refined materials down to what you gather</option><option value="direct" ${CQ.raw === 'direct' ? 'selected' : ''}>Just the ingredients (buy refined materials)</option></select></div>
     <div class="crshop">${rawList.map(([id, q]) => `<div class="crrow">${crIcon(id, 24)}<span class="crq">${q.toLocaleString()}&times;</span><span class="crn">${esc(crName(id))}</span>${(CR.where || {})[id] ? `<div class="crw">&#128205; ${CR.where[id].map(esc).join('<br>&#128205; ')}</div>` : ''}</div>`).join('')}</div>
     <div class="lbtns">${typeof favBtn === 'function' ? favBtn('recipe', r.id) : ''}<button class="mini" id="crcopy">&#128203; Copy shopping list</button><button class="mini" id="crlink">&#128279; Copy link to this recipe</button></div>
@@ -10081,103 +10121,103 @@ function craftDetail(r) {
         ? `<div class="sh" style="margin-top:10px">Other ways to make it</div>${others
             .slice(0, 6)
             .map(
-              x =>
-                `<div class="crrow"><button class="mini tiny" data-crsel="${esc(x.id)}">Open</button> ${esc(x.n)} <span class="dimtx tiny">${esc(x.ts)} ${x.lv || ''} &middot; ${esc(x.cat)}</span></div>`
+              other =>
+                `<div class="crrow"><button class="mini tiny" data-crsel="${esc(other.id)}">Open</button> ${esc(other.n)} <span class="dimtx tiny">${esc(other.ts)} ${other.lv || ''} &middot; ${esc(other.cat)}</span></div>`
             )
             .join('')}`
         : ''
     }
-    ${used.length ? `<div class="sh" style="margin-top:10px">Used to make</div>${used.map(x => `<div class="crrow">${crIcon(x.o, 22)}<a class="wl" data-crsel="${esc(x.id)}">${esc(x.n)}</a> <span class="dimtx tiny">${esc(x.ts)} ${x.lv || ''}</span></div>`).join('')}` : ''}
+    ${used.length ? `<div class="sh" style="margin-top:10px">Used to make</div>${used.map(entry => `<div class="crrow">${crIcon(entry.o, 22)}<a class="wl" data-crsel="${esc(entry.id)}">${esc(entry.n)}</a> <span class="dimtx tiny">${esc(entry.ts)} ${entry.lv || ''}</span></div>`).join('')}` : ''}
   </div>`;
 }
 // Wire up the Crafting page.
 function craftEvents() {
   if (!CR) return;
-  const re = () => openView('craft', false);
-  const qi = document.getElementById('crq');
-  if (qi) {
+  const pattern = () => openView('craft', false);
+  const element = document.getElementById('crq');
+  if (element) {
     let t;
-    qi.oninput = () => {
+    element.oninput = () => {
       clearTimeout(t);
       t = setTimeout(() => {
-        CQ.q = qi.value;
+        CQ.q = element.value;
         CQ.page = 0;
-        const pos = qi.selectionStart;
-        re();
-        const n = document.getElementById('crq');
-        n.focus();
-        n.setSelectionRange(pos, pos);
+        const pos = element.selectionStart;
+        pattern();
+        const innerElement = document.getElementById('crq');
+        innerElement.focus();
+        innerElement.setSelectionRange(pos, pos);
       }, 250);
     };
   }
   document.querySelectorAll('[data-crts]').forEach(
-    b =>
-      (b.onclick = () => {
-        CQ.ts = b.dataset.crts;
+    button =>
+      (button.onclick = () => {
+        CQ.ts = button.dataset.crts;
         CQ.cat = '';
         CQ.page = 0;
-        re();
+        pattern();
       })
   );
-  const c = document.getElementById('crcat');
-  if (c)
-    c.onchange = () => {
-      CQ.cat = c.value;
+  const checkbox = document.getElementById('crcat');
+  if (checkbox)
+    checkbox.onchange = () => {
+      CQ.cat = checkbox.value;
       CQ.page = 0;
-      re();
+      pattern();
     };
-  const a = document.getElementById('crall');
-  if (a)
-    a.onchange = () => {
-      CQ.all = a.checked;
+  const link = document.getElementById('crall');
+  if (link)
+    link.onchange = () => {
+      CQ.all = link.checked;
       CQ.page = 0;
-      re();
+      pattern();
     };
   document.querySelectorAll('[data-crpg]').forEach(
-    b =>
-      (b.onclick = () => {
-        CQ.page += +b.dataset.crpg;
-        re();
+    button =>
+      (button.onclick = () => {
+        CQ.page += +button.dataset.crpg;
+        pattern();
       })
   );
   document.querySelectorAll('[data-crsel]').forEach(
-    b =>
-      (b.onclick = e => {
-        e.preventDefault();
-        CQ.sel = b.dataset.crsel;
+    button =>
+      (button.onclick = event => {
+        event.preventDefault();
+        CQ.sel = button.dataset.crsel;
         CQ.open = {};
         LS.set('nw_craft_sel', CQ.sel);
         try {
           history.replaceState(null, '', '#craft=' + encodeURIComponent(CQ.sel));
-        } catch (_) {}
-        re();
+        } catch (error) {}
+        pattern();
         try {
           history.replaceState(null, '', '#craft=' + encodeURIComponent(CQ.sel));
-        } catch (_) {}
-        const d = document.querySelector('.crright');
-        if (d && window.innerWidth < 900) d.scrollIntoView({ behavior: 'smooth' });
+        } catch (error) {}
+        const innerElement = document.querySelector('.crright');
+        if (innerElement && window.innerWidth < 900) innerElement.scrollIntoView({ behavior: 'smooth' });
       })
   );
   document.querySelectorAll('[data-crtog]').forEach(
-    b =>
-      (b.onclick = () => {
-        const k = b.dataset.crtog;
-        CQ.open[k] = !CQ.open[k];
-        re();
+    button =>
+      (button.onclick = () => {
+        const key = button.dataset.crtog;
+        CQ.open[key] = !CQ.open[key];
+        pattern();
       })
   );
-  const rw = document.getElementById('crraw');
-  if (rw)
-    rw.onchange = () => {
-      CQ.raw = rw.value;
+  const element2 = document.getElementById('crraw');
+  if (element2)
+    element2.onchange = () => {
+      CQ.raw = element2.value;
       LS.set('nw_craft_raw', CQ.raw);
-      re();
+      pattern();
     };
   const qty = document.getElementById('crqty');
   if (qty)
     qty.onchange = () => {
       CQ.qty = Math.max(1, Math.min(9999, +qty.value || 1));
-      re();
+      pattern();
     };
   const r = CQ.sel && CR.byId[CQ.sel];
   const walk = (id, depth, path, key, set) => {
@@ -10189,43 +10229,43 @@ function craftEvents() {
         : null;
     if (rr && crNoBreak(id, rr)) rr = null;
     if (rr || id.startsWith('c:')) set[key] = true;
-    if (rr) rr.i.forEach(([iid], k) => walk(iid, depth + 1, path.concat(id), key + '/' + k, set));
+    if (rr) rr.i.forEach(([iid], index) => walk(iid, depth + 1, path.concat(id), key + '/' + index, set));
   };
-  const ex = document.getElementById('crexp');
-  if (ex && r)
-    ex.onclick = () => {
+  const element3 = document.getElementById('crexp');
+  if (element3 && r)
+    element3.onclick = () => {
       const s = {};
-      r.i.forEach(([id], k) => walk(id, 0, [r.o], r.id + ':' + k, s));
+      r.i.forEach(([id], index) => walk(id, 0, [r.o], r.id + ':' + index, s));
       CQ.open = s;
-      re();
+      pattern();
     };
-  const co = document.getElementById('crcol');
-  if (co)
-    co.onclick = () => {
+  const element4 = document.getElementById('crcol');
+  if (element4)
+    element4.onclick = () => {
       CQ.open = {};
-      re();
+      pattern();
     };
-  const cp = document.getElementById('crcopy');
-  if (cp && r)
-    cp.onclick = async () => {
+  const element5 = document.getElementById('crcopy');
+  if (element5 && r)
+    element5.onclick = async () => {
       const raw = {};
       r.i.forEach(([id, q]) => crRaw(id, q * Math.max(1, CQ.qty | 0), 0, [r.o], raw));
       const txt =
         `${r.n} x${Math.max(1, CQ.qty | 0)}\n` +
         Object.entries(raw)
-          .sort((a, b) => b[1] - a[1])
+          .sort((first, second) => second[1] - first[1])
           .map(([id, q]) => `- ${q} x ${crName(id)}`)
           .join('\n');
       try {
         await navigator.clipboard.writeText(txt);
         toast('Shopping list copied');
-      } catch (e) {
+      } catch (error) {
         toast('Copy failed');
       }
     };
-  const ln = document.getElementById('crlink');
-  if (ln && r)
-    ln.onclick = async () => {
+  const element6 = document.getElementById('crlink');
+  if (element6 && r)
+    element6.onclick = async () => {
       const u =
         (typeof shareBase === 'function' ? shareBase() : location.href.split('#')[0]) +
         '#craft=' +
@@ -10233,7 +10273,7 @@ function craftEvents() {
       try {
         await navigator.clipboard.writeText(u);
         toast('Link copied');
-      } catch (e) {
+      } catch (error) {
         toast(u);
       }
     };
@@ -10250,11 +10290,11 @@ async function craftItemByName(name) {
     toast("Couldn't load the recipes");
     return;
   }
-  const lc = name.toLowerCase();
+  const lowerCase = name.toLowerCase();
   const r =
-    CR.recipes.find(x => x.lc === lc && !x.ev) ||
-    CR.recipes.find(x => x.lc === lc) ||
-    CR.recipes.find(x => crItem(x.o)[0].toLowerCase() === lc);
+    CR.recipes.find(recipe => recipe.lc === lowerCase && !recipe.ev) ||
+    CR.recipes.find(recipe => recipe.lc === lowerCase) ||
+    CR.recipes.find(recipe => crItem(recipe.o)[0].toLowerCase() === lowerCase);
   if (!r) {
     toast(`There's no crafting recipe for ${name}. It has to drop.`);
     return;
@@ -10270,7 +10310,7 @@ async function craftItemByName(name) {
   openView('craft');
   try {
     history.replaceState(null, '', '#craft=' + encodeURIComponent(r.id));
-  } catch (e) {}
+  } catch (error) {}
 }
 // open the crafting tab searching for a word (Calculator weapon)
 function craftSearch(q) {
@@ -10304,7 +10344,7 @@ const CRAFT_WORD = {
 /* =====================================================================================================
    weight.js - the equip-load (weight) calculator: total weight, which load band you're in, and the
    lightest armour mix that keeps you in a band (bestMix). Data: calc.json weights.
-   Last edited: 29 Nov 2026 - tidied layout and added notes.
+   Last edited: 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 29 Nov 2026 - tidied layout and added notes.
    ===================================================================================================== */
 
 const WSLOTS = [
@@ -10335,32 +10375,32 @@ const wkg = n => (Math.round(n * 10) / 10).toFixed(1);
 // Total equip load of the chosen gear.
 function wTotal(st = WT) {
   const W = CALC.weights;
-  let t = 0;
+  let total = 0;
   const parts = [];
-  WSLOTS.forEach(([k, l]) => {
-    const v = (W[k] || {})[st[k]] || 0;
-    t += v;
-    parts.push({ l, v, c: st[k] });
+  WSLOTS.forEach(([key, l]) => {
+    const value = (W[key] || {})[st[key]] || 0;
+    total += value;
+    parts.push({ l, v: value, c: st[key] });
   });
   if (st.shield) {
-    const v = (CALC.shields || {})[st.shield] || 0;
-    t += v;
-    parts.push({ l: st.shield + ' shield', v });
+    const value = (CALC.shields || {})[st.shield] || 0;
+    total += value;
+    parts.push({ l: st.shield + ' shield', v: value });
   }
   if (st.countW)
-    ['w1', 'w2'].forEach(k => {
-      if (st[k]) {
-        const v = (CALC.wweights || {})[st[k]] || 0;
-        t += v;
-        parts.push({ l: st[k], v });
+    ['w1', 'w2'].forEach(entry => {
+      if (st[entry]) {
+        const value = (CALC.wweights || {})[st[entry]] || 0;
+        total += value;
+        parts.push({ l: st[entry], v: value });
       }
     });
-  return { t: Math.round(t * 10) / 10, parts };
+  return { t: Math.round(total * 10) / 10, parts };
 }
 // Which load band a weight falls in (Light / Medium / Heavy / Overburdened).
-function wBand(t) {
+function wBand(total) {
   const E = CALC.equipLoad;
-  return t > E.max ? 'Overburdened' : t >= E.heavy ? 'Heavy' : t >= E.medium ? 'Medium' : 'Light';
+  return total > E.max ? 'Overburdened' : total >= E.heavy ? 'Heavy' : total >= E.medium ? 'Medium' : 'Light';
 }
 /* the heaviest armour mix (most armour) that still stays in a band, found by trying every combination */
 function bestMix(band, extra) {
@@ -10369,16 +10409,16 @@ function bestMix(band, extra) {
     cls = ['Light', 'Medium', 'Heavy'],
     lim = band === 'Light' ? E.medium : E.heavy;
   let best = null;
-  for (let i = 0; i < 243; i++) {
-    let n = i,
+  for (let index = 0; index < 243; index++) {
+    let n = index,
       st = {},
-      t = extra;
-    WSLOTS.forEach(([k]) => {
-      st[k] = cls[n % 3];
+      total = extra;
+    WSLOTS.forEach(([key]) => {
+      st[key] = cls[n % 3];
       n = Math.floor(n / 3);
-      t += W[k][st[k]];
+      total += W[key][st[key]];
     });
-    if (t < lim - 0.05 && (!best || t > best.t)) best = { st, t };
+    if (total < lim - 0.05 && (!best || total > best.t)) best = { st, t: total };
   }
   return best;
 }
@@ -10388,13 +10428,13 @@ function viewWeight() {
     return `<h1>Weight calculator</h1><p class="lede">This needs the new calc.json (run build-calc-data.py).</p>`;
   const E = CALC.equipLoad,
     W = CALC.weights,
-    { t, parts } = wTotal(),
-    band = wBand(t);
+    { t: total, parts } = wTotal(),
+    band = wBand(total);
   const pct = x => Math.min(100, (x / E.max) * 100);
   const next = band === 'Light' ? E.medium : band === 'Medium' ? E.heavy : band === 'Heavy' ? E.max : null;
   const extra =
     (WT.shield ? CALC.shields[WT.shield] || 0 : 0) +
-    (WT.countW ? ['w1', 'w2'].reduce((s, k) => s + (WT[k] ? CALC.wweights[WT[k]] || 0 : 0), 0) : 0);
+    (WT.countW ? ['w1', 'w2'].reduce((innerTotal, value) => innerTotal + (WT[value] ? CALC.wweights[WT[value]] || 0 : 0), 0) : 0);
   const preset = (id, label, st) =>
     st
       ? `<button class="chip" data-wpre="${id}">${label} <span class="dimtx">${wkg(st.t)}</span></button>`
@@ -10434,7 +10474,7 @@ function viewWeight() {
   <div class="calcgrid">
     <section class="panel">
       <h2>Your gear</h2>
-      ${WSLOTS.map(([k, l]) => `<div class="wrow"><span class="wl2">${l}</span>${['Light', 'Medium', 'Heavy'].map(c => `<button class="chip ${WT[k] === c ? 'on' : ''}" data-wset="${k}" data-v="${c}">${c} <span class="wkg">${wkg(W[k][c])}</span></button>`).join('')}</div>`).join('')}
+      ${WSLOTS.map(([key, l]) => `<div class="wrow"><span class="wl2">${l}</span>${['Light', 'Medium', 'Heavy'].map(entry => `<button class="chip ${WT[key] === entry ? 'on' : ''}" data-wset="${key}" data-v="${entry}">${entry} <span class="wkg">${wkg(W[key][entry])}</span></button>`).join('')}</div>`).join('')}
       <div class="wrow"><span class="wl2">Shield</span>${[
         ['', 'None'],
         ['Round', 'Round'],
@@ -10442,8 +10482,8 @@ function viewWeight() {
         ['Tower', 'Tower']
       ]
         .map(
-          ([v, n]) =>
-            `<button class="chip ${WT.shield === v ? 'on' : ''}" data-wset="shield" data-v="${v}">${n}${v ? ` <span class="wkg">${wkg(CALC.shields[v] || 0)}</span>` : ''}</button>`
+          ([value, n]) =>
+            `<button class="chip ${WT.shield === value ? 'on' : ''}" data-wset="shield" data-v="${value}">${n}${value ? ` <span class="wkg">${wkg(CALC.shields[value] || 0)}</span>` : ''}</button>`
         )
         .join('')}</div>
       <label class="tog ${WT.countW ? 'on' : ''}"><input type="checkbox" data-wtog="countW" ${WT.countW ? 'checked' : ''}> <span>Count weapons too <i>Guides disagree on whether weapons count. Most say armour and shield only</i></span></label>
@@ -10451,14 +10491,14 @@ function viewWeight() {
         WT.countW
           ? `<div class="two">${['w1', 'w2']
               .map(
-                (k, i) =>
-                  `<label class="in"><span>Weapon ${i + 1}</span><select data-wsel="${k}"><option value="">None</option>${Object.keys(
+                (entry, index) =>
+                  `<label class="in"><span>Weapon ${index + 1}</span><select data-wsel="${entry}"><option value="">None</option>${Object.keys(
                     CALC.wweights
                   )
                     .sort()
                     .map(
-                      n =>
-                        `<option ${WT[k] === n ? 'selected' : ''} value="${esc(n)}">${esc(n)} (${wkg(CALC.wweights[n])})</option>`
+                      key =>
+                        `<option ${WT[entry] === key ? 'selected' : ''} value="${esc(key)}">${esc(key)} (${wkg(CALC.wweights[key])})</option>`
                     )
                     .join('')}</select></label>`
               )
@@ -10472,28 +10512,28 @@ function viewWeight() {
     </section>
     <section class="panel">
       <h2>Equip load</h2>
-      <div class="wtotal"><span class="wbig">${wkg(t)}</span><span class="wband b-${band.toLowerCase()}">${band}</span></div>
-      <div class="wbar" role="img" aria-label="${wkg(t)} out of ${E.max}">
+      <div class="wtotal"><span class="wbig">${wkg(total)}</span><span class="wband b-${band.toLowerCase()}">${band}</span></div>
+      <div class="wbar" role="img" aria-label="${wkg(total)} out of ${E.max}">
         <span class="seg l" style="width:${pct(E.medium)}%"></span><span class="seg m" style="width:${pct(E.heavy) - pct(E.medium)}%"></span><span class="seg h" style="width:${100 - pct(E.heavy)}%"></span>
-        <span class="mark" style="left:${pct(t)}%"></span></div>
+        <span class="mark" style="left:${pct(total)}%"></span></div>
       <div class="wscale"><span>0</span><span style="left:${pct(E.medium)}%">${E.medium}</span><span style="left:${pct(E.heavy)}%">${E.heavy}</span><span style="right:0">${E.max}</span></div>
-      <p class="gain">${next != null ? `${wkg(next - t)} until ${band === 'Light' ? 'medium' : band === 'Medium' ? 'heavy' : 'overburdened'}` : 'Over the limit: drop some weight'}${
+      <p class="gain">${next != null ? `${wkg(next - total)} until ${band === 'Light' ? 'medium' : band === 'Medium' ? 'heavy' : 'overburdened'}` : 'Over the limit: drop some weight'}${
         band !== 'Light'
           ? (() => {
-              const ov = t - (band === 'Medium' ? E.medium : band === 'Heavy' ? E.heavy : E.max);
+              const ov = total - (band === 'Medium' ? E.medium : band === 'Heavy' ? E.heavy : E.max);
               return ov < 0.05
                 ? ` &middot; exactly on the line, so 0.1 less would drop you to ${band === 'Medium' ? 'light' : 'medium'}`
                 : ` &middot; ${wkg(ov)} over ${band === 'Medium' ? 'light' : band === 'Heavy' ? 'medium' : 'the limit'}`;
             })()
           : ''
       }</p>
-      <div class="tw"><table><tbody>${parts.map(p => `<tr><td>${esc(p.l)}</td><td>${p.c ? esc(p.c) : ''}</td><td class="r">${wkg(p.v)}</td></tr>`).join('')}<tr><td><b>Total</b></td><td></td><td class="r"><b>${wkg(t)}</b></td></tr></tbody></table></div>
+      <div class="tw"><table><tbody>${parts.map(part => `<tr><td>${esc(part.l)}</td><td>${part.c ? esc(part.c) : ''}</td><td class="r">${wkg(part.v)}</td></tr>`).join('')}<tr><td><b>Total</b></td><td></td><td class="r"><b>${wkg(total)}</b></td></tr></tbody></table></div>
       <p class="dimtx tiny">Light is under ${E.medium}, medium is ${E.medium} to under ${E.heavy}, heavy is ${E.heavy} to ${E.max}. Landing exactly on ${E.medium} or ${E.heavy} most likely counts as the heavier load, so stay 0.1 under to be safe.</p>
     </section>
   </div>
   <h2>What each load gives and costs</h2>
   <div class="tw wtable"><table><thead><tr><th>Effect</th><th${col('Light')}>Light</th><th${col('Medium')}>Medium</th><th${col('Heavy')}>Heavy</th><th>Source</th></tr></thead><tbody>
-    ${rows.map(r => `<tr><td>${r[0]}</td><td${col('Light')}>${r[1]}</td><td${col('Medium')}>${r[2]}</td><td${col('Heavy')}>${r[3]}</td><td class="small">${r[4]}</td></tr>`).join('')}
+    ${rows.map(row => `<tr><td>${row[0]}</td><td${col('Light')}>${row[1]}</td><td${col('Medium')}>${row[2]}</td><td${col('Heavy')}>${row[3]}</td><td class="small">${row[4]}</td></tr>`).join('')}
   </tbody></table></div>
   <div class="calcgrid">
     <section class="panel"><h2>Who picks which</h2>
@@ -10515,38 +10555,38 @@ function viewWeight() {
 // Wire up the weight calculator inputs.
 function weightEvents() {
   document.querySelectorAll('[data-wset]').forEach(
-    b =>
-      (b.onclick = () => {
-        WT[b.dataset.wset] = b.dataset.v;
+    button =>
+      (button.onclick = () => {
+        WT[button.dataset.wset] = button.dataset.v;
         saveWT();
         openView('weight', false);
       })
   );
   document.querySelectorAll('[data-wtog]').forEach(
-    c =>
-      (c.onchange = () => {
-        WT[c.dataset.wtog] = c.checked;
+    checkbox =>
+      (checkbox.onchange = () => {
+        WT[checkbox.dataset.wtog] = checkbox.checked;
         saveWT();
         openView('weight', false);
       })
   );
   document.querySelectorAll('[data-wsel]').forEach(
-    s =>
-      (s.onchange = () => {
-        WT[s.dataset.wsel] = s.value;
+    select =>
+      (select.onchange = () => {
+        WT[select.dataset.wsel] = select.value;
         saveWT();
         openView('weight', false);
       })
   );
   document.querySelectorAll('[data-wpre]').forEach(
-    b =>
-      (b.onclick = () => {
-        const id = b.dataset.wpre;
+    button =>
+      (button.onclick = () => {
+        const id = button.dataset.wpre;
         if (id === 'builder') {
           const map = { Helmet: 'Head', Chest: 'Chest', Gloves: 'Hands', Pants: 'Legs', Boots: 'Feet' };
-          ARMOR_SLOTS.forEach(s => {
-            const w = G.armor[s] && G.armor[s].wt;
-            if (map[s] && w) WT[map[s]] = w;
+          ARMOR_SLOTS.forEach(slot => {
+            const w = G.armor[slot] && G.armor[slot].wt;
+            if (map[slot] && w) WT[map[slot]] = w;
           });
           WT.shield = G.w1 === 'Sword and Shield' ? WT.shield || 'Kite' : '';
           WT.w1 = G.w1 || '';
@@ -10564,7 +10604,7 @@ function weightEvents() {
 /* =====================================================================================================
    trophies.js - the housing trophy planner: what you own in each house, total bonuses, and the shopping
    list for the rest. Data: trophies.json (TROPH); your picks are saved as nw_trophies.
-   Last edited: 29 Nov 2026 - tidied layout and added notes.
+   Last edited: 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 29 Nov 2026 - tidied layout and added notes.
    ===================================================================================================== */
 
 let TROPH = null,
@@ -10589,24 +10629,24 @@ async function loadTrophies() {
     try {
       TROPH = await (await fetch('trophies.json')).json();
       TROPH.byId = {};
-      TROPH.trophies.forEach(t => (TROPH.byId[t.id] = t));
-    } catch (e) {
-      TROPH = { err: String(e) };
+      TROPH.trophies.forEach(trophy => (TROPH.byId[trophy.id] = trophy));
+    } catch (error) {
+      TROPH = { err: String(error) };
     }
     if (current && current.kind === 'view' && current.v === 'trophyplanner') openView('trophyplanner', false);
   })();
   return TROPHLOAD;
 }
-const tIco = (n, s = 22) => (typeof noteIcon === 'function' ? noteIcon(n, s) : '');
+const tIco = (n, size = 22) => (typeof noteIcon === 'function' ? noteIcon(n, size) : '');
 // Readable trophy bonus text (e.g. "+5% damage to Beasts").
 function fmtFx(sum, kind) {
   const lbl = (TROPH.kinds[kind] || [kind])[0];
   return Object.entries(sum)
-    .map(([u, v]) => {
-      if (u === 'size')
-        return `${['', 'Small', 'Medium', 'Large'][Math.min(3, v.max)] || ''} chance${v.n > 1 ? ` (${v.n} trophies)` : ''}`;
-      if (u === '%') return `+${v.t}%`;
-      return `+${v.t.toLocaleString('en-GB')} ${u}`;
+    .map(([key, value]) => {
+      if (key === 'size')
+        return `${['', 'Small', 'Medium', 'Large'][Math.min(3, value.max)] || ''} chance${value.n > 1 ? ` (${value.n} trophies)` : ''}`;
+      if (key === '%') return `+${value.t}%`;
+      return `+${value.t.toLocaleString('en-GB')} ${key}`;
     })
     .join(', ');
 }
@@ -10617,23 +10657,23 @@ function trophyState() {
   let clashes = 0;
   for (let h = 0; h < TP.houses; h++) {
     const seen = {};
-    const slots = (TP.slots[h] || []).map((id, i) => {
-      const t = id && TROPH.byId[id];
-      if (!t) return { i, t: null };
-      const clash = t.k.filter(k => seen[k] != null).map(k => seen[k]);
+    const slots = (TP.slots[h] || []).map((id, index) => {
+      const trophy = id && TROPH.byId[id];
+      if (!trophy) return { i: index, t: null };
+      const clash = trophy.k.filter(entry => seen[entry] != null).map(entry => seen[entry]);
       if (clash.length) {
         clashes++;
-        return { i, t, clash: [...new Set(clash)] };
+        return { i: index, t: trophy, clash: [...new Set(clash)] };
       }
-      t.k.forEach(k => (seen[k] = t.n));
-      Object.entries(t.fx || {}).forEach(([k, [v, u]]) => {
-        const K = (totals[k] = totals[k] || {});
-        const e = (K[u] = K[u] || { t: 0, max: 0, n: 0 });
-        e.t += v;
-        e.max = Math.max(e.max, v);
+      trophy.k.forEach(entry => (seen[entry] = trophy.n));
+      Object.entries(trophy.fx || {}).forEach(([key, [value, value2]]) => {
+        const K = (totals[key] = totals[key] || {});
+        const e = (K[value2] = K[value2] || { t: 0, max: 0, n: 0 });
+        e.t += value;
+        e.max = Math.max(e.max, value);
         e.n++;
       });
-      return { i, t };
+      return { i: index, t: trophy };
     });
     houses.push(slots);
   }
@@ -10645,22 +10685,22 @@ function shopping(state) {
     fees = { g: 0 },
     notCraft = [],
     lvl = { max: 0 };
-  const add = (t, mult) => {
-    if (!t.rec) {
-      notCraft.push(t);
+  const add = (trophy, mult) => {
+    if (!trophy.rec) {
+      notCraft.push(trophy);
       return;
     }
-    lvl.max = Math.max(lvl.max, t.rec.lvl);
-    fees.g += t.rec.fee * mult;
-    t.rec.ings.forEach(([n, q]) => (raw[n] = (raw[n] || 0) + q * mult));
-    (t.rec.prev || []).forEach(id => {
-      const p = TROPH.byId[id];
-      if (p) add(p, mult);
+    lvl.max = Math.max(lvl.max, trophy.rec.lvl);
+    fees.g += trophy.rec.fee * mult;
+    trophy.rec.ings.forEach(([n, q]) => (raw[n] = (raw[n] || 0) + q * mult));
+    (trophy.rec.prev || []).forEach(id => {
+      const innerTrophy = TROPH.byId[id];
+      if (innerTrophy) add(innerTrophy, mult);
     });
   };
-  state.houses.forEach(h =>
-    h.forEach(s => {
-      if (s.t && !s.clash) add(s.t, 1);
+  state.houses.forEach(house =>
+    house.forEach(entry => {
+      if (entry.t && !entry.clash) add(entry.t, 1);
     })
   );
   return { raw, fees: fees.g, notCraft, lvl: lvl.max };
@@ -10676,35 +10716,35 @@ function viewTrophies() {
   const st = trophyState(),
     sh = shopping(st);
   const groups = {};
-  TROPH.trophies.forEach(t => (groups[t.g] = groups[t.g] || []).push(t));
+  TROPH.trophies.forEach(trophy => (groups[trophy.g] = groups[trophy.g] || []).push(trophy));
   const opts = sel =>
     `<option value="">Empty</option>` +
     Object.entries(groups)
       .map(
-        ([g, l]) =>
-          `<optgroup label="${esc(g)}">${l.map(t => `<option value="${esc(t.id)}" ${t.id === sel ? 'selected' : ''}>${esc(t.n)}</option>`).join('')}</optgroup>`
+        ([key, value]) =>
+          `<optgroup label="${esc(key)}">${value.map(entry => `<option value="${esc(entry.id)}" ${entry.id === sel ? 'selected' : ''}>${esc(entry.n)}</option>`).join('')}</optgroup>`
       )
       .join('');
-  const house = (h, i) => `<section class="panel thouse"><h2>House ${i + 1}</h2>
+  const house = (h, index) => `<section class="panel thouse"><h2>House ${index + 1}</h2>
     ${h
       .map(
-        s => `<div class="tslot ${s.clash ? 'clash' : ''}">${s.t ? tIco(s.t.n, 30) : '<span class="iic none" style="width:30px;height:30px"></span>'}
-      <div class="tsel"><select data-tslot="${i}:${s.i}" aria-label="House ${i + 1}, trophy ${s.i + 1}">${opts(s.t ? s.t.id : '')}</select>
-      <div class="teff">${s.t ? (s.clash ? `Won't count: this house already has ${esc(s.clash.join(', '))} for the same bonus` : esc(s.t.eff)) : '&nbsp;'}</div></div></div>`
+        entry => `<div class="tslot ${entry.clash ? 'clash' : ''}">${entry.t ? tIco(entry.t.n, 30) : '<span class="iic none" style="width:30px;height:30px"></span>'}
+      <div class="tsel"><select data-tslot="${index}:${entry.i}" aria-label="House ${index + 1}, trophy ${entry.i + 1}">${opts(entry.t ? entry.t.id : '')}</select>
+      <div class="teff">${entry.t ? (entry.clash ? `Won't count: this house already has ${esc(entry.clash.join(', '))} for the same bonus` : esc(entry.t.eff)) : '&nbsp;'}</div></div></div>`
       )
       .join('')}
     </section>`;
   const order = Object.keys(TROPH.kinds);
-  const tot = order.filter(k => st.totals[k]);
+  const tot = order.filter(entry => st.totals[entry]);
   const byCat = {};
-  tot.forEach(k => {
-    const c = TROPH.kinds[k][1];
-    (byCat[c] = byCat[c] || []).push(k);
+  tot.forEach(entry => {
+    const c = TROPH.kinds[entry][1];
+    (byCat[c] = byCat[c] || []).push(entry);
   });
-  const rawRows = Object.entries(sh.raw).sort((a, b) => b[1] - a[1]);
+  const rawRows = Object.entries(sh.raw).sort((first, second) => second[1] - first[1]);
   return `<h1>Trophy planner</h1>
   <p class="lede">Put up to 5 trophies in each of your houses and see what they add up to, then get a shopping list for crafting them. Each house holds 5 trophies and only one of each kind counts per house, but the same kind in different houses stacks (so three Major Beast trophies in three houses give +15%).</p>
-  <div class="presetbar"><b>Houses:</b>${[1, 2, 3].map(n => `<button class="chip ${TP.houses === n ? 'on' : ''}" data-thouses="${n}">${n}</button>`).join('')}
+  <div class="presetbar"><b>Houses:</b>${[1, 2, 3].map(entry => `<button class="chip ${TP.houses === entry ? 'on' : ''}" data-thouses="${entry}">${entry}</button>`).join('')}
     <b style="margin-left:10px">Quick fill:</b>
     <button class="chip" data-tpre="ultcombat">Ultimate combat in every house</button>
     <button class="chip" data-tpre="majorcombat">Major combat (Beast, Lost, Angry Earth, Corrupted, Ancient)</button>
@@ -10717,8 +10757,8 @@ function viewTrophies() {
         tot.length
           ? Object.entries(byCat)
               .map(
-                ([c, ks]) =>
-                  `<h3>${esc(c)}</h3><div class="tw"><table><tbody>${ks.map(k => `<tr><td>${esc(TROPH.kinds[k][0])}</td><td class="r"><b>${fmtFx(st.totals[k], k)}</b></td></tr>`).join('')}</tbody></table></div>`
+                ([key, value]) =>
+                  `<h3>${esc(key)}</h3><div class="tw"><table><tbody>${value.map(entry => `<tr><td>${esc(TROPH.kinds[entry][0])}</td><td class="r"><b>${fmtFx(st.totals[entry], entry)}</b></td></tr>`).join('')}</tbody></table></div>`
               )
               .join('')
           : '<p class="dimtx">Pick some trophies to see the totals.</p>'
@@ -10733,43 +10773,43 @@ function viewTrophies() {
         ${rawRows.map(([n, q]) => `<tr><td>${tIco(n)}${esc(n)}</td><td class="r">${q.toLocaleString('en-GB')}</td><td class="small">${esc((TROPH.src || {})[n] || '')}</td></tr>`).join('')}</tbody></table></div>`
           : '<p class="dimtx">Nothing to craft yet.</p>'
       }
-      ${sh.notCraft.length ? `<p class="dimtx tiny">Not craftable: ${sh.notCraft.map(t => `${esc(t.n)} (${esc(t.how || 'found')})`).join(', ')}.</p>` : ''}
+      ${sh.notCraft.length ? `<p class="dimtx tiny">Not craftable: ${sh.notCraft.map(entry => `${esc(entry.n)} (${esc(entry.how || 'found')})`).join(', ')}.</p>` : ''}
       <p class="tiny"><a class="wl" data-note="Trophies">Every trophy and its recipe &rarr;</a> &middot; <a class="wl" data-note="Housing">House tiers and costs &rarr;</a></p>
     </section>
   </div>`;
 }
 // Wire up the Trophies page.
 function trophyEvents() {
-  const re = () => {
+  const pattern = () => {
     saveTP();
     openView('trophyplanner', false);
   };
   document.querySelectorAll('[data-tslot]').forEach(
-    s =>
-      (s.onchange = () => {
-        const [h, i] = s.dataset.tslot.split(':').map(Number);
-        TP.slots[h][i] = s.value;
-        re();
+    select =>
+      (select.onchange = () => {
+        const [h, index] = select.dataset.tslot.split(':').map(Number);
+        TP.slots[h][index] = select.value;
+        pattern();
       })
   );
   document.querySelectorAll('[data-thouses]').forEach(
-    b =>
-      (b.onclick = () => {
-        TP.houses = +b.dataset.thouses;
-        re();
+    button =>
+      (button.onclick = () => {
+        TP.houses = +button.dataset.thouses;
+        pattern();
       })
   );
   document.querySelectorAll('[data-tpre]').forEach(
-    b =>
-      (b.onclick = () => {
-        const id = n => (TROPH.trophies.find(t => t.n === n) || {}).id || '';
+    button =>
+      (button.onclick = () => {
+        const id = n => (TROPH.trophies.find(trophy => trophy.n === n) || {}).id || '';
         const fill = l => {
           for (let h = 0; h < 3; h++) TP.slots[h] = l.map(id).concat(['', '', '', '', '']).slice(0, 5);
         };
-        const p = b.dataset.tpre;
-        if (p === 'clear') fill([]);
-        if (p === 'ultcombat') fill(['Ultimate Combat Trophy', 'Major Loot Luck Trophy']);
-        if (p === 'majorcombat')
+        const presetKey = button.dataset.tpre;
+        if (presetKey === 'clear') fill([]);
+        if (presetKey === 'ultcombat') fill(['Ultimate Combat Trophy', 'Major Loot Luck Trophy']);
+        if (presetKey === 'majorcombat')
           fill([
             'Major Wildlife Combat Trophy',
             'Major Lost Combat Trophy',
@@ -10777,7 +10817,7 @@ function trophyEvents() {
             'Major Corrupted Combat Trophy',
             'Major Ancients Combat Trophy'
           ]);
-        if (p === 'crafter')
+        if (presetKey === 'crafter')
           fill([
             'Major Arcana Crafting Trophy',
             'Major Armoring Crafting Trophy',
@@ -10785,7 +10825,7 @@ function trophyEvents() {
             'Major Engineering Crafting Trophy',
             'Major Cooking Crafting Trophy'
           ]);
-        if (p === 'gatherer')
+        if (presetKey === 'gatherer')
           fill([
             'Major Mining Gathering Trophy',
             'Major Harvesting Gathering Trophy',
@@ -10793,7 +10833,7 @@ function trophyEvents() {
             'Major Skinning Gathering Trophy',
             'Major Fishing Gathering Trophy'
           ]);
-        re();
+        pattern();
       })
   );
 }
@@ -10807,7 +10847,7 @@ function trophyEvents() {
 /* =====================================================================================================
    favs.js - Favourites: folders of saved items, recipes, pages and builds, stored per Discord user on
    the helper worker (favApi). favBtn() draws the star button used on other pages.
-   Last edited: 29 Nov 2026 - tidied layout and added notes.
+   Last edited: 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 29 Nov 2026 - tidied layout and added notes.
    ===================================================================================================== */
 
 let FAV = { folders: [] },
@@ -10875,55 +10915,55 @@ const FAV_SECT = [
   ['Other items', x => x.t === 'item' && !x.s]
 ];
 // Readable slot name.
-const favSlotName = s => (s === 'Heartrune' ? 'Heart rune' : s);
+const favSlotName = slot => (slot === 'Heartrune' ? 'Heart rune' : slot);
 // Are two favourites the same thing?
 const favSame = (a, b) => a.t === b.t && a.id === b.id;
 // Which gear slot an item goes in.
 function favItemSlot(id) {
-  const it = itemByName(id);
-  if (!it) return '';
-  return it.s === 'Weapon' ? 'Weapon' : FAV_SLOTS.includes(it.s) ? it.s : '';
+  const item = itemByName(id);
+  if (!item) return '';
+  return item.s === 'Weapon' ? 'Weapon' : FAV_SLOTS.includes(item.s) ? item.s : '';
 }
 /* a stand-in picture for "Crafted legendary" gear: the first real item of that weapon type or armour weight */
 function favRepItem(e) {
   if (typeof ITEMDB === 'undefined' || !ITEMDB) return null;
-  const s = e.s.startsWith('Weapon') ? 'Weapon' : e.s;
+  const slot = e.s.startsWith('Weapon') ? 'Weapon' : e.s;
   // the plain season 10 loot piece of that kind ("Hatchet", "Cloth Gloves", "Exemplary Ring") shows the basic picture
   const W = { Light: 'Light', Medium: 'Medium', Heavy: 'Heavy' }[e.wt];
   const plain = ITEMDB.items.find(
-    i =>
-      i.x >= 0 &&
-      i.r === 'Loot' &&
-      /^Infix_/.test(i.i || '') &&
-      i.s === s &&
-      (s === 'Weapon' ? i.t === e.wt : !W || i.w === W)
+    item =>
+      item.x >= 0 &&
+      item.r === 'Loot' &&
+      /^Infix_/.test(item.i || '') &&
+      item.s === slot &&
+      (slot === 'Weapon' ? item.t === e.wt : !W || item.w === W)
   );
   if (plain) return plain;
   return (
     ITEMDB.items.find(
-      i =>
-        i.x >= 0 &&
-        i.s === s &&
-        (s === 'Weapon'
-          ? i.t === e.wt
-          : !e.wt || !['Light', 'Medium', 'Heavy'].includes(e.wt) || i.w === e.wt)
+      item =>
+        item.x >= 0 &&
+        item.s === slot &&
+        (slot === 'Weapon'
+          ? item.t === e.wt
+          : !e.wt || !['Light', 'Medium', 'Heavy'].includes(e.wt) || item.w === e.wt)
     ) ||
-    ITEMDB.items.find(i => i.x >= 0 && i.s === s) ||
+    ITEMDB.items.find(item => item.x >= 0 && item.s === slot) ||
     null
   );
 }
 /* everything a build's Full loadout table holds, as favourites */
 function favBuildEntries(name) {
-  const L = typeof parseLoadout === 'function' ? parseLoadout(name) : null;
-  if (!L) return [];
+  const loadout = typeof parseLoadout === 'function' ? parseLoadout(name) : null;
+  if (!loadout) return [];
   const out = [];
-  FAV_SLOTS.forEach(s => {
-    const r = L.slots[s];
+  FAV_SLOTS.forEach(entry => {
+    const r = loadout.slots[entry];
     if (!r || !(r.item || r.type)) return;
     out.push({
       t: 'gear',
-      id: s + '|' + name,
-      s,
+      id: entry + '|' + name,
+      s: entry,
       n: r.item,
       wt: r.type,
       gem: r.gem,
@@ -10932,14 +10972,14 @@ function favBuildEntries(name) {
       from: name
     });
   });
-  (L.abil || []).forEach(x => {
-    if (x.a.length)
+  (loadout.abil || []).forEach(entry => {
+    if (entry.a.length)
       out.push({
         t: 'abil',
-        id: 'abil|' + x.w,
-        s: 'Abilities: ' + x.w,
-        w: x.w,
-        a: x.a.slice(0, 3),
+        id: 'abil|' + entry.w,
+        s: 'Abilities: ' + entry.w,
+        w: entry.w,
+        a: entry.a.slice(0, 3),
         from: name
       });
   });
@@ -10984,91 +11024,91 @@ const FAV_FROM = {
 // Find a recipe by name.
 function favRecipeByName(n) {
   if (typeof CR === 'undefined' || !CR || !n) return null;
-  const lc = n.toLowerCase();
+  const lowerCase = n.toLowerCase();
   return (
-    CR.recipes.find(x => x.lc === lc && !x.ev) ||
-    CR.recipes.find(x => x.lc === lc) ||
-    CR.recipes.find(x => crItem(x.o)[0].toLowerCase() === lc) ||
+    CR.recipes.find(recipe => recipe.lc === lowerCase && !recipe.ev) ||
+    CR.recipes.find(recipe => recipe.lc === lowerCase) ||
+    CR.recipes.find(recipe => crItem(recipe.o)[0].toLowerCase() === lowerCase) ||
     null
   );
 }
 // A typical recipe for plain gear of a slot.
 function favGenericRecipe(x) {
-  const s = x.s || '';
+  const text = x.s || '';
   let id = '';
-  if (s.startsWith('Weapon') || s === 'Shield')
-    id = FAV_CRAFT_W[x.wt] || (s === 'Shield' ? FAV_CRAFT_W['Kite Shield'] : '');
-  else if (FAV_PART[s]) id = `Procedural_${FAV_WEIGHT[x.wt] || 'Plate'}${FAV_PART[s]}_Sockets`;
-  else if (['Amulet', 'Ring', 'Earring'].includes(s)) id = `Procedural_${s}_Sockets`;
+  if (text.startsWith('Weapon') || text === 'Shield')
+    id = FAV_CRAFT_W[x.wt] || (text === 'Shield' ? FAV_CRAFT_W['Kite Shield'] : '');
+  else if (FAV_PART[text]) id = `Procedural_${FAV_WEIGHT[x.wt] || 'Plate'}${FAV_PART[text]}_Sockets`;
+  else if (['Amulet', 'Ring', 'Earring'].includes(text)) id = `Procedural_${text}_Sockets`;
   return id;
 }
 // Where a favourite item comes from (drop, craft ...).
 function favSource(x) {
   if (x.t !== 'item' && x.t !== 'gear') return null;
-  const nm = x.t === 'item' ? x.id : x.n;
-  const generic = x.t === 'gear' && (!nm || /^crafted/i.test(nm));
+  const itemName = x.t === 'item' ? x.id : x.n;
+  const generic = x.t === 'gear' && (!itemName || /^crafted/i.test(itemName));
   if (generic) {
     const id = favGenericRecipe(x);
     return id ? { craft: { id, label: 'Crafted, top-tier recipe (gear score 730)' }, found: null } : null;
   }
-  const it = itemByName(nm),
-    r = favRecipeByName(nm);
-  const src = ((it && it.src) || []).filter(s => !/^craftable$/i.test(s));
+  const item = itemByName(itemName),
+    r = favRecipeByName(itemName);
+  const src = ((item && item.src) || []).filter(entry => !/^craftable$/i.test(entry));
   const craftable =
     !!r ||
     (typeof CR !== 'undefined' &&
       !CR &&
-      it &&
-      (it.r === 'Crafting' || (it.src || []).some(s => /^craftable$/i.test(s))));
-  const found = src.length ? src : !craftable && it ? [FAV_FROM[it.r] || 'Found in the world'] : [];
+      item &&
+      (item.r === 'Crafting' || (item.src || []).some(entry => /^craftable$/i.test(entry))));
+  const found = src.length ? src : !craftable && item ? [FAV_FROM[item.r] || 'Found in the world'] : [];
   return {
-    craft: craftable ? { id: r ? r.id : '', name: nm, label: 'Craftable' } : null,
-    found: found.length ? { list: found, it } : null,
-    it
+    craft: craftable ? { id: r ? r.id : '', name: itemName, label: 'Craftable' } : null,
+    found: found.length ? { list: found, it: item } : null,
+    it: item
   };
 }
 // "How to get it" text for a favourite.
-function favGetHTML(x, k) {
+function favGetHTML(x, key) {
   const S = favSource(x);
   if (!S || (!S.craft && !S.found)) return '';
   return `<div class="favget">
-    ${S.craft ? `<div class="favgetrow"><span class="favbadge craft">&#9874; ${esc(S.craft.label)}</span><button class="mini go" data-favcraft="${esc(k)}">Craft it</button></div>` : ''}
-    ${S.found ? `<div class="favgetrow"><span class="favbadge found">&#128205; ${esc(S.found.list.slice(0, 2).join(' · '))}${S.found.list.length > 2 ? ` +${S.found.list.length - 2} more` : ''}</span>${S.found.it ? `<button class="mini" data-favfind="${esc(k)}">Where to find it</button>` : ''}</div>` : ''}</div>`;
+    ${S.craft ? `<div class="favgetrow"><span class="favbadge craft">&#9874; ${esc(S.craft.label)}</span><button class="mini go" data-favcraft="${esc(key)}">Craft it</button></div>` : ''}
+    ${S.found ? `<div class="favgetrow"><span class="favbadge found">&#128205; ${esc(S.found.list.slice(0, 2).join(' · '))}${S.found.list.length > 2 ? ` +${S.found.list.length - 2} more` : ''}</span>${S.found.it ? `<button class="mini" data-favfind="${esc(key)}">Where to find it</button>` : ''}</div>` : ''}</div>`;
 }
 /* item details: description, perks and every place it comes from */
-function favItemPop(it) {
-  const S = favSource({ t: 'item', id: it.n });
+function favItemPop(item) {
+  const S = favSource({ t: 'item', id: item.n });
   const r = S && S.craft;
-  const all = (it.src || []).filter(s => !/^craftable$/i.test(s));
+  const all = (item.src || []).filter(entry => !/^craftable$/i.test(entry));
   const where = all.length ? all : S && S.found ? S.found.list : [];
-  const m = favPop(
-    it.n,
-    `<div class="favwhat">${itemIcon(it, 56)}<div><b>${esc(it.n)}</b> <span class="rb ${RARCLS[it.r] || ''}">${esc(it.r)}</span>
-      <div class="dimtx tiny">${esc([it.s, it.t, it.w, it.g ? 'GS ' + it.g : '', it.e ? 'set: ' + it.e : ''].filter(Boolean).join(' · '))}</div></div></div>
+  const popup = favPop(
+    item.n,
+    `<div class="favwhat">${itemIcon(item, 56)}<div><b>${esc(item.n)}</b> <span class="rb ${RARCLS[item.r] || ''}">${esc(item.r)}</span>
+      <div class="dimtx tiny">${esc([item.s, item.t, item.w, item.g ? 'GS ' + item.g : '', item.e ? 'set: ' + item.e : ''].filter(Boolean).join(' · '))}</div></div></div>
     ${
-      cleanPerks(it).length
-        ? `<div class="sh">Perks</div><div class="iperks">${cleanPerks(it)
+      cleanPerks(item).length
+        ? `<div class="sh">Perks</div><div class="iperks">${cleanPerks(item)
             .map(
-              p => `<span>${icoFor(p) ? `<img class="ico" src="${icoFor(p)}" alt="">` : ''}${esc(p)}</span>`
+              entry => `<span>${icoFor(entry) ? `<img class="ico" src="${icoFor(entry)}" alt="">` : ''}${esc(entry)}</span>`
             )
             .join('')}</div>`
         : ''
     }
-    ${it.d ? `<p class="idesc">${esc(it.d)}</p>` : ''}
+    ${item.d ? `<p class="idesc">${esc(item.d)}</p>` : ''}
     <div class="sh">Where to get it</div>
     <ul class="favwhere">${r ? '<li>&#9874; <b>Craftable</b>' + (r.id && CR.byId[r.id] ? ' &middot; ' + esc(CR.byId[r.id].ts || '') + (CR.byId[r.id].lv ? ' ' + CR.byId[r.id].lv : '') + ' at ' + esc(CR.byId[r.id].st || 'a crafting station') : '') + '</li>' : ''}
-      ${where.map(w => `<li>&#128205; ${esc(w)}</li>`).join('') || (!r ? '<li>No source listed in the game data</li>' : '')}</ul>
+      ${where.map(entry => `<li>&#128205; ${esc(entry)}</li>`).join('') || (!r ? '<li>No source listed in the game data</li>' : '')}</ul>
     <div class="lbtns">${r ? `<button class="mini go" data-pc="1">Craft it</button>` : ''}<button class="mini" data-pi="1">Open in the item list</button></div>`
   );
-  const c = m.querySelector('[data-pc]');
-  if (c)
-    c.onclick = () => {
+  const checkbox = popup.querySelector('[data-pc]');
+  if (checkbox)
+    checkbox.onclick = () => {
       favClose();
-      r.id ? favOpenRecipe(r.id) : craftItemByName(it.n);
+      r.id ? favOpenRecipe(r.id) : craftItemByName(item.n);
     };
-  m.querySelector('[data-pi]').onclick = () => {
+  popup.querySelector('[data-pi]').onclick = () => {
     favClose();
-    IQ.q = it.n;
+    IQ.q = item.n;
     IQ.slot = '';
     IQ.rar = '';
     IQ.wt = '';
@@ -11091,7 +11131,7 @@ const favHasLoadout = n => !!(NAMES[n] && /\n## Full loadout/.test('\n' + META[N
       desc: 'Pages you pinned before folders existed.',
       icon: 'ui:page',
       made: Date.now(),
-      items: old.map(n => ({ t: 'note', id: n, note: '', at: Date.now() }))
+      items: old.map(entry => ({ t: 'note', id: entry, note: '', at: Date.now() }))
     });
   if (pre.folders.length) LS.set('nw_favs', pre);
   LS.set('nw_favs_mig', 1);
@@ -11106,22 +11146,22 @@ const favUser = () =>
   typeof dUser === 'function' && typeof CFG !== 'undefined' && CFG.worker ? dUser() : null;
 // Send a request to the worker's /favs endpoint.
 async function favApi(body) {
-  const r = await fetch(CFG.worker + '/favs', {
+  const response = await fetch(CFG.worker + '/favs', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ pass: dPass(), ...body })
   });
   let d = {};
   try {
-    d = await r.json();
-  } catch (e) {}
-  if (r.status === 401) {
+    d = await response.json();
+  } catch (error) {}
+  if (response.status === 401) {
     LS.del('nw_discord');
     FAVUID = null;
     FAVSTATE = 'out';
     if (typeof renderAcct === 'function') renderAcct();
   }
-  if (!r.ok) throw Object.assign(new Error(d.error || 'error ' + r.status), { status: r.status });
+  if (!response.ok) throw Object.assign(new Error(d.error || 'error ' + response.status), { status: response.status });
   return d;
 }
 // Load your favourites once you're logged in.
@@ -11140,17 +11180,17 @@ function favEnsure() {
   FAV = LS.get('nw_favs_u_' + u.id, null) || { folders: [] };
   FAVSTATE = 'loading';
   favApi({ op: 'get' })
-    .then(async d => {
+    .then(async result => {
       if (FAVUID !== u.id) return;
       const pre = LS.get('nw_favs', null); // favourites made in this browser before logging in
-      FAV = d.data && Array.isArray(d.data.folders) ? { folders: d.data.folders } : FAV;
+      FAV = result.data && Array.isArray(result.data.folders) ? { folders: result.data.folders } : FAV;
       if (pre && pre.folders && pre.folders.length) {
-        pre.folders.forEach(f => {
-          const same = FAV.folders.find(x => x.name.toLowerCase() === f.name.toLowerCase());
-          if (!same) FAV.folders.push(f);
+        pre.folders.forEach(folder => {
+          const same = FAV.folders.find(innerFolder => innerFolder.name.toLowerCase() === folder.name.toLowerCase());
+          if (!same) FAV.folders.push(folder);
           else
-            f.items.forEach(x => {
-              if (!same.items.some(y => y.t === x.t && y.id === x.id)) same.items.push(x);
+            folder.items.forEach(item => {
+              if (!same.items.some(innerItem => innerItem.t === item.t && innerItem.id === item.id)) same.items.push(item);
             });
         });
         LS.del('nw_favs');
@@ -11198,7 +11238,7 @@ window.addEventListener('pagehide', () => {
           CFG.worker + '/favs',
           new Blob([JSON.stringify({ pass: dPass(), op: 'put', data: FAV })], { type: 'text/plain' })
         );
-    } catch (e) {}
+    } catch (error) {}
   }
 });
 // "Log in with Discord to use favourites" box.
@@ -11208,31 +11248,31 @@ function favLoginBox(why) {
 }
 document.addEventListener(
   'click',
-  e => {
-    if (e.target.closest('[data-favlogin]') && typeof rememberReturn === 'function') rememberReturn();
+  event => {
+    if (event.target.closest('[data-favlogin]') && typeof rememberReturn === 'function') rememberReturn();
   },
   true
 );
 // Find a folder by id.
 function favFolder(id) {
-  return FAV.folders.find(f => f.id === id);
+  return FAV.folders.find(folder => folder.id === id);
 }
 // Folders that already contain something.
-function favHas(t, id) {
-  return FAV.folders.filter(f => f.items.some(x => x.t === t && x.id === id));
+function favHas(type, id) {
+  return FAV.folders.filter(folder => folder.items.some(item => item.t === type && item.id === id));
 }
 
 /* ---------- what a favourite is ---------- */
-function favLookup(x) {
-  if (x.t === 'item') {
-    const it = itemByName(x.id);
-    return it
+function favLookup(perk) {
+  if (perk.t === 'item') {
+    const item = itemByName(perk.id);
+    return item
       ? {
-          name: it.n,
-          icon: s => itemIcon(it, s),
-          meta: [it.s, it.t, it.g ? 'GS ' + it.g : '', it.r].filter(Boolean).join(' · '),
+          name: item.n,
+          icon: size => itemIcon(item, size),
+          meta: [item.s, item.t, item.g ? 'GS ' + item.g : '', item.r].filter(Boolean).join(' · '),
           open: () => {
-            IQ.q = it.n;
+            IQ.q = item.n;
             IQ.slot = '';
             IQ.rar = '';
             IQ.wt = '';
@@ -11241,24 +11281,24 @@ function favLookup(x) {
           }
         }
       : {
-          name: x.id,
-          icon: s => favIcon('ui:items', s),
+          name: perk.id,
+          icon: size => favIcon('ui:items', size),
           meta: "Item (not in this season's item list)",
           open: () => {}
         };
   }
-  if (x.t === 'gear') {
-    const real = x.n && !/^crafted/i.test(x.n) ? itemByName(x.n) : null;
-    const rep = real || favRepItem(x);
-    const nm = real
+  if (perk.t === 'gear') {
+    const real = perk.n && !/^crafted/i.test(perk.n) ? itemByName(perk.n) : null;
+    const rep = real || favRepItem(perk);
+    const itemName = real
       ? real.n
-      : x.n && !/^crafted/i.test(x.n)
-        ? x.n
-        : `${x.n || 'Crafted'} ${x.wt && x.wt !== '–' ? x.wt + ' ' : ''}${x.s.startsWith('Weapon') ? '' : favSlotName(x.s).toLowerCase()}`.trim();
+      : perk.n && !/^crafted/i.test(perk.n)
+        ? perk.n
+        : `${perk.n || 'Crafted'} ${perk.wt && perk.wt !== '–' ? perk.wt + ' ' : ''}${perk.s.startsWith('Weapon') ? '' : favSlotName(perk.s).toLowerCase()}`.trim();
     return {
-      name: nm,
-      icon: s => (rep ? itemIcon(rep, s) : favIcon('ui:gear', s)),
-      meta: [favSlotName(x.s), x.wt].filter(Boolean).join(' · '),
+      name: itemName,
+      icon: size => (rep ? itemIcon(rep, size) : favIcon('ui:gear', size)),
+      meta: [favSlotName(perk.s), perk.wt].filter(Boolean).join(' · '),
       open: () => {
         if (real) {
           IQ.q = real.n;
@@ -11267,60 +11307,60 @@ function favLookup(x) {
           IQ.wt = '';
           IQ.page = 0;
           openView('items');
-        } else if (x.from && NAMES[x.from]) openNote(x.from);
+        } else if (perk.from && NAMES[perk.from]) openNote(perk.from);
       }
     };
   }
-  if (x.t === 'abil')
+  if (perk.t === 'abil')
     return {
-      name: x.w + ' abilities',
-      icon: s => {
-        const u = typeof icoFor === 'function' && x.a[0] ? icoFor(x.a[0], x.w) : '';
-        return u ? `<img class="fi" src="${u}" alt="" width="${s}" height="${s}">` : favIcon('ui:calc', s);
+      name: perk.w + ' abilities',
+      icon: size => {
+        const u = typeof icoFor === 'function' && perk.a[0] ? icoFor(perk.a[0], perk.w) : '';
+        return u ? `<img class="fi" src="${u}" alt="" width="${size}" height="${size}">` : favIcon('ui:calc', size);
       },
-      meta: x.a.join(' · '),
+      meta: perk.a.join(' · '),
       open: () => {
-        if (x.from && NAMES[x.from]) openNote(x.from);
+        if (perk.from && NAMES[perk.from]) openNote(perk.from);
       }
     };
-  if (x.t === 'recipe') {
+  if (perk.t === 'recipe') {
     if (typeof CR === 'undefined' || !CR)
       return {
-        name: x.label || x.id,
-        icon: s => `<span class="iic none" style="width:${s}px;height:${s}px"></span>`,
+        name: perk.label || perk.id,
+        icon: size => `<span class="iic none" style="width:${size}px;height:${size}px"></span>`,
         meta: 'Recipe',
-        open: () => favOpenRecipe(x.id),
+        open: () => favOpenRecipe(perk.id),
         wait: true
       };
-    const r = CR.byId[x.id];
+    const r = CR.byId[perk.id];
     return r
       ? {
           name: r.n,
-          icon: s => crIcon(r.o, s),
+          icon: size => crIcon(r.o, size),
           meta: [r.ts && r.ts + (r.lv ? ' ' + r.lv : ''), r.cat, r.gs ? 'GS ' + r.gs : '']
             .filter(Boolean)
             .join(' · '),
-          open: () => favOpenRecipe(x.id)
+          open: () => favOpenRecipe(perk.id)
         }
       : {
-          name: x.label || x.id,
-          icon: s => favIcon('ui:recipe', s),
+          name: perk.label || perk.id,
+          icon: size => favIcon('ui:recipe', size),
           meta: 'Recipe (no longer in the game data)',
           open: () => {}
         };
   }
-  const p = NAMES[x.id];
+  const notePath = NAMES[perk.id];
   return {
-    name: label(x.id),
-    icon: s =>
-      (typeof noteIcon === 'function' && noteIcon(x.id, s)) ||
-      favIcon(p && /build/i.test(p) ? 'ui:builds' : 'ui:page', s),
-    meta: p
-      ? sectionOf(p) +
-        (META[p].folder.includes('/') ? ' › ' + label(META[p].folder.split('/').slice(1).join(' / ')) : '')
+    name: label(perk.id),
+    icon: size =>
+      (typeof noteIcon === 'function' && noteIcon(perk.id, size)) ||
+      favIcon(notePath && /build/i.test(notePath) ? 'ui:builds' : 'ui:page', size),
+    meta: notePath
+      ? sectionOf(notePath) +
+        (META[notePath].folder.includes('/') ? ' › ' + label(META[notePath].folder.split('/').slice(1).join(' / ')) : '')
       : 'Page (not found)',
     open: () => {
-      if (p) openNote(x.id);
+      if (notePath) openNote(perk.id);
     }
   };
 }
@@ -11332,46 +11372,46 @@ function favOpenRecipe(id) {
 }
 // Picture for a favourite or folder.
 function favIcon(spec, size) {
-  const [k, ...r] = String(spec || 'ui:page').split(':');
-  const v = r.join(':');
-  if (k === 'item') {
-    const it = itemByName(v);
-    if (it) return itemIcon(it, size);
+  const [key, ...r] = String(spec || 'ui:page').split(':');
+  const value = r.join(':');
+  if (key === 'item') {
+    const item = itemByName(value);
+    if (item) return itemIcon(item, size);
   }
-  if (k === 'rcp' && typeof CR !== 'undefined' && CR && CR.byId[v]) return crIcon(CR.byId[v].o, size);
-  return `<img class="fi" src="ui/${esc(FAV_UI.includes(v) ? v : 'page')}.webp" alt="" width="${size}" height="${size}">`;
+  if (key === 'rcp' && typeof CR !== 'undefined' && CR && CR.byId[value]) return crIcon(CR.byId[value].o, size);
+  return `<img class="fi" src="ui/${esc(FAV_UI.includes(value) ? value : 'page')}.webp" alt="" width="${size}" height="${size}">`;
 }
 // Default picture for a new favourite.
-const favDefaultIcon = (t, id) => (t === 'item' ? 'item:' + id : t === 'recipe' ? 'rcp:' + id : 'ui:page');
+const favDefaultIcon = (type, id) => (type === 'item' ? 'item:' + id : type === 'recipe' ? 'rcp:' + id : 'ui:page');
 
 /* ---------- the button on items, recipes, build cards and pages ---------- */
-function favBtn(t, id, cls) {
+function favBtn(type, id, cls) {
   favEnsure();
-  const on = favHas(t, id).length;
+  const on = favHas(type, id).length;
   if (cls === 'card')
-    return `<button class="peekbtn favc ${on ? 'on' : ''}" data-fav="${t}" data-id="${esc(id)}" title="${on ? 'In your favourites' : 'Add to favourites'}" aria-label="${on ? 'In your favourites' : 'Add to favourites'}">${on ? '&#9733;' : '&#9734;'}</button>`;
-  return `<button class="${cls || 'mini'} favb ${on ? 'on' : ''}" data-fav="${t}" data-id="${esc(id)}">${on ? '&#9733; Saved' : '&#9734; Favourite'}</button>`;
+    return `<button class="peekbtn favc ${on ? 'on' : ''}" data-fav="${type}" data-id="${esc(id)}" title="${on ? 'In your favourites' : 'Add to favourites'}" aria-label="${on ? 'In your favourites' : 'Add to favourites'}">${on ? '&#9733;' : '&#9734;'}</button>`;
+  return `<button class="${cls || 'mini'} favb ${on ? 'on' : ''}" data-fav="${type}" data-id="${esc(id)}">${on ? '&#9733; Saved' : '&#9734; Favourite'}</button>`;
 }
 // Update every star button on the page (filled or empty).
 function favRefreshButtons() {
-  document.querySelectorAll('[data-fav]').forEach(b => {
-    const on = favHas(b.dataset.fav, b.dataset.id).length;
-    b.classList.toggle('on', !!on);
-    if (b.classList.contains('favc')) {
-      b.innerHTML = on ? '&#9733;' : '&#9734;';
-      b.title = on ? 'In your favourites' : 'Add to favourites';
-      b.setAttribute('aria-label', b.title);
-    } else b.innerHTML = on ? '&#9733; Saved' : '&#9734; Favourite';
+  document.querySelectorAll('[data-fav]').forEach(button => {
+    const on = favHas(button.dataset.fav, button.dataset.id).length;
+    button.classList.toggle('on', !!on);
+    if (button.classList.contains('favc')) {
+      button.innerHTML = on ? '&#9733;' : '&#9734;';
+      button.title = on ? 'In your favourites' : 'Add to favourites';
+      button.setAttribute('aria-label', button.title);
+    } else button.innerHTML = on ? '&#9733; Saved' : '&#9734; Favourite';
   });
   renderPinMenu();
 }
 document.addEventListener(
   'click',
-  e => {
-    const b = e.target.closest('[data-fav]');
-    if (!b) return;
-    e.preventDefault();
-    e.stopPropagation();
+  event => {
+    const element = event.target.closest('[data-fav]');
+    if (!element) return;
+    event.preventDefault();
+    event.stopPropagation();
     favEnsure();
     if (FAVSTATE === 'out') {
       favPop('Favourites need a Discord login', favLoginBox('Log in with Discord to save this to a folder.'));
@@ -11381,15 +11421,15 @@ document.addEventListener(
       toast(FAVERR);
       return;
     }
-    favPick(b.dataset.fav, b.dataset.id, b.dataset.label || '');
+    favPick(element.dataset.fav, element.dataset.id, element.dataset.label || '');
   },
   true
 );
 
 /* ---------- pop-up: choose folders, or make a new one ---------- */
 function favClose() {
-  const m = document.getElementById('favpop');
-  if (m) m.remove();
+  const popup = document.getElementById('favpop');
+  if (popup) popup.remove();
   document.removeEventListener('keydown', favKey);
   favRefreshButtons();
   if (current && current.kind === 'view' && current.v === 'favs') openView('favs', false);
@@ -11402,28 +11442,28 @@ function favKey(e) {
 function favPop(title, inner) {
   const old = document.getElementById('favpop');
   if (old) old.remove();
-  const m = document.createElement('div');
-  m.id = 'favpop';
-  m.className = 'peekbg';
-  m.innerHTML = `<div class="peekbox favbox" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="peekhead"><b>${esc(title)}</b><button class="peekx" aria-label="Close">&times;</button></div><div class="favin">${inner}</div></div>`;
-  document.body.appendChild(m);
+  const popup = document.createElement('div');
+  popup.id = 'favpop';
+  popup.className = 'peekbg';
+  popup.innerHTML = `<div class="peekbox favbox" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="peekhead"><b>${esc(title)}</b><button class="peekx" aria-label="Close">&times;</button></div><div class="favin">${inner}</div></div>`;
+  document.body.appendChild(popup);
   document.addEventListener('keydown', favKey);
-  m.onclick = e => {
-    if (e.target === m || e.target.closest('.peekx')) favClose();
+  popup.onclick = event => {
+    if (event.target === popup || event.target.closest('.peekx')) favClose();
   };
-  return m;
+  return popup;
 }
 /* add entries to a folder; anything that would take an occupied slot asks first */
 function favAdd(f, entries, done) {
   const add = [],
     ask = [];
-  for (const e0 of entries) {
-    const e = { ...e0, note: e0.note || '', at: Date.now() };
-    if (f.items.some(y => favSame(y, e))) continue;
+  for (const entry of entries) {
+    const e = { ...entry, note: entry.note || '', at: Date.now() };
+    if (f.items.some(item => favSame(item, e))) continue;
     if (e.s === 'Weapon') {
       // a weapon from the item list: the first free weapon slot, or ask which to swap
-      const w1 = f.items.find(y => y.s === 'Weapon 1'),
-        w2 = f.items.find(y => y.s === 'Weapon 2');
+      const w1 = f.items.find(item => item.s === 'Weapon 1'),
+        w2 = f.items.find(item => item.s === 'Weapon 2');
       if (!w1) {
         e.s = 'Weapon 1';
         add.push(e);
@@ -11433,45 +11473,45 @@ function favAdd(f, entries, done) {
       } else ask.push({ e, opts: [w1, w2] });
       continue;
     }
-    const old = e.s ? f.items.find(y => y.s === e.s && !favSame(y, e)) : null;
+    const old = e.s ? f.items.find(item => item.s === e.s && !favSame(item, e)) : null;
     old ? ask.push({ e, opts: [old] }) : add.push(e);
   }
   const apply = swaps => {
     add.forEach(e => f.items.push(e));
-    swaps.forEach(({ e, old }) => {
+    swaps.forEach(({ e: swap, old }) => {
       if (old) {
-        e.s = old.s;
-        f.items = f.items.filter(y => y !== old);
-        f.items.push(e);
+        swap.s = old.s;
+        f.items = f.items.filter(item => item !== old);
+        f.items.push(swap);
       }
     });
     favSave();
-    done(add.length + swaps.filter(x => x.old).length);
+    done(add.length + swaps.filter(swap => swap.old).length);
   };
   if (!ask.length) return apply([]);
   const box = document.querySelector('#favpop .favin');
   box.innerHTML = `<div class="favask"><div class="sh">“${esc(f.name)}” already has ${ask.length === 1 ? 'something in this slot' : 'things in these slots'}</div>
     <p class="dimtx tiny">Tick what to replace with the new pick. Anything left unticked stays as it is.${add.length ? ` ${add.length} other thing${add.length === 1 ? '' : 's'} will be added either way.` : ''}</p>
     ${ask
-      .map((q, i) => {
-        const N = favLookup(q.e);
-        return `<div class="favswap"><div class="favswapnew">${N.icon(36)}<div><b>${esc(N.name)}</b><div class="dimtx tiny">New${q.e.from ? ' · from ' + esc(q.e.from) : ''}</div></div></div>
-        ${q.opts
-          .map((o, k) => {
-            const O = favLookup(o);
-            return `<label class="favswapold"><input type="${q.opts.length > 1 ? 'radio' : 'checkbox'}" name="fsw${i}" data-sw="${i}" data-k="${k}" ${k === 0 ? 'checked' : ''}>
-          <span class="favslot">${esc(favSlotName(o.s || ''))}</span>${O.icon(28)}<span>Replace <b>${esc(O.name)}</b></span></label>`;
+      .map((entry, index) => {
+        const N = favLookup(entry.e);
+        return `<div class="favswap"><div class="favswapnew">${N.icon(36)}<div><b>${esc(N.name)}</b><div class="dimtx tiny">New${entry.e.from ? ' · from ' + esc(entry.e.from) : ''}</div></div></div>
+        ${entry.opts
+          .map((option, innerIndex) => {
+            const O = favLookup(option);
+            return `<label class="favswapold"><input type="${entry.opts.length > 1 ? 'radio' : 'checkbox'}" name="fsw${index}" data-sw="${index}" data-k="${innerIndex}" ${innerIndex === 0 ? 'checked' : ''}>
+          <span class="favslot">${esc(favSlotName(option.s || ''))}</span>${O.icon(28)}<span>Replace <b>${esc(O.name)}</b></span></label>`;
           })
           .join('')}
-        ${q.opts.length > 1 ? `<label class="favswapold"><input type="radio" name="fsw${i}" data-sw="${i}" data-k="-1"><span>Keep both weapons, skip this one</span></label>` : ''}</div>`;
+        ${entry.opts.length > 1 ? `<label class="favswapold"><input type="radio" name="fsw${index}" data-sw="${index}" data-k="-1"><span>Keep both weapons, skip this one</span></label>` : ''}</div>`;
       })
       .join('')}
     <div class="lbtns"><button class="mini go" data-swgo>Save</button><button class="mini" data-swno>Cancel</button></div></div>`;
   box.querySelector('[data-swgo]').onclick = () => {
-    const swaps = ask.map((q, i) => {
-      const c = box.querySelector(`[data-sw="${i}"]:checked`);
-      const k = c ? +c.dataset.k : -1;
-      return { e: q.e, old: k >= 0 ? q.opts[k] : null };
+    const swaps = ask.map((entry, index) => {
+      const checkbox = box.querySelector(`[data-sw="${index}"]:checked`);
+      const key = checkbox ? +checkbox.dataset.k : -1;
+      return { e: entry.e, old: key >= 0 ? entry.opts[key] : null };
     });
     apply(swaps);
   };
@@ -11480,62 +11520,62 @@ function favAdd(f, entries, done) {
   };
 }
 // Ask which folder to add something to.
-function favPick(t, id) {
-  if (t === 'recipe' && typeof CR !== 'undefined' && !CR && typeof loadCrafting === 'function')
+function favPick(type, id) {
+  if (type === 'recipe' && typeof CR !== 'undefined' && !CR && typeof loadCrafting === 'function')
     loadCrafting();
-  const L = favLookup({ t, id });
-  const isBuild = t === 'note' && favHasLoadout(id);
-  const main = () => ({ t, id, s: t === 'item' ? favItemSlot(id) : '' });
+  const L = favLookup({ t: type, id });
+  const isBuild = type === 'note' && favHasLoadout(id);
+  const main = () => ({ t: type, id, s: type === 'item' ? favItemSlot(id) : '' });
   let withGear = isBuild;
   const entries = () => [main(), ...(withGear ? favBuildEntries(id) : [])];
   const list = () =>
     FAV.folders
-      .map(f => {
-        const has = f.items.some(x => x.t === t && x.id === id);
-        return `<label class="favrow ${has ? 'on' : ''}"><input type="checkbox" data-ff="${f.id}" ${has ? 'checked' : ''}>${favIcon(f.icon, 30)}<span><b>${esc(f.name)}</b><small>${f.items.length} saved</small></span></label>`;
+      .map(folder => {
+        const has = folder.items.some(item => item.t === type && item.id === id);
+        return `<label class="favrow ${has ? 'on' : ''}"><input type="checkbox" data-ff="${folder.id}" ${has ? 'checked' : ''}>${favIcon(folder.icon, 30)}<span><b>${esc(folder.name)}</b><small>${folder.items.length} saved</small></span></label>`;
       })
       .join('');
-  const slot = t === 'item' ? favItemSlot(id) : '';
+  const slot = type === 'item' ? favItemSlot(id) : '';
   const body = () => `
-    <div class="favwhat">${L.icon(40)}<div><b>${esc(L.name)}</b><div class="dimtx tiny">${esc(FAV_T[t])}${slot ? ' · ' + esc(slot === 'Weapon' ? 'weapon slot' : favSlotName(slot) + ' slot') : ''}${L.meta ? ' · ' + esc(L.meta) : ''}</div></div></div>
+    <div class="favwhat">${L.icon(40)}<div><b>${esc(L.name)}</b><div class="dimtx tiny">${esc(FAV_T[type])}${slot ? ' · ' + esc(slot === 'Weapon' ? 'weapon slot' : favSlotName(slot) + ' slot') : ''}${L.meta ? ' · ' + esc(L.meta) : ''}</div></div></div>
     ${isBuild ? `<label class="favopt"><input type="checkbox" id="favgear" ${withGear ? 'checked' : ''}> Also add the build's weapons, armour, jewellery and abilities, each in its own slot</label>` : ''}
     ${slot ? `<p class="dimtx tiny favrule">Each folder holds one ${slot === 'Weapon' ? 'pair of weapons' : favSlotName(slot).toLowerCase()}. If the folder already has one, you'll be asked whether to replace it.</p>` : ''}
     <div class="favlist">${list() || '<p class="dimtx">You have no folders yet. Make your first one below.</p>'}</div>
-    <div class="favnew"><div class="sh">New folder</div>${favForm({ name: '', desc: '', icon: favDefaultIcon(t, id) }, 'Create folder and add')}</div>`;
-  const m = favPop('Add to favourites', body());
+    <div class="favnew"><div class="sh">New folder</div>${favForm({ name: '', desc: '', icon: favDefaultIcon(type, id) }, 'Create folder and add')}</div>`;
+  const popup = favPop('Add to favourites', body());
   const wire = () => {
-    const g = m.querySelector('#favgear');
-    if (g)
-      g.onchange = () => {
-        withGear = g.checked;
+    const element = popup.querySelector('#favgear');
+    if (element)
+      element.onchange = () => {
+        withGear = element.checked;
       };
-    m.querySelectorAll('[data-ff]').forEach(
-      cb =>
-        (cb.onchange = () => {
-          const f = favFolder(cb.dataset.ff);
+    popup.querySelectorAll('[data-ff]').forEach(
+      checkbox =>
+        (checkbox.onchange = () => {
+          const f = favFolder(checkbox.dataset.ff);
           if (!f) return;
-          if (cb.checked) {
+          if (checkbox.checked) {
             favAdd(f, entries(), n => {
               if (n < 0) {
-                m.querySelector('.favin').innerHTML = body();
+                popup.querySelector('.favin').innerHTML = body();
                 wire();
                 return;
               }
               toast(n ? `Added to ${f.name}` : `Already in ${f.name}`);
-              m.querySelector('.favin').innerHTML = body();
+              popup.querySelector('.favin').innerHTML = body();
               wire();
             });
           } else {
-            f.items = f.items.filter(x => !(x.t === t && x.id === id) && !(isBuild && x.from === id));
+            f.items = f.items.filter(item => !(item.t === type && item.id === id) && !(isBuild && item.from === id));
             favSave();
             toast(isBuild ? `Removed the build and its gear from ${f.name}` : `Removed from ${f.name}`);
-            m.querySelector('.favin').innerHTML = body();
+            popup.querySelector('.favin').innerHTML = body();
             wire();
           }
         })
     );
-    favFormEvents(m, v => {
-      const f = { id: favId(), name: v.name, desc: v.desc, icon: v.icon, made: Date.now(), items: [] };
+    favFormEvents(popup, value => {
+      const f = { id: favId(), name: value.name, desc: value.desc, icon: value.icon, made: Date.now(), items: [] };
       FAV.folders.push(f);
       favAdd(f, entries(), () => {
         toast(`Made “${f.name}” and added ${L.name}`);
@@ -11556,26 +11596,26 @@ function favForm(f, go) {
     <div class="lbtns"><button class="mini go" data-fgo>${go}</button></div></div>`;
 }
 // Pictures to choose from for a folder, filtered by search.
-function favIconChoices(q) {
-  q = q.trim().toLowerCase();
+function favIconChoices(text) {
+  text = text.trim().toLowerCase();
   const out = [];
-  if (!q) {
-    FAV_UI.forEach(k => out.push(['ui:' + k, k]));
+  if (!text) {
+    FAV_UI.forEach(entry => out.push(['ui:' + entry, entry]));
   } else {
     if (typeof ITEMDB !== 'undefined' && ITEMDB)
-      for (const it of ITEMDB.items) {
-        if (it.x >= 0 && it.n.toLowerCase().includes(q)) {
-          out.push(['item:' + it.n, it.n]);
+      for (const item of ITEMDB.items) {
+        if (item.x >= 0 && item.n.toLowerCase().includes(text)) {
+          out.push(['item:' + item.n, item.n]);
           if (out.length >= 36) break;
         }
       }
     if (typeof CR !== 'undefined' && CR) {
       const seen = new Set();
-      for (const r of CR.recipes) {
+      for (const recipe of CR.recipes) {
         if (out.length >= 60) break;
-        if (r.n.toLowerCase().includes(q) && !seen.has(r.o) && crItem(r.o)[2] >= 0) {
-          seen.add(r.o);
-          out.push(['rcp:' + r.id, r.n]);
+        if (recipe.n.toLowerCase().includes(text) && !seen.has(recipe.o) && crItem(recipe.o)[2] >= 0) {
+          seen.add(recipe.o);
+          out.push(['rcp:' + recipe.id, recipe.n]);
         }
       }
     }
@@ -11587,11 +11627,11 @@ function favFormEvents(root, done) {
   const form = root.querySelector('.favform'),
     pick = form.querySelector('.favpick'),
     grid = form.querySelector('.favgrid'),
-    fq = form.querySelector('[data-fq]');
+    element = form.querySelector('[data-fq]');
   const draw = () => {
-    const ch = favIconChoices(fq.value);
+    const charm = favIconChoices(element.value);
     grid.innerHTML =
-      ch
+      charm
         .map(
           ([s, n]) =>
             `<button type="button" class="favgi ${form.dataset.icon === s ? 'on' : ''}" data-fi="${esc(s)}" title="${esc(n)}">${favIcon(s, 40)}</button>`
@@ -11603,20 +11643,20 @@ function favFormEvents(root, done) {
     if (!pick.hidden) {
       if (typeof CR !== 'undefined' && !CR && typeof loadCrafting === 'function') loadCrafting().then(draw);
       draw();
-      fq.focus();
+      element.focus();
     }
   };
-  let tm;
-  fq.oninput = () => {
-    clearTimeout(tm);
-    tm = setTimeout(draw, 120);
+  let timer;
+  element.oninput = () => {
+    clearTimeout(timer);
+    timer = setTimeout(draw, 120);
   };
-  grid.onclick = e => {
-    const b = e.target.closest('[data-fi]');
-    if (!b) return;
-    form.dataset.icon = b.dataset.fi;
-    form.querySelector('.favicobtn').innerHTML = favIcon(b.dataset.fi, 44) + '<span>Icon</span>';
-    grid.querySelectorAll('.favgi').forEach(x => x.classList.toggle('on', x === b));
+  grid.onclick = event => {
+    const innerElement = event.target.closest('[data-fi]');
+    if (!innerElement) return;
+    form.dataset.icon = innerElement.dataset.fi;
+    form.querySelector('.favicobtn').innerHTML = favIcon(innerElement.dataset.fi, 44) + '<span>Icon</span>';
+    grid.querySelectorAll('.favgi').forEach(element2 => element2.classList.toggle('on', element2 === innerElement));
   };
   form.querySelector('[data-fgo]').onclick = () => {
     const name = form.querySelector('[data-fn]').value.trim();
@@ -11639,8 +11679,8 @@ function favMenu() {
     (fs.length
       ? fs
           .map(
-            f =>
-              `<a class="mi favmi" data-favopen="${f.id}">${favIcon(f.icon, 22)}<span>${esc(f.name)}</span><span class="cnt">${f.items.length}</span></a>`
+            entry =>
+              `<a class="mi favmi" data-favopen="${entry.id}">${favIcon(entry.icon, 22)}<span>${esc(entry.name)}</span><span class="cnt">${entry.items.length}</span></a>`
           )
           .join('')
       : `<div class="mn">Press &#9734; Favourite on an item, recipe, build or page to start a folder.</div>`) +
@@ -11650,24 +11690,24 @@ function favMenu() {
 // The pinned-favourites menu in the top bar.
 function renderPinMenu() {
   if (typeof favMenu !== 'function') return;
-  const m = document.getElementById('favmenu');
-  if (m) m.innerHTML = favMenu();
-  const c = document.getElementById('favcount');
-  if (c) {
-    const n = FAV.folders.reduce((a, f) => a + f.items.length, 0);
-    c.textContent = n ? n : '';
+  const popup = document.getElementById('favmenu');
+  if (popup) popup.innerHTML = favMenu();
+  const checkbox = document.getElementById('favcount');
+  if (checkbox) {
+    const n = FAV.folders.reduce((total, folder) => total + folder.items.length, 0);
+    checkbox.textContent = n ? n : '';
   }
 }
 document.addEventListener(
   'click',
-  e => {
-    if (e.target.closest('[data-view="favs"]')) FAVSEL = ''; // "All folders" in the menu
-    const o = e.target.closest('[data-favopen]');
-    if (!o) return;
-    e.preventDefault();
-    e.stopPropagation();
-    document.querySelectorAll('.drop').forEach(x => x.classList.remove('open'));
-    FAVSEL = o.dataset.favopen;
+  event => {
+    if (event.target.closest('[data-view="favs"]')) FAVSEL = ''; // "All folders" in the menu
+    const element = event.target.closest('[data-favopen]');
+    if (!element) return;
+    event.preventDefault();
+    event.stopPropagation();
+    document.querySelectorAll('.drop').forEach(innerElement => innerElement.classList.remove('open'));
+    FAVSEL = element.dataset.favopen;
     FAVTYPE = '';
     openView('favs');
   },
@@ -11694,12 +11734,12 @@ function viewFavs() {
     <div class="cards">${
       FAV.folders
         .map(
-          f => `<div class="card favcard" data-favopen="${f.id}">
-        <div class="favch">${favIcon(f.icon, 48)}<div><div class="ct">${esc(f.name)}</div><div class="dimtx tiny">${f.items.length} saved</div></div></div>
-        ${f.desc ? `<div class="cs">${esc(f.desc)}</div>` : ''}
-        <div class="favstrip">${f.items
+          folder => `<div class="card favcard" data-favopen="${folder.id}">
+        <div class="favch">${favIcon(folder.icon, 48)}<div><div class="ct">${esc(folder.name)}</div><div class="dimtx tiny">${folder.items.length} saved</div></div></div>
+        ${folder.desc ? `<div class="cs">${esc(folder.desc)}</div>` : ''}
+        <div class="favstrip">${folder.items
           .slice(0, 8)
-          .map(x => favLookup(x).icon(26))
+          .map(item => favLookup(item).icon(26))
           .join('')}</div></div>`
         )
         .join('') ||
@@ -11708,7 +11748,7 @@ function viewFavs() {
     <div class="favfoot"><button class="mini" id="favwipe">Delete all my favourites</button><span class="dimtx tiny">Removes every folder from your Discord account. <a href="privacy.html">Privacy Policy</a></span></div></div>`;
   }
   if (
-    f.items.some(x => ['recipe', 'item', 'gear'].includes(x.t)) &&
+    f.items.some(item => ['recipe', 'item', 'gear'].includes(item.t)) &&
     typeof CR !== 'undefined' &&
     !CR &&
     typeof loadCrafting === 'function'
@@ -11716,10 +11756,10 @@ function viewFavs() {
     loadCrafting().then(() => {
       if (current && current.v === 'favs') openView('favs', false);
     });
-  const others = FAV.folders.filter(o => o.id !== f.id);
+  const others = FAV.folders.filter(folder => folder.id !== f.id);
   const card = x => {
     const L = favLookup(x),
-      k = x.t + '|' + x.id;
+      key = x.t + '|' + x.id;
     const extra =
       x.t === 'gear'
         ? `${
@@ -11727,34 +11767,34 @@ function viewFavs() {
               ? `<div class="iperks">${[x.gem, ...x.p]
                   .filter(Boolean)
                   .map(
-                    p =>
-                      `<span>${typeof icoFor === 'function' && icoFor(p) ? `<img class="ico" src="${icoFor(p)}" alt="">` : ''}${esc(p)}</span>`
+                    entry =>
+                      `<span>${typeof icoFor === 'function' && icoFor(entry) ? `<img class="ico" src="${icoFor(entry)}" alt="">` : ''}${esc(entry)}</span>`
                   )
                   .join('')}</div>`
               : ''
           }${x.ch ? `<div class="dimtx tiny">Charm: ${esc(x.ch)}</div>` : ''}`
         : x.t === 'abil'
-          ? `<div class="iperks">${x.a.map(a => `<span>${typeof icoFor === 'function' && icoFor(a, x.w) ? `<img class="ico" src="${icoFor(a, x.w)}" alt="">` : ''}${esc(a)}</span>`).join('')}</div>`
+          ? `<div class="iperks">${x.a.map(entry => `<span>${typeof icoFor === 'function' && icoFor(entry, x.w) ? `<img class="ico" src="${icoFor(entry, x.w)}" alt="">` : ''}${esc(entry)}</span>`).join('')}</div>`
           : '';
-    return `<div class="card favitem" data-favgo="${esc(k)}">
+    return `<div class="card favitem" data-favgo="${esc(key)}">
       <div class="favch">${L.icon(44)}<div>${x.s && x.t !== 'abil' ? `<span class="favslot">${esc(favSlotName(x.s))}</span>` : ''}<div class="ct">${esc(L.name)}</div><div class="dimtx tiny">${esc(x.t === 'gear' || x.t === 'abil' ? (x.from ? 'From ' + x.from : FAV_T[x.t]) : FAV_T[x.t] + (L.meta ? ' · ' + L.meta : ''))}</div></div></div>
       ${extra}
-      ${favGetHTML(x, k)}
+      ${favGetHTML(x, key)}
       ${x.note ? `<div class="cs favnote">${esc(x.note)}</div>` : ''}
       <div class="favact">
-        <button class="mini" data-favnote="${esc(k)}">&#9998; ${x.note ? 'Edit note' : 'Add a note'}</button>
-        ${others.length ? `<select class="mini" data-favmove="${esc(k)}" aria-label="Move to another folder"><option value="">Move to&hellip;</option>${others.map(o => `<option value="${o.id}">${esc(o.name)}</option>`).join('')}</select>` : ''}
-        <button class="mini" data-favrm="${esc(k)}">Remove</button></div></div>`;
+        <button class="mini" data-favnote="${esc(key)}">&#9998; ${x.note ? 'Edit note' : 'Add a note'}</button>
+        ${others.length ? `<select class="mini" data-favmove="${esc(key)}" aria-label="Move to another folder"><option value="">Move to&hellip;</option>${others.map(other => `<option value="${other.id}">${esc(other.name)}</option>`).join('')}</select>` : ''}
+        <button class="mini" data-favrm="${esc(key)}">Remove</button></div></div>`;
   };
   const secs = FAV_SECT.map(([h, test, slots]) => {
-    const l = f.items.filter(test);
-    if (!l.length) return '';
-    if (slots) l.sort((a, b) => slots.indexOf(a.s) - slots.indexOf(b.s));
+    const items = f.items.filter(test);
+    if (!items.length) return '';
+    if (slots) items.sort((first, second) => slots.indexOf(first.s) - slots.indexOf(second.s));
     const empty = slots
-      ? slots.filter(s => !l.some(x => x.s === s) && s !== 'Shield' && s !== 'Heartrune')
+      ? slots.filter(slot => !items.some(item => item.s === slot) && slot !== 'Shield' && slot !== 'Heartrune')
       : [];
-    return `<section class="favsec"><h2>${esc(h)} <span class="seccnt">${l.length}</span></h2><div class="cards">${l.map(card).join('')}
-      ${empty.map(s => `<div class="card favempty"><span class="favslot">${esc(favSlotName(s))}</span><span class="dimtx tiny">Empty. Favourite ${/^[AEIOU]/.test(s) ? 'an' : 'a'} ${esc(s.startsWith('Weapon') ? 'weapon' : favSlotName(s).toLowerCase())} to fill it.</span></div>`).join('')}</div></section>`;
+    return `<section class="favsec"><h2>${esc(h)} <span class="seccnt">${items.length}</span></h2><div class="cards">${items.map(card).join('')}
+      ${empty.map(entry => `<div class="card favempty"><span class="favslot">${esc(favSlotName(entry))}</span><span class="dimtx tiny">Empty. Favourite ${/^[AEIOU]/.test(entry) ? 'an' : 'a'} ${esc(entry.startsWith('Weapon') ? 'weapon' : favSlotName(entry).toLowerCase())} to fill it.</span></div>`).join('')}</div></section>`;
   }).join('');
   return `<div id="favview"><div class="crumb"><a href="#" class="wl" data-favall="1">&larr; All folders</a></div>
   <div class="favhead">${favIcon(f.icon, 64)}<div><h1>${esc(f.name)}</h1>${f.desc ? `<p class="lede">${esc(f.desc)}</p>` : ''}</div>
@@ -11766,15 +11806,15 @@ function viewFavs() {
 function favsEvents() {
   const main = document.getElementById('favview');
   if (!main) return;
-  const nb = document.getElementById('favnew');
-  if (nb) {
+  const element = document.getElementById('favnew');
+  if (element) {
     const box = document.getElementById('favnewbox');
-    nb.onclick = () => {
+    element.onclick = () => {
       box.hidden = !box.hidden;
       if (!box.hidden) box.querySelector('[data-fn]').focus();
     };
-    favFormEvents(box, v => {
-      const f = { id: favId(), ...v, made: Date.now(), items: [] };
+    favFormEvents(box, value => {
+      const f = { id: favId(), ...value, made: Date.now(), items: [] };
       FAV.folders.push(f);
       favSave();
       renderPinMenu();
@@ -11802,20 +11842,20 @@ function favsEvents() {
         renderPinMenu();
         openView('favs', false);
         toast('All your favourites are deleted');
-      } catch (e) {
+      } catch (error) {
         wipe.disabled = false;
-        toast("Couldn't delete them: " + e.message);
+        toast("Couldn't delete them: " + error.message);
       }
     };
   const f = FAVSEL && favFolder(FAVSEL);
   if (!f) return;
-  const find = k => f.items.find(x => x.t + '|' + x.id === k);
-  const eb = document.getElementById('faveditbox');
+  const find = key => f.items.find(item => item.t + '|' + item.id === key);
+  const element2 = document.getElementById('faveditbox');
   document.getElementById('favedit').onclick = () => {
-    eb.hidden = !eb.hidden;
+    element2.hidden = !element2.hidden;
   };
-  favFormEvents(eb, v => {
-    Object.assign(f, v);
+  favFormEvents(element2, value => {
+    Object.assign(f, value);
     favSave();
     renderPinMenu();
     openView('favs', false);
@@ -11824,7 +11864,7 @@ function favsEvents() {
   const del = document.getElementById('favdel');
   del.onclick = () => {
     if (del.dataset.sure) {
-      FAV.folders = FAV.folders.filter(x => x !== f);
+      FAV.folders = FAV.folders.filter(folder => folder !== f);
       favSave();
       renderPinMenu();
       FAVSEL = '';
@@ -11836,49 +11876,49 @@ function favsEvents() {
     del.textContent = `Delete “${f.name}” and its ${f.items.length} favourites?`;
     del.classList.add('danger');
   };
-  main.onclick = e => {
-    const al = e.target.closest('[data-favall]');
-    if (al) {
-      e.preventDefault();
-      e.stopPropagation();
+  main.onclick = event => {
+    const innerElement = event.target.closest('[data-favall]');
+    if (innerElement) {
+      event.preventDefault();
+      event.stopPropagation();
       FAVSEL = '';
       openView('favs', false);
       return;
     }
-    const rm = e.target.closest('[data-favrm]');
-    if (rm) {
-      e.stopPropagation();
-      const x = find(rm.dataset.favrm);
-      f.items = f.items.filter(y => y !== x);
+    const element3 = event.target.closest('[data-favrm]');
+    if (element3) {
+      event.stopPropagation();
+      const x = find(element3.dataset.favrm);
+      f.items = f.items.filter(item => item !== x);
       favSave();
       renderPinMenu();
       openView('favs', false);
       toast('Removed');
       return;
     }
-    const cf = e.target.closest('[data-favcraft]');
-    if (cf) {
-      e.stopPropagation();
-      const x = find(cf.dataset.favcraft);
+    const element4 = event.target.closest('[data-favcraft]');
+    if (element4) {
+      event.stopPropagation();
+      const x = find(element4.dataset.favcraft);
       const S = x && favSource(x);
       if (!S || !S.craft) return;
       if (S.craft.id && CR && CR.byId[S.craft.id]) favOpenRecipe(S.craft.id);
       else craftItemByName(S.craft.name || '');
       return;
     }
-    const fd = e.target.closest('[data-favfind]');
-    if (fd) {
-      e.stopPropagation();
-      const x = find(fd.dataset.favfind);
+    const element5 = event.target.closest('[data-favfind]');
+    if (element5) {
+      event.stopPropagation();
+      const x = find(element5.dataset.favfind);
       const S = x && favSource(x);
       if (S && S.it) favItemPop(S.it);
       return;
     }
-    const nt = e.target.closest('[data-favnote]');
-    if (nt) {
-      e.stopPropagation();
-      const x = find(nt.dataset.favnote);
-      const card = nt.closest('.card');
+    const element6 = event.target.closest('[data-favnote]');
+    if (element6) {
+      event.stopPropagation();
+      const x = find(element6.dataset.favnote);
+      const card = element6.closest('.card');
       if (card.querySelector('.favnoteed')) return;
       card
         .querySelector('.favact')
@@ -11886,37 +11926,37 @@ function favsEvents() {
           'beforebegin',
           `<div class="favnoteed"><textarea class="pk" rows="3" maxlength="400" placeholder="Why it's here, e.g. craft with Refreshing + Sacred">${esc(x.note || '')}</textarea><div class="lbtns"><button class="mini go">Save note</button></div></div>`
         );
-      const ed = card.querySelector('.favnoteed');
-      ed.onclick = ev => ev.stopPropagation();
-      ed.querySelector('textarea').focus();
-      ed.querySelector('button').onclick = () => {
-        x.note = ed.querySelector('textarea').value.trim();
+      const element8 = card.querySelector('.favnoteed');
+      element8.onclick = innerEvent => innerEvent.stopPropagation();
+      element8.querySelector('textarea').focus();
+      element8.querySelector('button').onclick = () => {
+        x.note = element8.querySelector('textarea').value.trim();
         favSave();
         openView('favs', false);
       };
       return;
     }
-    if (e.target.closest('select,textarea,input,.favnoteed')) {
-      e.stopPropagation();
+    if (event.target.closest('select,textarea,input,.favnoteed')) {
+      event.stopPropagation();
       return;
     }
-    const go = e.target.closest('[data-favgo]');
-    if (go) {
-      const x = find(go.dataset.favgo);
+    const element7 = event.target.closest('[data-favgo]');
+    if (element7) {
+      const x = find(element7.dataset.favgo);
       if (x) favLookup(x).open();
     }
   };
   main.querySelectorAll('[data-favmove]').forEach(
-    s =>
-      (s.onchange = () => {
-        const x = find(s.dataset.favmove),
-          to = favFolder(s.value);
+    select =>
+      (select.onchange = () => {
+        const x = find(select.dataset.favmove),
+          to = favFolder(select.value);
         if (!x || !to) return;
         const go = () => {
           favPop('Move to ' + to.name, '<p class="dimtx">Checking the folder&hellip;</p>');
           favAdd(to, [{ ...x, s: x.t === 'item' && x.s && x.s.startsWith('Weapon') ? 'Weapon' : x.s }], n => {
             if (n >= 0) {
-              f.items = f.items.filter(y => y !== x);
+              f.items = f.items.filter(item => item !== x);
               favSave();
               toast(`Moved to ${to.name}`);
             }
@@ -11940,7 +11980,7 @@ function favsEvents() {
    Screenshots: up to 3 per message, pasted (Ctrl+V), dragged in or chosen from a folder. Each one is redrawn in the browser
    (fbShrink) to at most 1600px and about 600 KB, which also removes hidden photo data such as location. Only the owner
    can see them (Admin > Ideas and problems > Show screenshots); the helper keeps them for 90 days.
-   Last edited: 30 Nov 2026 - screenshots on ideas and problem reports (paste, drag or choose files).
+   Last edited: 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 30 Nov 2026 - screenshots on ideas and problem reports (paste, drag or choose files).
    ===================================================================================================== */
 
 let FB = { kind: 'idea', page: '', sent: false, imgs: [] }; // imgs: screenshots waiting to be sent (data: URLs)
@@ -11953,20 +11993,20 @@ const FB_STATUS = { new: 'New', planned: 'Planned', done: 'Done', closed: 'Close
 
 // Send a request to the worker's /feedback endpoint.
 async function fbApi(body) {
-  const r = await fetch(CFG.worker + '/feedback', {
+  const response = await fetch(CFG.worker + '/feedback', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ pass: dPass(), ...body })
   });
   let d = {};
   try {
-    d = await r.json();
-  } catch (e) {}
-  if (r.status === 401) {
+    d = await response.json();
+  } catch (error) {}
+  if (response.status === 401) {
     LS.del('nw_discord');
     if (typeof renderAcct === 'function') renderAcct();
   }
-  if (!r.ok) throw new Error(d.error || 'error ' + r.status);
+  if (!response.ok) throw new Error(d.error || 'error ' + response.status);
   return d;
 }
 /* open the form, remembering which page you came from */
@@ -11980,17 +12020,17 @@ function openFeedback(kind) {
       : current && current.kind === 'view' && current.v !== 'feedback'
         ? location.href.split('?')[0]
         : FB.page;
-  document.querySelectorAll('.drop').forEach(x => x.classList.remove('open'));
+  document.querySelectorAll('.drop').forEach(element => element.classList.remove('open'));
   openView('feedback');
 }
 document.addEventListener(
   'click',
-  e => {
-    const b = e.target.closest('[data-fbopen]');
-    if (!b) return;
-    e.preventDefault();
-    e.stopPropagation();
-    openFeedback(b.dataset.fbopen);
+  event => {
+    const element = event.target.closest('[data-fbopen]');
+    if (!element) return;
+    event.preventDefault();
+    event.stopPropagation();
+    openFeedback(element.dataset.fbopen);
   },
   true
 );
@@ -12033,18 +12073,18 @@ function viewFeedback() {
 // The screenshots waiting to be sent, each with a remove button.
 function fbThumbsHTML() {
   return FB.imgs
-    .map((d, i) => `<figure class="fbthumb"><img src="${d}" alt="Screenshot ${i + 1}"><button type="button" class="mini" data-fbrm="${i}" aria-label="Remove screenshot ${i + 1}">&times;</button></figure>`)
+    .map((img, index) => `<figure class="fbthumb"><img src="${img}" alt="Screenshot ${index + 1}"><button type="button" class="mini" data-fbrm="${index}" aria-label="Remove screenshot ${index + 1}">&times;</button></figure>`)
     .join('');
 }
 // Redraw the thumbnails only (so whatever you've typed stays put).
 function fbThumbsDraw() {
-  const t = document.getElementById('fbthumbs');
-  if (!t) return;
-  t.innerHTML = fbThumbsHTML();
-  t.querySelectorAll('[data-fbrm]').forEach(
-    b =>
-      (b.onclick = () => {
-        FB.imgs.splice(+b.dataset.fbrm, 1);
+  const target = document.getElementById('fbthumbs');
+  if (!target) return;
+  target.innerHTML = fbThumbsHTML();
+  target.querySelectorAll('[data-fbrm]').forEach(
+    button =>
+      (button.onclick = () => {
+        FB.imgs.splice(+button.dataset.fbrm, 1);
         fbThumbsDraw();
       })
   );
@@ -12053,16 +12093,16 @@ function fbThumbsDraw() {
 function fbLoadImg(file) {
   return new Promise((ok, bad) => {
     const u = URL.createObjectURL(file),
-      im = new Image();
-    im.onload = () => {
+      image = new Image();
+    image.onload = () => {
       URL.revokeObjectURL(u);
-      ok(im);
+      ok(image);
     };
-    im.onerror = () => {
+    image.onerror = () => {
       URL.revokeObjectURL(u);
       bad(new Error("that file isn't a picture this browser can read"));
     };
-    im.src = u;
+    image.src = u;
   });
 }
 // Make a screenshot small enough to send: at most 1600px on its longest side, about 600 KB, WebP (JPEG if the browser
@@ -12070,18 +12110,18 @@ function fbLoadImg(file) {
 async function fbShrink(file) {
   if (!/^image\/(png|jpe?g|webp|gif)$/i.test(file.type)) throw new Error('only PNG, JPEG, WebP or GIF pictures');
   if (file.size > 20e6) throw new Error('that picture is over 20 MB');
-  const im = await fbLoadImg(file);
+  const image = await fbLoadImg(file);
   let max = 1600,
     q = 0.85,
     out = '';
-  for (let k = 0; k < 7; k++) {
-    const s = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight)),
-      c = document.createElement('canvas');
-    c.width = Math.max(1, Math.round(im.naturalWidth * s));
-    c.height = Math.max(1, Math.round(im.naturalHeight * s));
-    c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
-    out = c.toDataURL('image/webp', q);
-    if (!out.startsWith('data:image/webp')) out = c.toDataURL('image/jpeg', q);
+  for (let key = 0; key < 7; key++) {
+    const scale = Math.min(1, max / Math.max(image.naturalWidth, image.naturalHeight)),
+      checkbox = document.createElement('canvas');
+    checkbox.width = Math.max(1, Math.round(image.naturalWidth * scale));
+    checkbox.height = Math.max(1, Math.round(image.naturalHeight * scale));
+    checkbox.getContext('2d').drawImage(image, 0, 0, checkbox.width, checkbox.height);
+    out = checkbox.toDataURL('image/webp', q);
+    if (!out.startsWith('data:image/webp')) out = checkbox.toDataURL('image/jpeg', q);
     if (out.length * 0.75 <= FB_IMGBYTES) return out;
     q = Math.max(0.5, q - 0.1);
     max = Math.round(max * 0.82);
@@ -12090,42 +12130,42 @@ async function fbShrink(file) {
 }
 // Add pictures from a paste, a drop or the file picker (up to the limit).
 async function fbAddFiles(files) {
-  const list = [...files].filter(f => f && /^image\//.test(f.type));
+  const list = [...files].filter(file => file && /^image\//.test(file.type));
   if (!list.length) return;
-  for (const f of list) {
+  for (const entry of list) {
     if (FB.imgs.length >= FB_MAXIMG) {
       toast(`Up to ${FB_MAXIMG} screenshots`);
       break;
     }
     try {
-      FB.imgs.push(await fbShrink(f));
-    } catch (e) {
-      toast("Couldn't add " + (f.name || 'that picture') + ': ' + e.message);
+      FB.imgs.push(await fbShrink(entry));
+    } catch (error) {
+      toast("Couldn't add " + (entry.name || 'that picture') + ': ' + error.message);
     }
   }
   fbThumbsDraw();
 }
 // Pasting a picture anywhere on the Ideas and problems page adds it (text pastes work as normal).
-document.addEventListener('paste', e => {
+document.addEventListener('paste', event => {
   if (!(current && current.kind === 'view' && current.v === 'feedback') || !document.getElementById('fbshots')) return;
-  const files = [...((e.clipboardData && e.clipboardData.items) || [])]
-    .filter(i => i.kind === 'file' && /^image\//.test(i.type))
-    .map(i => i.getAsFile());
+  const files = [...((event.clipboardData && event.clipboardData.items) || [])]
+    .filter(index => index.kind === 'file' && /^image\//.test(index.type))
+    .map(index => index.getAsFile());
   if (!files.length) return;
-  e.preventDefault();
+  event.preventDefault();
   fbAddFiles(files);
 });
 // Wire up the feedback form.
 function feedbackEvents() {
-  const m = document.getElementById('main');
-  m.querySelectorAll('[data-fbk]').forEach(
-    b =>
-      (b.onclick = () => {
-        const t = document.getElementById('fbt').value,
+  const popup = document.getElementById('main');
+  popup.querySelectorAll('[data-fbk]').forEach(
+    button =>
+      (button.onclick = () => {
+        const title = document.getElementById('fbt').value,
           d = document.getElementById('fbb').value;
-        FB.kind = b.dataset.fbk;
+        FB.kind = button.dataset.fbk;
         openView('feedback', false);
-        document.getElementById('fbt').value = t;
+        document.getElementById('fbt').value = title;
         document.getElementById('fbb').value = d;
       })
   );
@@ -12141,41 +12181,41 @@ function feedbackEvents() {
     };
   }
   if (zone) {
-    zone.ondragover = e => {
-      e.preventDefault();
+    zone.ondragover = event => {
+      event.preventDefault();
       zone.classList.add('drag');
     };
     zone.ondragleave = () => zone.classList.remove('drag');
-    zone.ondrop = e => {
-      e.preventDefault();
+    zone.ondrop = event => {
+      event.preventDefault();
       zone.classList.remove('drag');
-      fbAddFiles(e.dataTransfer.files);
+      fbAddFiles(event.dataTransfer.files);
     };
   }
   fbThumbsDraw();
-  const lg = m.querySelector('[data-fblogin]');
-  if (lg) lg.addEventListener('click', () => LS.set('nw_after_login', 'feedback'));
-  const s = document.getElementById('fbsend');
-  if (!s) return;
-  s.onclick = async () => {
+  const element = popup.querySelector('[data-fblogin]');
+  if (element) element.addEventListener('click', () => LS.set('nw_after_login', 'feedback'));
+  const select = document.getElementById('fbsend');
+  if (!select) return;
+  select.onclick = async () => {
     const title = document.getElementById('fbt').value.trim(),
       body = document.getElementById('fbb').value.trim(),
-      pg = document.getElementById('fbp');
+      innerElement = document.getElementById('fbp');
     if (title.length < 3) {
       document.getElementById('fbt').focus();
       return toast('Give it a short title');
     }
-    s.disabled = true;
-    s.textContent = 'Sending…';
+    select.disabled = true;
+    select.textContent = 'Sending…';
     try {
-      await fbApi({ op: 'send', kind: FB.kind, title, body, page: pg && pg.checked ? FB.page : '', imgs: FB.imgs });
+      await fbApi({ op: 'send', kind: FB.kind, title, body, page: innerElement && innerElement.checked ? FB.page : '', imgs: FB.imgs });
       FB.sent = true;
       FB.imgs = [];
       openView('feedback', false);
-    } catch (e) {
-      s.disabled = false;
-      s.textContent = 'Send to the site owner';
-      toast("Couldn't send it: " + e.message);
+    } catch (error) {
+      select.disabled = false;
+      select.textContent = 'Send to the site owner';
+      toast("Couldn't send it: " + error.message);
     }
   };
 }
@@ -12185,14 +12225,14 @@ async function fbLoad() {
   FBERR = '';
   try {
     FBLIST = (await fbApi({ op: 'list' })).items || [];
-  } catch (e) {
-    FBERR = e.message;
+  } catch (error) {
+    FBERR = error.message;
     FBLIST = [];
   }
   if (current && current.v === 'admin' && ADMTAB === 'feedback') openView('admin', false);
 }
 // How many feedback messages are still new (for the Admin badge).
-const fbNewCount = () => (FBLIST ? FBLIST.filter(x => x.status === 'new').length : 0);
+const fbNewCount = () => (FBLIST ? FBLIST.filter(report => report.status === 'new').length : 0);
 // Owner: the feedback inbox.
 function fbAdminHTML() {
   if (FBLIST === null) {
@@ -12203,12 +12243,12 @@ function fbAdminHTML() {
     return `<p class="bad">Couldn't load them: ${esc(FBERR)}</p><button class="mini" id="fbref">&#8635; Try again</button>`;
   const open = x => x.status === 'new' || x.status === 'planned';
   const list = FBLIST.filter(
-    x =>
-      (!FBFILT.kind || x.kind === FBFILT.kind) &&
-      (FBFILT.status === 'all' || (FBFILT.status === 'open' ? open(x) : x.status === FBFILT.status))
+    report =>
+      (!FBFILT.kind || report.kind === FBFILT.kind) &&
+      (FBFILT.status === 'all' || (FBFILT.status === 'open' ? open(report) : report.status === FBFILT.status))
   );
-  const chip = (k, v, l) =>
-    `<button class="chip ${FBFILT[k] === v ? 'on' : ''}" data-fbf="${k}" data-v="${v}">${l}</button>`;
+  const chip = (key, value, l) =>
+    `<button class="chip ${FBFILT[key] === value ? 'on' : ''}" data-fbf="${key}" data-v="${value}">${l}</button>`;
   return `<p class="dimtx">Ideas and problem reports people sent from the site. Each one was also posted to your Discord feedback channel.</p>
   <div class="filters" data-h="Show"><div class="frow"><span class="fl">Type</span>${chip('kind', '', 'All')}${chip('kind', 'idea', '&#128161; Ideas')}${chip('kind', 'problem', '&#128030; Problems')}</div>
     <div class="frow"><span class="fl">Status</span>${chip('status', 'open', 'Open')}${chip('status', 'new', 'New')}${chip('status', 'planned', 'Planned')}${chip('status', 'done', 'Done')}${chip('status', 'closed', 'Closed')}${chip('status', 'all', 'All')}</div></div>
@@ -12216,17 +12256,17 @@ function fbAdminHTML() {
   ${
     list
       .map(
-        x => `<div class="locard fbitem ${x.kind}"><div class="fbmain">
-      <div class="fbtop"><span class="fbtag ${x.kind}">${x.kind === 'problem' ? '&#128030; Problem' : '&#128161; Idea'}</span><b>${esc(x.title)}</b></div>
-      ${x.body ? `<div class="fbbody">${esc(x.body)}</div>` : ''}
-      ${x.imgs ? `<div class="fbimgs" data-fbimgs="${esc(x.id)}">${FBIMG[x.id] ? FBIMG[x.id].map((d, i) => `<button type="button" class="fbimgbtn" data-fbbig="${esc(x.id)}:${i}" aria-label="Open screenshot ${i + 1}"><img src="${d}" alt=""></button>`).join('') : `<button class="mini" data-fbshow="${esc(x.id)}" data-n="${x.imgs}">&#128206; Show ${x.imgs} screenshot${x.imgs === 1 ? '' : 's'}</button>`}</div>` : ''}
-      <div class="dimtx tiny">From ${esc((x.by && x.by.name) || 'someone')} (@${esc((x.by && x.by.user) || '')}) &middot; ${new Date(x.at).toLocaleString()}${x.page ? ` &middot; <a href="${esc(x.page)}">the page they were on</a>` : ''}</div></div>
-    <div class="lobtns"><select class="mini" data-fbst="${esc(x.id)}" aria-label="Status">${Object.entries(
+        entry => `<div class="locard fbitem ${entry.kind}"><div class="fbmain">
+      <div class="fbtop"><span class="fbtag ${entry.kind}">${entry.kind === 'problem' ? '&#128030; Problem' : '&#128161; Idea'}</span><b>${esc(entry.title)}</b></div>
+      ${entry.body ? `<div class="fbbody">${esc(entry.body)}</div>` : ''}
+      ${entry.imgs ? `<div class="fbimgs" data-fbimgs="${esc(entry.id)}">${FBIMG[entry.id] ? FBIMG[entry.id].map((innerEntry, index) => `<button type="button" class="fbimgbtn" data-fbbig="${esc(entry.id)}:${index}" aria-label="Open screenshot ${index + 1}"><img src="${innerEntry}" alt=""></button>`).join('') : `<button class="mini" data-fbshow="${esc(entry.id)}" data-n="${entry.imgs}">&#128206; Show ${entry.imgs} screenshot${entry.imgs === 1 ? '' : 's'}</button>`}</div>` : ''}
+      <div class="dimtx tiny">From ${esc((entry.by && entry.by.name) || 'someone')} (@${esc((entry.by && entry.by.user) || '')}) &middot; ${new Date(entry.at).toLocaleString()}${entry.page ? ` &middot; <a href="${esc(entry.page)}">the page they were on</a>` : ''}</div></div>
+    <div class="lobtns"><select class="mini" data-fbst="${esc(entry.id)}" aria-label="Status">${Object.entries(
       FB_STATUS
     )
-      .map(([k, l]) => `<option value="${k}" ${x.status === k ? 'selected' : ''}>${l}</option>`)
+      .map(([key, value]) => `<option value="${key}" ${entry.status === key ? 'selected' : ''}>${value}</option>`)
       .join('')}</select>
-      <button class="mini" data-fbdel="${esc(x.id)}">Delete</button></div></div>`
+      <button class="mini" data-fbdel="${esc(entry.id)}">Delete</button></div></div>`
       )
       .join('') || '<p class="empty">Nothing here.</p>'
   }`;
@@ -12234,94 +12274,94 @@ function fbAdminHTML() {
 const FBIMG = {}; // screenshots loaded in the inbox, by report id
 // Owner: a screenshot full size, over the page (click or Escape closes it).
 function fbBig(src) {
-  const o = document.createElement('div');
-  o.className = 'fbbig';
-  o.setAttribute('role', 'dialog');
-  o.setAttribute('aria-label', 'Screenshot');
-  o.innerHTML = `<img src="${src}" alt="Screenshot"><button class="mini" aria-label="Close">&times;</button>`;
+  const option = document.createElement('div');
+  option.className = 'fbbig';
+  option.setAttribute('role', 'dialog');
+  option.setAttribute('aria-label', 'Screenshot');
+  option.innerHTML = `<img src="${src}" alt="Screenshot"><button class="mini" aria-label="Close">&times;</button>`;
   const close = () => {
-    o.remove();
+    option.remove();
     removeEventListener('keydown', key);
   };
   const key = e => e.key === 'Escape' && close();
-  o.onclick = close;
+  option.onclick = close;
   addEventListener('keydown', key);
-  document.body.appendChild(o);
+  document.body.appendChild(option);
 }
 // Owner: buttons in the feedback inbox (mark done, delete, reply).
 function fbAdminEvents() {
-  const m = document.getElementById('main');
-  m.querySelectorAll('[data-fbshow]').forEach(
-    b =>
-      (b.onclick = async () => {
-        const id = b.dataset.fbshow,
-          n = +b.dataset.n;
-        b.disabled = true;
-        b.textContent = 'Loading…';
+  const popup = document.getElementById('main');
+  popup.querySelectorAll('[data-fbshow]').forEach(
+    button =>
+      (button.onclick = async () => {
+        const id = button.dataset.fbshow,
+          n = +button.dataset.n;
+        button.disabled = true;
+        button.textContent = 'Loading…';
         try {
           const out = [];
-          for (let i = 0; i < n; i++) {
-            const d = await fbApi({ op: 'img', id, n: i });
-            if (d.data) out.push(d.data);
+          for (let index = 0; index < n; index++) {
+            const reply = await fbApi({ op: 'img', id, n: index });
+            if (reply.data) out.push(reply.data);
           }
           FBIMG[id] = out;
           if (!out.length) toast('Those screenshots have expired (they are kept for 90 days)');
-        } catch (e) {
-          toast("Couldn't load them: " + e.message);
+        } catch (error) {
+          toast("Couldn't load them: " + error.message);
         }
         openView('admin', false);
       })
   );
-  m.querySelectorAll('[data-fbbig]').forEach(
-    b =>
-      (b.onclick = () => {
-        const [id, i] = b.dataset.fbbig.split(':');
-        fbBig(FBIMG[id][+i]);
+  popup.querySelectorAll('[data-fbbig]').forEach(
+    button =>
+      (button.onclick = () => {
+        const [id, index] = button.dataset.fbbig.split(':');
+        fbBig(FBIMG[id][+index]);
       })
   );
-  const r = document.getElementById('fbref');
-  if (r)
-    r.onclick = () => {
+  const row = document.getElementById('fbref');
+  if (row)
+    row.onclick = () => {
       FBLIST = null;
       openView('admin', false);
     };
-  m.querySelectorAll('[data-fbf]').forEach(
-    b =>
-      (b.onclick = () => {
-        FBFILT[b.dataset.fbf] = b.dataset.v;
+  popup.querySelectorAll('[data-fbf]').forEach(
+    button =>
+      (button.onclick = () => {
+        FBFILT[button.dataset.fbf] = button.dataset.v;
         openView('admin', false);
       })
   );
-  m.querySelectorAll('[data-fbst]').forEach(
-    s =>
-      (s.onchange = async () => {
-        const x = FBLIST.find(y => y.id === s.dataset.fbst);
+  popup.querySelectorAll('[data-fbst]').forEach(
+    select =>
+      (select.onchange = async () => {
+        const x = FBLIST.find(report => report.id === select.dataset.fbst);
         try {
-          await fbApi({ op: 'status', id: x.id, status: s.value });
-          x.status = s.value;
-          toast('Marked ' + FB_STATUS[s.value].toLowerCase());
+          await fbApi({ op: 'status', id: x.id, status: select.value });
+          x.status = select.value;
+          toast('Marked ' + FB_STATUS[select.value].toLowerCase());
           openView('admin', false);
-        } catch (e) {
-          toast("Couldn't change it: " + e.message);
+        } catch (error) {
+          toast("Couldn't change it: " + error.message);
         }
       })
   );
-  m.querySelectorAll('[data-fbdel]').forEach(
-    b =>
-      (b.onclick = async () => {
-        if (!b.dataset.sure) {
-          b.dataset.sure = 1;
-          b.textContent = 'Delete for good?';
-          b.classList.add('danger');
+  popup.querySelectorAll('[data-fbdel]').forEach(
+    button =>
+      (button.onclick = async () => {
+        if (!button.dataset.sure) {
+          button.dataset.sure = 1;
+          button.textContent = 'Delete for good?';
+          button.classList.add('danger');
           return;
         }
         try {
-          await fbApi({ op: 'del', id: b.dataset.fbdel });
-          FBLIST = FBLIST.filter(y => y.id !== b.dataset.fbdel);
+          await fbApi({ op: 'del', id: button.dataset.fbdel });
+          FBLIST = FBLIST.filter(report => report.id !== button.dataset.fbdel);
           toast('Deleted');
           openView('admin', false);
-        } catch (e) {
-          toast("Couldn't delete it: " + e.message);
+        } catch (error) {
+          toast("Couldn't delete it: " + error.message);
         }
       })
   );
@@ -12350,8 +12390,8 @@ function viewChangelog() {
     return '<h1>Changelog</h1><p class="lede">The changelog is only for the site\'s admins. Log in with Discord on an admin or editor account to see it.</p>';
   if (CLTXT === null) {
     edApi({ op: 'changelog' })
-      .then(d => {
-        CLTXT = d.text || '';
+      .then(result => {
+        CLTXT = result.text || '';
       })
       .catch(e => {
         CLTXT = '';
@@ -12366,8 +12406,8 @@ function viewChangelog() {
   const blocks = body
     ? body
         .split(/\n\s*\n/)
-        .map(b => b.split('\n'))
-        .filter(b => b[0].trim())
+        .map(line => line.split('\n'))
+        .filter(line => line[0].trim())
     : [];
   return `<h1>Changelog</h1>
   <p class="lede">Every update to the website that went live, newest first: edits by the site owner and approved updates from editors. Only admins and editors can see this page.</p>
@@ -12375,15 +12415,15 @@ function viewChangelog() {
   ${
     blocks.length
       ? `<div class="cl">${blocks
-          .map(b => {
-            const m = b[0].match(/^(\d{4}-\d\d-\d\d) (\d\d:\d\d) UTC\s+(.*)$/);
-            const when = m ? new Date(m[1] + 'T' + m[2] + ':00Z') : null;
+          .map(block => {
+            const match = block[0].match(/^(\d{4}-\d\d-\d\d) (\d\d:\d\d) UTC\s+(.*)$/);
+            const when = match ? new Date(match[1] + 'T' + match[2] + ':00Z') : null;
             return `<div class="clrow"><div class="clwhen">${when ? `${esc(when.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }))}<span>${esc(when.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }))}</span>` : ''}</div>
-        <div class="clwhat"><b>${esc(m ? m[3] : b[0])}</b>${b
+        <div class="clwhat"><b>${esc(match ? match[3] : block[0])}</b>${block
           .slice(1)
           .map(
-            l =>
-              `<div class="${/^\s*\+\d+ \/ -\d+ lines/.test(l) ? 'clstat' : 'dimtx'}">${esc(l.trim())}</div>`
+            entry =>
+              `<div class="${/^\s*\+\d+ \/ -\d+ lines/.test(entry) ? 'clstat' : 'dimtx'}">${esc(entry.trim())}</div>`
           )
           .join('')}</div></div>`;
           })
@@ -12401,7 +12441,7 @@ function viewChangelog() {
    editor.js - the in-site note editor for trusted editors. Edits are sent to the helper worker as
    proposals, checked (edCheck), shown as a diff (edDiff) and approved or rejected by the owner in Admin.
    Editor roles and which folders each role may edit are managed in edRolesHTML.
-   Last edited: 29 Nov 2026 - tidied layout and added notes.
+   Last edited: 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 29 Nov 2026 - tidied layout and added notes.
    ===================================================================================================== */
 
 const ED_AREAS_ALL = {
@@ -12436,16 +12476,16 @@ let EDP = null,
 
 /* ---------- who you are ---------- */
 async function edApi(body) {
-  const r = await fetch(CFG.worker + '/editor', {
+  const response = await fetch(CFG.worker + '/editor', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ pass: dPass(), ...body })
   });
   let d = {};
   try {
-    d = await r.json();
-  } catch (e) {}
-  if (!r.ok) throw Object.assign(new Error(d.error || 'error ' + r.status), { status: r.status, bad: d.bad });
+    d = await response.json();
+  } catch (error) {}
+  if (!response.ok) throw Object.assign(new Error(d.error || 'error ' + response.status), { status: response.status, bad: d.bad });
   return d;
 }
 // Load the editor's roles and areas once you're logged in.
@@ -12464,8 +12504,8 @@ function edEnsure() {
     ED.names = c.names || {};
   }
   edApi({ op: 'me' })
-    .then(d => {
-      ED = { roles: d.roles || [], areas: d.areas || {}, names: d.names || {}, uid: u.id, loading: false };
+    .then(result => {
+      ED = { roles: result.roles || [], areas: result.areas || {}, names: result.names || {}, uid: u.id, loading: false };
       LS.set('nw_ed_' + u.id, { roles: ED.roles, areas: ED.areas, names: ED.names });
       topnav();
       if (current && current.kind === 'view' && current.v === 'editor')
@@ -12482,11 +12522,11 @@ function edEnsure() {
 // True for the site owner.
 const edIsOwner = () => !!(typeof OWNER !== 'undefined' && OWNER && OWNER.owner);
 // Which editor role covers a page path.
-const edAreaOf = path => ED.roles.find(r => (ED.areas[r] || []).some(a => path.startsWith(a)));
+const edAreaOf = path => ED.roles.find(role => (ED.areas[role] || []).some(entry => path.startsWith(entry)));
 // Can the logged-in user edit this page?
 const edCanEdit = name => {
-  const p = NAMES[name];
-  return !!(p && !META[p].custom && ED.roles.length && !edIsOwner() && edAreaOf(p));
+  const notePath = NAMES[name];
+  return !!(notePath && !META[notePath].custom && ED.roles.length && !edIsOwner() && edAreaOf(notePath));
 };
 
 /* the same safety check the helper runs, so problems show while you type */
@@ -12525,19 +12565,19 @@ function edCheck(body, title, orig) {
     bad.push('It contains a script link');
   if (/<[^>]*\son[a-z]+\s*=/i.test(body)) bad.push('It contains HTML event code');
   const tags = [...body.matchAll(/<\s*\/?\s*([a-zA-Z][\w-]*)/g)]
-    .map(m => m[1].toLowerCase())
-    .filter(x => !ED_OK_TAGS.includes(x));
+    .map(entry => entry[1].toLowerCase())
+    .filter(entry => !ED_OK_TAGS.includes(entry));
   if (tags.length)
     bad.push(
       `It contains HTML that isn't allowed (${[...new Set(tags)]
         .slice(0, 5)
-        .map(x => '<' + x + '>')
+        .map(entry => '<' + entry + '>')
         .join(', ')}). Use Markdown instead.`
     );
-  const hosts = [...body.matchAll(/https?:\/\/([^\s/)\]>"']+)/gi)].map(m =>
-    m[1].toLowerCase().replace(/^www\./, '')
+  const hosts = [...body.matchAll(/https?:\/\/([^\s/)\]>"']+)/gi)].map(entry =>
+    entry[1].toLowerCase().replace(/^www\./, '')
   );
-  const odd = [...new Set(hosts.filter(h => !ED_SITES.some(k => h === k || h.endsWith('.' + k))))];
+  const odd = [...new Set(hosts.filter(host => !ED_SITES.some(entry => host === entry || host.endsWith('.' + entry))))];
   if (odd.length)
     warn.push(
       'Links to sites not on the usual list: ' + odd.slice(0, 6).join(', ') + '. The owner will check these.'
@@ -12548,40 +12588,40 @@ function edCheck(body, title, orig) {
 
 /* ---------- line-by-line differences, for the owner's review ---------- */
 function edDiff(a, b) {
-  const A = a.split('\n'),
-    B = b.split('\n'),
-    n = A.length,
-    m = B.length;
+  const parts = a.split('\n'),
+    parts2 = b.split('\n'),
+    n = parts.length,
+    m = parts2.length;
   if (n * m > 4e6)
     return [
       { t: '-', s: '(too big to compare line by line)' },
       { t: '+', s: '(see Preview)' }
     ];
   const L = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
-  for (let i = n - 1; i >= 0; i--)
-    for (let j = m - 1; j >= 0; j--)
-      L[i][j] = A[i] === B[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  for (let index2 = n - 1; index2 >= 0; index2--)
+    for (let innerInnerIndex = m - 1; innerInnerIndex >= 0; innerInnerIndex--)
+      L[index2][innerInnerIndex] = parts[index2] === parts2[innerInnerIndex] ? L[index2 + 1][innerInnerIndex + 1] + 1 : Math.max(L[index2 + 1][innerInnerIndex], L[index2][innerInnerIndex + 1]);
   const out = [];
-  let i = 0,
-    j = 0;
-  while (i < n && j < m) {
-    if (A[i] === B[j]) {
-      out.push({ t: ' ', s: A[i] });
-      i++;
-      j++;
-    } else if (L[i + 1][j] >= L[i][j + 1]) out.push({ t: '-', s: A[i++] });
-    else out.push({ t: '+', s: B[j++] });
+  let index = 0,
+    innerIndex = 0;
+  while (index < n && innerIndex < m) {
+    if (parts[index] === parts2[innerIndex]) {
+      out.push({ t: ' ', s: parts[index] });
+      index++;
+      innerIndex++;
+    } else if (L[index + 1][innerIndex] >= L[index][innerIndex + 1]) out.push({ t: '-', s: parts[index++] });
+    else out.push({ t: '+', s: parts2[innerIndex++] });
   }
-  while (i < n) out.push({ t: '-', s: A[i++] });
-  while (j < m) out.push({ t: '+', s: B[j++] });
+  while (index < n) out.push({ t: '-', s: parts[index++] });
+  while (innerIndex < m) out.push({ t: '+', s: parts2[innerIndex++] });
   return out;
 }
 // Show the differences between the old and new text, coloured.
 function edDiffHTML(a, b) {
   const d = edDiff(a, b),
     keep = new Set();
-  d.forEach((x, k) => {
-    if (x.t !== ' ') for (let z = k - 2; z <= k + 2; z++) keep.add(z);
+  d.forEach((entry, index) => {
+    if (entry.t !== ' ') for (let z = index - 2; z <= index + 2; z++) keep.add(z);
   });
   let html = '',
     skip = 0;
@@ -12591,17 +12631,17 @@ function edDiffHTML(a, b) {
       skip = 0;
     }
   };
-  d.forEach((x, k) => {
-    if (x.t === ' ' && !keep.has(k)) {
+  d.forEach((entry, index) => {
+    if (entry.t === ' ' && !keep.has(index)) {
       skip++;
       return;
     }
     flush();
-    html += `<div class="dl ${x.t === '+' ? 'dadd' : x.t === '-' ? 'ddel' : ''}"><span>${x.t === '+' ? '+' : x.t === '-' ? '&minus;' : ''}</span>${esc(x.s) || '&nbsp;'}</div>`;
+    html += `<div class="dl ${entry.t === '+' ? 'dadd' : entry.t === '-' ? 'ddel' : ''}"><span>${entry.t === '+' ? '+' : entry.t === '-' ? '&minus;' : ''}</span>${esc(entry.s) || '&nbsp;'}</div>`;
   });
   flush();
-  const adds = d.filter(x => x.t === '+').length,
-    dels = d.filter(x => x.t === '-').length;
+  const adds = d.filter(entry => entry.t === '+').length,
+    dels = d.filter(entry => entry.t === '-').length;
   return { html: `<div class="ddiff">${html || '<div class="dl dsk">No changes</div>'}</div>`, adds, dels };
 }
 
@@ -12609,8 +12649,8 @@ function edDiffHTML(a, b) {
 function edAIPrompt(isNew, path, title, body) {
   const isBuild = path.startsWith('Builds');
   const names = Object.keys(META)
-    .filter(p => !META[p].custom && (edAreaOf(p) || /^1 References\//.test(p)))
-    .map(p => META[p].name)
+    .filter(key => !META[key].custom && (edAreaOf(key) || /^1 References\//.test(key)))
+    .map(key => META[key].name)
     .sort();
   return `I'm editing a page for the Azoth Vault, a fan website for New World: Aeternum (Season 10). ${isNew ? `Write a new page called "${title || '(page name)'}" for the folder "${path}".` : 'Rewrite the page below with my changes.'} Give me back ONLY the finished page, in one markdown code block, ready to paste.
 
@@ -12651,12 +12691,12 @@ ${body}
 /* ---------- the Editor page ---------- */
 function edFolders() {
   const out = new Set();
-  ED.roles.forEach(r =>
-    (ED.areas[r] || []).forEach(a => {
-      out.add(a.replace(/\/$/, ''));
-      Object.keys(META).forEach(p => {
-        if (p.startsWith(a) && !META[p].custom) {
-          const f = p.split('/').slice(0, -1).join('/');
+  ED.roles.forEach(role =>
+    (ED.areas[role] || []).forEach(entry => {
+      out.add(entry.replace(/\/$/, ''));
+      Object.keys(META).forEach(key => {
+        if (key.startsWith(entry) && !META[key].custom) {
+          const f = key.split('/').slice(0, -1).join('/');
           if (f) out.add(f);
         }
       });
@@ -12676,12 +12716,12 @@ function viewEditor(embedded) {
     return `<h1>Admin</h1>${typeof favLoginBox === 'function' ? favLoginBox('Log in with Discord to suggest updates.') : ''}`;
   if (!ED.roles.length)
     return `<h1>Admin</h1><p class="lede">You don't have an editor role yet. Ask the site owner to add you, and send them your Discord ID: <code>${esc(u.id)}</code></p>`;
-  const roleTags = ED.roles.map(r => `<span class="edrole ${esc(r)}">${esc(edRoleName(r))}</span>`).join(' ');
+  const roleTags = ED.roles.map(role => `<span class="edrole ${esc(role)}">${esc(edRoleName(role))}</span>`).join(' ');
   if (EDV.mode === 'edit' || EDV.mode === 'new') return edEditorHTML(u);
   if (EDV.mine === null) {
     edApi({ op: 'mine' })
-      .then(d => {
-        EDV.mine = d.items || [];
+      .then(result => {
+        EDV.mine = result.items || [];
         if (edHere()) edGo(false);
       })
       .catch(() => {
@@ -12690,12 +12730,12 @@ function viewEditor(embedded) {
   }
   const q = EDV.q.trim().toLowerCase();
   const pages = Object.keys(META)
-    .filter(p => !META[p].custom && edAreaOf(p) && (!q || META[p].name.toLowerCase().includes(q)))
+    .filter(key => !META[key].custom && edAreaOf(key) && (!q || META[key].name.toLowerCase().includes(q)))
     .sort();
   const groups = {};
-  pages.forEach(p => {
-    const f = p.split('/').slice(0, -1).join(' / ');
-    (groups[f] = groups[f] || []).push(p);
+  pages.forEach(page => {
+    const f = page.split('/').slice(0, -1).join(' / ');
+    (groups[f] = groups[f] || []).push(page);
   });
   const st = {
     pending: ['Waiting for the owner', 'wait'],
@@ -12711,9 +12751,9 @@ function viewEditor(embedded) {
       : EDV.mine.length
         ? `<div class="edmine">${EDV.mine
             .map(
-              x => `<div class="locard"><div><b>${esc(x.kind === 'new' ? 'New page: ' : '')}${esc(x.name)}</b>
-      <div class="dimtx tiny">${new Date(x.at).toLocaleString()}${x.summary ? ' &middot; ' + esc(x.summary) : ''}</div>${x.note ? `<div class="ednote">Owner: ${esc(x.note)}</div>` : ''}</div>
-      <div class="lobtns"><span class="edst ${st[x.status][1]}">${st[x.status][0]}</span>${x.status === 'pending' ? `<button class="mini" data-edwd="${esc(x.id)}">Withdraw</button>` : ''}</div></div>`
+              entry => `<div class="locard"><div><b>${esc(entry.kind === 'new' ? 'New page: ' : '')}${esc(entry.name)}</b>
+      <div class="dimtx tiny">${new Date(entry.at).toLocaleString()}${entry.summary ? ' &middot; ' + esc(entry.summary) : ''}</div>${entry.note ? `<div class="ednote">Owner: ${esc(entry.note)}</div>` : ''}</div>
+      <div class="lobtns"><span class="edst ${st[entry.status][1]}">${st[entry.status][0]}</span>${entry.status === 'pending' ? `<button class="mini" data-edwd="${esc(entry.id)}">Withdraw</button>` : ''}</div></div>`
             )
             .join('')}</div>`
         : '<p class="dimtx">Nothing sent yet.</p>'
@@ -12723,8 +12763,8 @@ function viewEditor(embedded) {
   ${
     Object.entries(groups)
       .map(
-        ([f, l]) =>
-          `<div class="edgrp"><div class="sh">${esc(label(f))}</div>${l.map(p => `<div class="edrow"><span>${esc(label(META[p].name))}</span><button class="mini" data-edgo="${esc(p)}">&#9998; Suggest a change</button></div>`).join('')}</div>`
+        ([key, value]) =>
+          `<div class="edgrp"><div class="sh">${esc(label(key))}</div>${value.map(entry => `<div class="edrow"><span>${esc(label(META[entry].name))}</span><button class="mini" data-edgo="${esc(entry)}">&#9998; Suggest a change</button></div>`).join('')}</div>`
       )
       .join('') || '<p class="empty">No pages match.</p>'
   }`;
@@ -12745,7 +12785,7 @@ function edEditorHTML(u) {
   <div class="edgrid"><div class="edl">
     ${
       isNew
-        ? `<div class="two"><label class="lof"><span>Folder</span><select id="edf" class="pk">${folders.map(f => `<option ${EDV.folder === f ? 'selected' : ''}>${esc(f)}</option>`).join('')}</select></label>
+        ? `<div class="two"><label class="lof"><span>Folder</span><select id="edf" class="pk">${folders.map(folder => `<option ${EDV.folder === folder ? 'selected' : ''}>${esc(folder)}</option>`).join('')}</select></label>
       <label class="lof"><span>Page name</span><input id="edt" class="pk" maxlength="80" placeholder="e.g. Void Gauntlet Healer" value="${esc(EDV.title || '')}"></label></div>`
         : ''
     }
@@ -12760,46 +12800,46 @@ function edEditorHTML(u) {
 // Wire up the edit form (preview, save, propose, AI prompt).
 function editorEvents() {
   const on = (id, f) => {
-    const e = document.getElementById(id);
-    if (e) e.onclick = f;
+    const innerElement = document.getElementById(id);
+    if (innerElement) innerElement.onclick = f;
   };
   if (EDV.mode === 'home') {
     on('ednew', () => {
       EDV = { ...EDV, mode: 'new', folder: edFolders()[0] || '', title: '', body: '' };
       edGo(false);
     });
-    const q = document.getElementById('edq');
-    if (q) {
-      let tm;
-      q.oninput = () => {
-        clearTimeout(tm);
-        tm = setTimeout(() => {
-          EDV.q = q.value;
+    const innerElement = document.getElementById('edq');
+    if (innerElement) {
+      let innerTimer;
+      innerElement.oninput = () => {
+        clearTimeout(innerTimer);
+        innerTimer = setTimeout(() => {
+          EDV.q = innerElement.value;
           edGo(false);
-          const n = document.getElementById('edq');
-          n.focus();
-          n.setSelectionRange(n.value.length, n.value.length);
+          const element4 = document.getElementById('edq');
+          element4.focus();
+          element4.setSelectionRange(element4.value.length, element4.value.length);
         }, 200);
       };
     }
     document.querySelectorAll('[data-edgo]').forEach(
-      b =>
-        (b.onclick = () => {
+      button =>
+        (button.onclick = () => {
           EDV.mode = 'edit';
-          EDV.path = b.dataset.edgo;
+          EDV.path = button.dataset.edgo;
           edGo(false);
         })
     );
     document.querySelectorAll('[data-edwd]').forEach(
-      b =>
-        (b.onclick = async () => {
+      button =>
+        (button.onclick = async () => {
           try {
-            await edApi({ op: 'withdraw', id: b.dataset.edwd });
+            await edApi({ op: 'withdraw', id: button.dataset.edwd });
             EDV.mine = null;
             toast('Withdrawn');
             edGo(false);
-          } catch (e) {
-            toast(e.message);
+          } catch (error) {
+            toast(error.message);
           }
         })
     );
@@ -12808,31 +12848,31 @@ function editorEvents() {
   const isNew = EDV.mode === 'new',
     m = isNew ? null : META[EDV.path],
     orig = m ? (m.orig != null ? m.orig : m.body) : '';
-  const tb = document.getElementById('edb'),
-    pv = document.getElementById('edprev'),
-    ck = document.getElementById('edchk'),
+  const element = document.getElementById('edb'),
+    element2 = document.getElementById('edprev'),
+    element3 = document.getElementById('edchk'),
     send = document.getElementById('edsend');
   const run = () => {
-    pv.innerHTML = md(tb.value.replace(/^---\n[\s\S]*?\n---\n?/, ''));
-    const r = edCheck(tb.value, isNew ? document.getElementById('edt').value.trim() : null, orig);
-    if (!isNew && tb.value === m.body) r.bad.unshift('Nothing has changed yet');
+    element2.innerHTML = md(element.value.replace(/^---\n[\s\S]*?\n---\n?/, ''));
+    const r = edCheck(element.value, isNew ? document.getElementById('edt').value.trim() : null, orig);
+    if (!isNew && element.value === m.body) r.bad.unshift('Nothing has changed yet');
     if (isNew) {
-      const t = document.getElementById('edt').value.trim();
-      if (t && NAMES[t]) r.bad.push("There's already a page called " + t);
+      const editorText = document.getElementById('edt').value.trim();
+      if (editorText && NAMES[editorText]) r.bad.push("There's already a page called " + editorText);
     }
-    ck.innerHTML =
-      r.bad.map(x => `<div class="edbad">&#10006; ${esc(x)}</div>`).join('') +
-        r.warn.map(x => `<div class="edwarn">&#9888; ${esc(x)}</div>`).join('') ||
+    element3.innerHTML =
+      r.bad.map(entry => `<div class="edbad">&#10006; ${esc(entry)}</div>`).join('') +
+        r.warn.map(entry => `<div class="edwarn">&#9888; ${esc(entry)}</div>`).join('') ||
       '<div class="edgood">&#10004; Passes the safety check</div>';
     send.disabled = !!r.bad.length;
   };
-  let tm;
-  tb.oninput = () => {
-    clearTimeout(tm);
-    tm = setTimeout(run, 200);
+  let timer;
+  element.oninput = () => {
+    clearTimeout(timer);
+    timer = setTimeout(run, 200);
   };
   if (isNew) {
-    document.getElementById('edt').oninput = tb.oninput;
+    document.getElementById('edt').oninput = element.oninput;
     document.getElementById('edf').onchange = () => {
       EDV.folder = document.getElementById('edf').value;
     };
@@ -12843,8 +12883,8 @@ function editorEvents() {
     EDV.mine = null;
     edGo(false);
   };
-  on('edback', e => {
-    if (e) e.preventDefault();
+  on('edback', event => {
+    if (event) event.preventDefault();
     back();
   });
   on('edcancel', back);
@@ -12853,12 +12893,12 @@ function editorEvents() {
       isNew,
       isNew ? document.getElementById('edf').value : EDV.path,
       isNew ? document.getElementById('edt').value.trim() : '',
-      tb.value.replace(/^\s+|\s+$/g, '')
+      element.value.replace(/^\s+|\s+$/g, '')
     );
     try {
       await navigator.clipboard.writeText(txt);
       toast('Copied. Paste it into Claude, then fill in “My changes”');
-    } catch (e) {
+    } catch (error) {
       favPop(
         'Instructions for Claude',
         `<p class="dimtx">Copy everything in the box.</p><textarea class="pk" rows="16" style="width:100%">${esc(txt)}</textarea>`
@@ -12866,11 +12906,11 @@ function editorEvents() {
     }
   });
   // whatever comes back, take just the page out of a pasted code block
-  tb.addEventListener('paste', () =>
+  element.addEventListener('paste', () =>
     setTimeout(() => {
-      const m = tb.value.match(/^\s*```(?:markdown|md)?\n([\s\S]*?)\n```\s*$/);
-      if (m) {
-        tb.value = m[1];
+      const match = element.value.match(/^\s*```(?:markdown|md)?\n([\s\S]*?)\n```\s*$/);
+      if (match) {
+        element.value = match[1];
         run();
         toast('Took the page out of the code block');
       }
@@ -12886,38 +12926,38 @@ function editorEvents() {
             kind: 'new',
             folder: document.getElementById('edf').value,
             title: document.getElementById('edt').value.trim(),
-            body: tb.value,
+            body: element.value,
             summary: document.getElementById('eds').value
           })
         : await edApi({
             op: 'submit',
             kind: 'edit',
             path: EDV.path,
-            body: tb.value,
+            body: element.value,
             base: h32(orig),
             summary: document.getElementById('eds').value
           });
       toast('Sent. The owner will review it' + (d.warn && d.warn.length ? ' (with a note about links)' : ''));
       back();
-    } catch (e) {
+    } catch (error) {
       send.disabled = false;
       send.textContent = 'Send for review';
-      ck.innerHTML = `<div class="edbad">&#10006; ${esc(e.message)}</div>`;
+      element3.innerHTML = `<div class="edbad">&#10006; ${esc(error.message)}</div>`;
     }
   };
 }
 /* "Suggest a change" on a page in your area */
 document.addEventListener(
   'click',
-  e => {
-    const b = e.target.closest('[data-edsug]');
-    if (!b) return;
-    e.preventDefault();
-    e.stopPropagation();
-    const p = NAMES[b.dataset.edsug];
-    if (!p) return;
+  event => {
+    const element = event.target.closest('[data-edsug]');
+    if (!element) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const notePath = NAMES[element.dataset.edsug];
+    if (!notePath) return;
     EDV.mode = 'edit';
-    EDV.path = p;
+    EDV.path = notePath;
     edGo(true);
   },
   true
@@ -12928,14 +12968,14 @@ async function edLoadProps() {
   EDPERR = '';
   try {
     EDP = (await ownerApi('props_list')).items || [];
-  } catch (e) {
-    EDPERR = e.message;
+  } catch (error) {
+    EDPERR = error.message;
     EDP = [];
   }
   if (current && current.v === 'admin') openView('admin', false);
 }
 // How many proposals are waiting for review.
-const edWaiting = () => (EDP ? EDP.filter(x => x.status === 'pending').length : 0);
+const edWaiting = () => (EDP ? EDP.filter(entry => entry.status === 'pending').length : 0);
 // Owner: the list of proposals to review.
 function edAdminHTML() {
   if (EDP === null) {
@@ -12944,27 +12984,27 @@ function edAdminHTML() {
   }
   if (EDPERR)
     return `<p class="bad">Couldn't load them: ${esc(EDPERR)}</p><button class="mini" id="edpref">&#8635; Try again</button>`;
-  const list = EDP.filter(x => EDPF === 'all' || x.status === EDPF);
-  const chip = (v, l) => `<button class="chip ${EDPF === v ? 'on' : ''}" data-edpf="${v}">${l}</button>`;
+  const list = EDP.filter(entry => EDPF === 'all' || entry.status === EDPF);
+  const chip = (value, l) => `<button class="chip ${EDPF === value ? 'on' : ''}" data-edpf="${value}">${l}</button>`;
   return `<p class="dimtx">Updates your editors sent. Each one passed the safety check when it was sent, and is checked again when you approve it. Approved updates go live after the site rebuilds (a minute or two).</p>
   <div class="presetbar">${chip('pending', 'Waiting')}${chip('approved', 'Approved')}${chip('rejected', 'Not approved')}${chip('all', 'All')}<button class="mini" id="edpref">&#8635; Refresh</button></div>
   ${
     list
-      .map(x => {
-        const D = x.kind === 'edit' && x.orig ? edDiffHTML(x.orig, x.body) : null;
+      .map(entry => {
+        const D = entry.kind === 'edit' && entry.orig ? edDiffHTML(entry.orig, entry.body) : null;
         return `<div class="slot lcard edprop">
-      <div class="edph"><span class="edrole ${esc(x.role)}">${esc(edRoleName(x.role))}</span><b>${x.kind === 'new' ? 'New page: ' : ''}${esc(x.name)}</b>
-        <span class="dimtx tiny">${esc(x.path)}</span></div>
-      <div class="dimtx tiny">From <b>${esc(x.by.name)}</b> (@${esc(x.by.user || '')}) &middot; ${new Date(x.at).toLocaleString()}${D ? ` &middot; <span class="dadd">+${D.adds}</span> <span class="ddel">&minus;${D.dels}</span> lines` : ''}</div>
-      ${x.summary ? `<p class="edsum">${esc(x.summary)}</p>` : ''}
-      ${x.warn && x.warn.length ? x.warn.map(w => `<div class="edwarn">&#9888; ${esc(w)}</div>`).join('') : '<div class="edgood">&#10004; Passed the safety check with nothing to flag</div>'}
-      ${x.status === 'pending' ? (D ? D.html : `<details class="edsrc"><summary>Show the Markdown</summary><pre>${esc(x.body)}</pre></details>`) : ''}
-      ${x.note ? `<div class="ednote">Your note: ${esc(x.note)}</div>` : ''}
+      <div class="edph"><span class="edrole ${esc(entry.role)}">${esc(edRoleName(entry.role))}</span><b>${entry.kind === 'new' ? 'New page: ' : ''}${esc(entry.name)}</b>
+        <span class="dimtx tiny">${esc(entry.path)}</span></div>
+      <div class="dimtx tiny">From <b>${esc(entry.by.name)}</b> (@${esc(entry.by.user || '')}) &middot; ${new Date(entry.at).toLocaleString()}${D ? ` &middot; <span class="dadd">+${D.adds}</span> <span class="ddel">&minus;${D.dels}</span> lines` : ''}</div>
+      ${entry.summary ? `<p class="edsum">${esc(entry.summary)}</p>` : ''}
+      ${entry.warn && entry.warn.length ? entry.warn.map(innerEntry => `<div class="edwarn">&#9888; ${esc(innerEntry)}</div>`).join('') : '<div class="edgood">&#10004; Passed the safety check with nothing to flag</div>'}
+      ${entry.status === 'pending' ? (D ? D.html : `<details class="edsrc"><summary>Show the Markdown</summary><pre>${esc(entry.body)}</pre></details>`) : ''}
+      ${entry.note ? `<div class="ednote">Your note: ${esc(entry.note)}</div>` : ''}
       <div class="lbtns">${
-        x.status === 'pending'
-          ? `<button class="mini go" data-edok="${esc(x.id)}">Approve and publish</button><button class="mini" data-edpv="${esc(x.id)}">Preview</button>
-        <input class="pk edrej" data-edrn="${esc(x.id)}" maxlength="300" placeholder="Reason if you say no (they'll see it)"><button class="mini" data-edno="${esc(x.id)}">Not approved</button>`
-          : `<span class="edst ${x.status === 'approved' ? 'ok' : 'no'}">${x.status === 'approved' ? 'Approved' : 'Not approved'}</span><button class="mini" data-eddel="${esc(x.id)}">Remove from list</button>`
+        entry.status === 'pending'
+          ? `<button class="mini go" data-edok="${esc(entry.id)}">Approve and publish</button><button class="mini" data-edpv="${esc(entry.id)}">Preview</button>
+        <input class="pk edrej" data-edrn="${esc(entry.id)}" maxlength="300" placeholder="Reason if you say no (they'll see it)"><button class="mini" data-edno="${esc(entry.id)}">Not approved</button>`
+          : `<span class="edst ${entry.status === 'approved' ? 'ok' : 'no'}">${entry.status === 'approved' ? 'Approved' : 'Not approved'}</span><button class="mini" data-eddel="${esc(entry.id)}">Remove from list</button>`
       }</div></div>`;
       })
       .join('') || '<p class="empty">Nothing here.</p>'
@@ -12974,23 +13014,23 @@ function edAdminHTML() {
 function edFolderTree() {
   // top-level folders and the folders inside them, from the site's own pages
   const set = new Set();
-  Object.keys(META).forEach(p => {
-    if (META[p].custom) return;
-    const parts = p.split('/');
+  Object.keys(META).forEach(key => {
+    if (META[key].custom) return;
+    const parts = key.split('/');
     if (parts.length < 2 || /^My Pages$/i.test(parts[0])) return;
     set.add(parts[0] + '/');
     if (parts.length > 2) set.add(parts[0] + '/' + parts[1] + '/');
   });
-  const tops = [...set].filter(x => x.split('/').length === 2).sort();
-  return tops.map(tp => ({ path: tp, subs: [...set].filter(x => x !== tp && x.startsWith(tp)).sort() }));
+  const tops = [...set].filter(entry => entry.split('/').length === 2).sort();
+  return tops.map(top => ({ path: top, subs: [...set].filter(entry => entry !== top && entry.startsWith(top)).sort() }));
 }
 // Owner: manage editor roles and who has them.
 function edRolesHTML() {
   if (EDROLES === null) {
     ownerApi('roles_get')
-      .then(d => {
-        EDROLES = d.roles || {};
-        EDDEFS = d.defs || {};
+      .then(result => {
+        EDROLES = result.roles || {};
+        EDDEFS = result.defs || {};
         EDDEFS_DIRTY = false;
         if (current && current.v === 'admin') openView('admin', false);
       })
@@ -13004,7 +13044,7 @@ function edRolesHTML() {
   const roleIds = Object.keys(EDDEFS),
     rows = Object.entries(EDROLES),
     tree = edFolderTree();
-  const covered = (areas, p) => areas.some(a => a !== p && p.startsWith(a));
+  const covered = (areas, notePath) => areas.some(area => area !== notePath && notePath.startsWith(area));
   const roleCard = id => {
     const r = EDDEFS[id];
     return `<div class="slot lcard edrolecard"><div class="edrchead"><input class="pk" data-rdn="${esc(id)}" maxlength="40" value="${esc(r.name)}" aria-label="Role name">
@@ -13012,13 +13052,13 @@ function edRolesHTML() {
       <div class="sh">Can suggest updates to</div>
       <div class="edtree">${tree
         .map(
-          n => `<div class="edtn"><label class="amon"><input type="checkbox" data-rda="${esc(id)}" data-p="${esc(n.path)}" ${r.areas.includes(n.path) ? 'checked' : ''}> <b>${esc(label(n.path.slice(0, -1)))}</b></label>
+          entry => `<div class="edtn"><label class="amon"><input type="checkbox" data-rda="${esc(id)}" data-p="${esc(entry.path)}" ${r.areas.includes(entry.path) ? 'checked' : ''}> <b>${esc(label(entry.path.slice(0, -1)))}</b></label>
         ${
-          n.subs.length
-            ? `<div class="edtsubs">${n.subs
-                .map(s => {
-                  const inc = covered(r.areas, s);
-                  return `<label class="amon ${inc ? 'inc' : ''}"><input type="checkbox" data-rda="${esc(id)}" data-p="${esc(s)}" ${r.areas.includes(s) || inc ? 'checked' : ''} ${inc ? 'disabled' : ''}> ${esc(label(s.split('/')[1]))}</label>`;
+          entry.subs.length
+            ? `<div class="edtsubs">${entry.subs
+                .map(sub => {
+                  const inc = covered(r.areas, sub);
+                  return `<label class="amon ${inc ? 'inc' : ''}"><input type="checkbox" data-rda="${esc(id)}" data-p="${esc(sub)}" ${r.areas.includes(sub) || inc ? 'checked' : ''} ${inc ? 'disabled' : ''}> ${esc(label(sub.split('/')[1]))}</label>`;
                 })
                 .join('')}</div>`
             : ''
@@ -13028,13 +13068,13 @@ function edRolesHTML() {
   };
   return `<h2>People</h2>
   <p class="dimtx">People you trust to suggest updates. Everything they send waits for you under Waiting updates.</p>
-  <div class="tw"><table><thead><tr><th>Person</th><th>Discord ID</th>${roleIds.map(r => `<th>${esc(edRoleName(r))}</th>`).join('')}<th></th></tr></thead><tbody>
-  ${rows.map(([id, x]) => `<tr><td>${esc(x.name)}</td><td><code>${esc(id)}</code></td>${roleIds.map(r => `<td><input type="checkbox" data-edr="${esc(id)}" data-role="${esc(r)}" ${x.roles.includes(r) ? 'checked' : ''} aria-label="${esc(edRoleName(r))} for ${esc(x.name)}"></td>`).join('')}<td><button class="mini" data-edrm="${esc(id)}">Remove</button></td></tr>`).join('') || `<tr><td colspan="${roleIds.length + 3}" class="dimtx">No editors yet.</td></tr>`}
+  <div class="tw"><table><thead><tr><th>Person</th><th>Discord ID</th>${roleIds.map(roleId => `<th>${esc(edRoleName(roleId))}</th>`).join('')}<th></th></tr></thead><tbody>
+  ${rows.map(([id, x]) => `<tr><td>${esc(x.name)}</td><td><code>${esc(id)}</code></td>${roleIds.map(roleId => `<td><input type="checkbox" data-edr="${esc(id)}" data-role="${esc(roleId)}" ${x.roles.includes(roleId) ? 'checked' : ''} aria-label="${esc(edRoleName(roleId))} for ${esc(x.name)}"></td>`).join('')}<td><button class="mini" data-edrm="${esc(id)}">Remove</button></td></tr>`).join('') || `<tr><td colspan="${roleIds.length + 3}" class="dimtx">No editors yet.</td></tr>`}
   </tbody></table></div>
   <div class="slot lcard edadd"><div class="sh">Add an editor</div>
     <div class="two"><label class="lof"><span>Name (for you)</span><input id="edan" class="pk" maxlength="40" placeholder="e.g. Sam"></label>
     <label class="lof"><span>Discord ID</span><input id="edai" class="pk" inputmode="numeric" placeholder="17 to 20 digits"></label></div>
-    <div class="frow">${roleIds.map(r => `<label class="amon"><input type="checkbox" data-edar="${esc(r)}"> ${esc(edRoleName(r))}</label>`).join('')}</div>
+    <div class="frow">${roleIds.map(roleId => `<label class="amon"><input type="checkbox" data-edar="${esc(roleId)}"> ${esc(edRoleName(roleId))}</label>`).join('')}</div>
     <div class="lbtns"><button class="mini go" id="edaadd">Add</button></div>
     <p class="dimtx tiny">They can find their ID in the account menu (top right) once they log in on the site, or in Discord with Developer Mode on: right-click their name, then Copy User ID.</p></div>
   <h2>Roles and what they can update</h2>
@@ -13047,16 +13087,16 @@ function edRolesHTML() {
 // Owner: approve / reject buttons and role editing.
 function edAdminEvents() {
   const main = document.getElementById('main');
-  const r = document.getElementById('edpref');
-  if (r)
-    r.onclick = () => {
+  const row = document.getElementById('edpref');
+  if (row)
+    row.onclick = () => {
       EDP = null;
       openView('admin', false);
     };
   main.querySelectorAll('[data-edpf]').forEach(
-    b =>
-      (b.onclick = () => {
-        EDPF = b.dataset.edpf;
+    button =>
+      (button.onclick = () => {
+        EDPF = button.dataset.edpf;
         openView('admin', false);
       })
   );
@@ -13067,29 +13107,29 @@ function edAdminEvents() {
       toast(ok);
       EDP = null;
       openView('admin', false);
-    } catch (e) {
+    } catch (error) {
       btn.disabled = false;
-      toast(e.message);
+      toast(error.message);
     }
   };
   main
     .querySelectorAll('[data-edok]')
     .forEach(
-      b =>
-        (b.onclick = () =>
+      button =>
+        (button.onclick = () =>
           busy(
-            b,
-            () => ownerApi('prop_approve', { id: b.dataset.edok }),
+            button,
+            () => ownerApi('prop_approve', { id: button.dataset.edok }),
             'Approved. It goes live after the site rebuilds'
           ))
     );
   main.querySelectorAll('[data-edno]').forEach(
-    b =>
-      (b.onclick = () => {
-        const n = main.querySelector(`[data-edrn="${b.dataset.edno}"]`);
+    button =>
+      (button.onclick = () => {
+        const innerElement = main.querySelector(`[data-edrn="${button.dataset.edno}"]`);
         busy(
-          b,
-          () => ownerApi('prop_reject', { id: b.dataset.edno, note: n ? n.value : '' }),
+          button,
+          () => ownerApi('prop_reject', { id: button.dataset.edno, note: innerElement ? innerElement.value : '' }),
           'Marked as not approved'
         );
       })
@@ -13097,12 +13137,12 @@ function edAdminEvents() {
   main
     .querySelectorAll('[data-eddel]')
     .forEach(
-      b => (b.onclick = () => busy(b, () => ownerApi('prop_delete', { id: b.dataset.eddel }), 'Removed'))
+      button => (button.onclick = () => busy(button, () => ownerApi('prop_delete', { id: button.dataset.eddel }), 'Removed'))
     );
   main.querySelectorAll('[data-edpv]').forEach(
-    b =>
-      (b.onclick = () => {
-        const x = EDP.find(y => y.id === b.dataset.edpv);
+    button =>
+      (button.onclick = () => {
+        const x = EDP.find(entry => entry.id === button.dataset.edpv);
         if (!x) return;
         if (typeof favPop === 'function')
           favPop(
@@ -13117,35 +13157,35 @@ function edAdminEvents() {
     openView('admin', false);
   };
   main.querySelectorAll('[data-rda]').forEach(
-    c =>
-      (c.onchange = () => {
-        const r = EDDEFS[c.dataset.rda],
-          p = c.dataset.p;
-        r.areas = c.checked ? [...r.areas.filter(a => !a.startsWith(p)), p] : r.areas.filter(a => a !== p);
+    checkbox =>
+      (checkbox.onchange = () => {
+        const r = EDDEFS[checkbox.dataset.rda],
+          path = checkbox.dataset.p;
+        r.areas = checkbox.checked ? [...r.areas.filter(area => !area.startsWith(path)), path] : r.areas.filter(area => area !== path);
         dirty();
       })
   );
   main.querySelectorAll('[data-rdn]').forEach(
-    i =>
-      (i.onchange = () => {
-        EDDEFS[i.dataset.rdn].name = i.value.trim() || i.dataset.rdn;
+    input =>
+      (input.onchange = () => {
+        EDDEFS[input.dataset.rdn].name = input.value.trim() || input.dataset.rdn;
         EDDEFS_DIRTY = true;
-        const s = document.getElementById('edrsave');
-        if (s) {
-          s.disabled = false;
-          s.parentElement.classList.add('on');
-          s.previousElementSibling.textContent = 'You have unsaved role changes.';
+        const select = document.getElementById('edrsave');
+        if (select) {
+          select.disabled = false;
+          select.parentElement.classList.add('on');
+          select.previousElementSibling.textContent = 'You have unsaved role changes.';
         }
       })
   );
   main.querySelectorAll('[data-rddel]').forEach(
-    b =>
-      (b.onclick = () => {
-        const id = b.dataset.rddel;
-        if (!b.dataset.sure) {
-          b.dataset.sure = 1;
-          b.textContent = 'Delete “' + EDDEFS[id].name + '”? Click again';
-          b.classList.add('danger');
+    button =>
+      (button.onclick = () => {
+        const id = button.dataset.rddel;
+        if (!button.dataset.sure) {
+          button.dataset.sure = 1;
+          button.textContent = 'Delete “' + EDDEFS[id].name + '”? Click again';
+          button.classList.add('danger');
           return;
         }
         if (Object.keys(EDDEFS).length < 2) return toast('Keep at least one role');
@@ -13153,9 +13193,9 @@ function edAdminEvents() {
         dirty();
       })
   );
-  const nr = document.getElementById('ednradd');
-  if (nr)
-    nr.onclick = () => {
+  const element = document.getElementById('ednradd');
+  if (element)
+    element.onclick = () => {
       const n = document.getElementById('ednr').value.trim();
       if (n.length < 2) return toast('Give the role a name');
       let id =
@@ -13170,61 +13210,61 @@ function edAdminEvents() {
       EDDEFS[id] = { name: n, areas: [] };
       dirty();
     };
-  const rs = document.getElementById('edrsave');
-  if (rs)
-    rs.onclick = async () => {
-      rs.disabled = true;
+  const element2 = document.getElementById('edrsave');
+  if (element2)
+    element2.onclick = async () => {
+      element2.disabled = true;
       try {
-        const d = await ownerApi('roledefs_set', { defs: EDDEFS });
-        EDDEFS = d.defs;
-        EDROLES = d.roles || EDROLES;
+        const reply = await ownerApi('roledefs_set', { defs: EDDEFS });
+        EDDEFS = reply.defs;
+        EDROLES = reply.roles || EDROLES;
         EDDEFS_DIRTY = false;
         LS.del('nw_ed_' + (dUser() || {}).id);
         ED.uid = null;
         toast('Roles saved');
         openView('admin', false);
-      } catch (e) {
-        rs.disabled = false;
-        toast('Not saved: ' + e.message);
+      } catch (error) {
+        element2.disabled = false;
+        toast('Not saved: ' + error.message);
       }
     };
   // editors
   const setRoles = async (id, name, roles) => {
-    const d = await ownerApi('roles_set', { id, name, roles });
-    EDROLES = d.roles || {};
+    const reply = await ownerApi('roles_set', { id, name, roles });
+    EDROLES = reply.roles || {};
     openView('admin', false);
   };
   main.querySelectorAll('[data-edr]').forEach(
-    c =>
-      (c.onchange = async () => {
-        const id = c.dataset.edr,
+    checkbox =>
+      (checkbox.onchange = async () => {
+        const id = checkbox.dataset.edr,
           x = EDROLES[id];
         const roles = [...main.querySelectorAll(`[data-edr="${id}"]`)]
-          .filter(y => y.checked)
-          .map(y => y.dataset.role);
+          .filter(innerElement => innerElement.checked)
+          .map(innerElement => innerElement.dataset.role);
         try {
           await setRoles(id, x.name, roles);
           toast(roles.length ? 'Roles updated' : 'Removed ' + x.name);
-        } catch (e) {
-          toast(e.message);
+        } catch (error) {
+          toast(error.message);
         }
       })
   );
   main.querySelectorAll('[data-edrm]').forEach(
-    b =>
-      (b.onclick = async () => {
-        const id = b.dataset.edrm;
-        if (!b.dataset.sure) {
-          b.dataset.sure = 1;
-          b.textContent = 'Remove for good?';
-          b.classList.add('danger');
+    button =>
+      (button.onclick = async () => {
+        const id = button.dataset.edrm;
+        if (!button.dataset.sure) {
+          button.dataset.sure = 1;
+          button.textContent = 'Remove for good?';
+          button.classList.add('danger');
           return;
         }
         try {
           await setRoles(id, EDROLES[id].name, []);
           toast('Removed');
-        } catch (e) {
-          toast(e.message);
+        } catch (error) {
+          toast(error.message);
         }
       })
   );
@@ -13233,14 +13273,14 @@ function edAdminEvents() {
     add.onclick = async () => {
       const id = document.getElementById('edai').value.trim(),
         name = document.getElementById('edan').value.trim();
-      const roles = [...main.querySelectorAll('[data-edar]')].filter(c => c.checked).map(c => c.dataset.edar);
+      const roles = [...main.querySelectorAll('[data-edar]')].filter(checkbox => checkbox.checked).map(checkbox => checkbox.dataset.edar);
       if (!/^\d{15,22}$/.test(id)) return toast('A Discord ID is 17 to 20 digits');
       if (!roles.length) return toast('Tick at least one role');
       try {
         await setRoles(id, name, roles);
         toast('Added ' + (name || id));
-      } catch (e) {
-        toast(e.message);
+      } catch (error) {
+        toast(error.message);
       }
     };
 }
@@ -13250,7 +13290,7 @@ function edAdminEvents() {
 /* =====================================================================================================
    tradeskill.js - the trade skill levelling planner: XP curves, the cheapest recipes per level band
    (tsPlan) and gathering plans. Data: tradeskills.json (TSD) plus crafting.json (CR).
-   Last edited: 29 Nov 2026 - tidied layout and added notes.
+   Last edited: 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 29 Nov 2026 - tidied layout and added notes.
    ===================================================================================================== */
 
 let TSD = null,
@@ -13276,29 +13316,29 @@ async function loadTS() {
     try {
       TSD = await (await fetch('tradeskills.json')).json();
       TSD.sheet = 'ts_0.webp?v=' + TSD.tile;
-    } catch (e) {
-      TSERR = String(e.message || e);
+    } catch (error) {
+      TSERR = String(error.message || error);
     }
     if (current?.kind === 'view' && current.v === 'tslevel') openView('tslevel', false);
   })();
   return TSLOAD;
 }
 // Picture for a trade skill item.
-function tsPic(i, size = 32, title = '') {
-  if (!TSD || i == null) return `<span class="iic none" style="width:${size}px;height:${size}px"></span>`;
+function tsPic(index, size = 32, title = '') {
+  if (!TSD || index == null) return `<span class="iic none" style="width:${size}px;height:${size}px"></span>`;
   const T = TSD.tile,
     C = TSD.cols,
     sc = size / T;
-  return `<span class="iic" style="width:${size}px;height:${size}px;background-image:url(${TSD.sheet});background-size:${C * T * sc}px auto;background-position:-${(i % C) * T * sc}px -${Math.floor(i / C) * T * sc}px" title="${esc(title)}"></span>`;
+  return `<span class="iic" style="width:${size}px;height:${size}px;background-image:url(${TSD.sheet});background-size:${C * T * sc}px auto;background-position:-${(index % C) * T * sc}px -${Math.floor(index / C) * T * sc}px" title="${esc(title)}"></span>`;
 }
 // Whole number with thousands separators.
 const tsFmt = n => Math.round(n).toLocaleString();
 // XP needed to go from one level to another.
-function tsXp(sk, from, to) {
-  const c = TSD.skills[sk].curve;
-  let s = 0;
-  for (let l = from + 1; l <= to; l++) s += c[l] || 0;
-  return s;
+function tsXp(skill, from, to) {
+  const c = TSD.skills[skill].curve;
+  let sum = 0;
+  for (let l = from + 1; l <= to; l++) sum += c[l] || 0;
+  return sum;
 }
 /* raw materials for one craft of a recipe (refined materials broken down to what you gather) */
 const TSRAW = {};
@@ -13329,8 +13369,8 @@ function tsRawOf(id, q, depth, path, acc) {
   }
   const r = depth < 8 && id[0] !== '$' && !id.startsWith('c:') && !path.includes(id) ? crRecipeFor(id) : null;
   if (r && REFINE_TS.includes(r.ts)) {
-    const k = q / (r.q || 1);
-    r.i.forEach(([iid, qq]) => tsRawOf(iid, qq * k, depth + 1, path.concat(id), acc));
+    const key = q / (r.q || 1);
+    r.i.forEach(([iid, qq]) => tsRawOf(iid, qq * key, depth + 1, path.concat(id), acc));
     return;
   }
   acc[id] = (acc[id] || 0) + q;
@@ -13340,26 +13380,26 @@ function tsRaw(r) {
   if (TSRAW[r.id]) return TSRAW[r.id];
   const acc = {};
   r.i.forEach(([iid, q]) => tsRawOf(iid, q, 0, [r.o], acc));
-  Object.keys(acc).forEach(k => (acc[k] = Math.round(acc[k] * 100) / 100));
+  Object.keys(acc).forEach(key => (acc[key] = Math.round(acc[key] * 100) / 100));
   const n = Object.entries(acc)
-    .filter(([id]) => !id.startsWith('$'))
-    .reduce((a, [, q]) => a + q, 0);
+    .filter(([key]) => !key.startsWith('$'))
+    .reduce((total, [, key]) => total + key, 0);
   return (TSRAW[r.id] = { acc, n: Math.max(1, n) });
 }
 /* research projects turn salvage scraps (and spare schematics) into tradeskill XP */
 const tsIsResearch = r =>
   /Research/i.test(r.n) || r.i.some(([id]) => /Scrap|Pattern|Schematic/i.test(id + ' ' + crName(id)));
 // Every recipe that gives XP in a trade skill.
-function tsRecipes(sk) {
+function tsRecipes(skill) {
   return CR.recipes.filter(
-    r =>
-      r.ts === sk &&
-      r.xp > 1 &&
-      r.known &&
-      !r.ev &&
-      r.lv != null &&
-      (TQ.research || !tsIsResearch(r)) &&
-      !r.i.some(([id]) => /coin|token/i.test(crName(id)))
+    recipe =>
+      recipe.ts === skill &&
+      recipe.xp > 1 &&
+      recipe.known &&
+      !recipe.ev &&
+      recipe.lv != null &&
+      (TQ.research || !tsIsResearch(recipe)) &&
+      !recipe.i.some(([id]) => /coin|token/i.test(crName(id)))
   );
 }
 /* best option at each level, grouped into stretches where the best choice doesn't change */
@@ -13367,8 +13407,8 @@ function tsPlan(opts, from, to, score) {
   const out = [];
   let cur = null;
   for (let l = from; l < to; l++) {
-    const ok = opts.filter(o => (o.lv || 0) <= l);
-    if (!ok.length) {
+    const options = opts.filter(option => (option.lv || 0) <= l);
+    if (!options.length) {
       if (cur && cur.o === null) {
         cur.to = l + 1;
       } else {
@@ -13377,13 +13417,13 @@ function tsPlan(opts, from, to, score) {
       }
       continue;
     }
-    let best = ok[0],
+    let best = options[0],
       bs = score(best);
-    for (const o of ok) {
-      const s = score(o);
-      if (s > bs) {
-        best = o;
-        bs = s;
+    for (const option of options) {
+      const innerScore = score(option);
+      if (innerScore > bs) {
+        best = option;
+        bs = innerScore;
       }
     }
     if (cur && cur.o === best) cur.to = l + 1;
@@ -13400,31 +13440,31 @@ function viewTS() {
     loadTS();
     return `<h1>Tradeskill levelling</h1>${TSERR ? `<p class="bad">Couldn't load the tradeskill data: ${esc(TSERR)}</p>` : '<p class="dimtx">Loading&hellip;</p>'}`;
   }
-  const sk = TSD.skills[TQ.sk] ? TQ.sk : 'Weaponsmithing',
-    S = TSD.skills[sk],
+  const skill = TSD.skills[TQ.sk] ? TQ.sk : 'Weaponsmithing',
+    S = TSD.skills[skill],
     cap = TSD.cap;
   if (S.kind !== 'gather' && !CR) {
     loadCrafting();
   }
   const from = Math.max(0, Math.min(cap - 1, +TQ.from || 0)),
     to = Math.max(from + 1, Math.min(cap, +TQ.to || cap));
-  const need = tsXp(sk, from, to),
-    total = tsXp(sk, 0, cap);
+  const need = tsXp(skill, from, to),
+    total = tsXp(skill, 0, cap);
   const pick = TS_GROUPS.map(
-    ([g, k]) =>
+    ([g, key]) =>
       `<div class="tsgrp"><span class="fl">${g}</span><div class="tspick">${Object.entries(TSD.skills)
-        .filter(([, v]) => v.kind === k)
+        .filter(([, value]) => value.kind === key)
         .map(
-          ([n, v]) =>
-            `<button type="button" class="tsbtn" data-tssk="${esc(n)}" aria-pressed="${n === sk}">${tsPic(v.icon, 30, n)}<span>${esc(n)}</span></button>`
+          ([n, value]) =>
+            `<button type="button" class="tsbtn" data-tssk="${esc(n)}" aria-pressed="${n === skill}">${tsPic(value.icon, 30, n)}<span>${esc(n)}</span></button>`
         )
         .join('')}</div></div>`
   ).join('');
   let body = '';
-  if (S.kind === 'gather') body = tsGatherHTML(sk, from, to);
+  if (S.kind === 'gather') body = tsGatherHTML(skill, from, to);
   else
     body = CR
-      ? tsCraftHTML(sk, from, to)
+      ? tsCraftHTML(skill, from, to)
       : CRERR
         ? `<p class="bad">Couldn't load the recipes: ${esc(CRERR)}</p>`
         : '<p class="dimtx">Loading recipes&hellip;</p>';
@@ -13432,7 +13472,7 @@ function viewTS() {
   <p class="lede">Pick a tradeskill and the levels you're going between. The planner finds the cheapest or fastest thing to do at every level and how many you'll need. <span class="credit">XP values from the game data via <a href="https://nw-buddy.de" target="_blank" rel="noopener">NW Buddy</a>.</span></p>
   <div class="filters tsfilters">${pick}</div>
   <div class="tshead slot">
-    <div class="tsname">${tsPic(S.icon, 56, sk)}<div><h2>${esc(sk)}</h2><div class="tstool">${tsPic(S.toolIcon, 26, S.tool)} ${S.kind === 'gather' ? 'Tool' : 'Station'}: <b>${esc(S.tool)}</b></div></div></div>
+    <div class="tsname">${tsPic(S.icon, 56, skill)}<div><h2>${esc(skill)}</h2><div class="tstool">${tsPic(S.toolIcon, 26, S.tool)} ${S.kind === 'gather' ? 'Tool' : 'Station'}: <b>${esc(S.tool)}</b></div></div></div>
     <div class="tslv">
       <label><span>Current level</span><input type="number" min="0" max="${cap - 1}" value="${from}" data-tsl="from"></label>
       <span class="tsarrow">&rarr;</span>
@@ -13453,10 +13493,10 @@ function viewTS() {
   ${body}`;
 }
 // The crafting plan for a level range.
-function tsCraftHTML(sk, from, to) {
-  const all = tsRecipes(sk).map(r => {
-    const raw = tsRaw(r);
-    return { r, lv: r.lv || 0, xp: r.xp, raw: raw.n, per: r.xp / raw.n };
+function tsCraftHTML(skill, from, to) {
+  const all = tsRecipes(skill).map(entry => {
+    const raw = tsRaw(entry);
+    return { r: entry, lv: entry.lv || 0, xp: entry.xp, raw: raw.n, per: entry.xp / raw.n };
   });
   if (!all.length) return '<p class="dimtx">No recipes found for this tradeskill.</p>';
   const score = TQ.mode === 'fast' ? o => o.xp + o.per * 1e-6 : o => o.per + o.xp * 1e-9;
@@ -13464,32 +13504,32 @@ function tsCraftHTML(sk, from, to) {
   let crafts = 0,
     mats = {};
   const rows = plan
-    .map(p => {
-      const xp = tsXp(sk, p.from, p.to);
-      if (!p.o)
-        return `<tr><td>${p.from}&ndash;${p.to}</td><td colspan="5" class="dimtx">Nothing to craft yet at this level</td></tr>`;
-      const n = Math.ceil(xp / p.o.xp);
+    .map(entry => {
+      const xp = tsXp(skill, entry.from, entry.to);
+      if (!entry.o)
+        return `<tr><td>${entry.from}&ndash;${entry.to}</td><td colspan="5" class="dimtx">Nothing to craft yet at this level</td></tr>`;
+      const n = Math.ceil(xp / entry.o.xp);
       crafts += n;
-      const raw = tsRaw(p.o.r);
-      Object.entries(raw.acc).forEach(([id, q]) => (mats[id] = (mats[id] || 0) + q * n));
+      const raw = tsRaw(entry.o.r);
+      Object.entries(raw.acc).forEach(([key, value]) => (mats[key] = (mats[key] || 0) + value * n));
       const top = Object.entries(raw.acc)
-        .sort((a, b) => b[1] - a[1])
+        .sort((first, second) => second[1] - first[1])
         .slice(0, 3)
         .map(([id, q]) => `${+q.toFixed(1)}&times; ${esc(crName(id))}`)
         .join(', ');
-      return `<tr><td class="tsband">${p.from}&ndash;${p.to}</td><td><a href="#" class="tsrec" data-crgo="${esc(p.o.r.id)}">${crIcon(p.o.r.o, 26)}${esc(p.o.r.n)}</a><div class="dimtx tiny">Needs level ${p.o.lv}${p.o.r.st ? ' &middot; ' + esc(p.o.r.st) : ''}</div></td>
-      <td>${tsFmt(p.o.xp)}</td><td><b>${tsFmt(n)}</b></td><td>${tsFmt(p.o.raw)}</td><td class="small">${top}</td></tr>`;
+      return `<tr><td class="tsband">${entry.from}&ndash;${entry.to}</td><td><a href="#" class="tsrec" data-crgo="${esc(entry.o.r.id)}">${crIcon(entry.o.r.o, 26)}${esc(entry.o.r.n)}</a><div class="dimtx tiny">Needs level ${entry.o.lv}${entry.o.r.st ? ' &middot; ' + esc(entry.o.r.st) : ''}</div></td>
+      <td>${tsFmt(entry.o.xp)}</td><td><b>${tsFmt(n)}</b></td><td>${tsFmt(entry.o.raw)}</td><td class="small">${top}</td></tr>`;
     })
     .join('');
   const shop = Object.entries(mats)
-    .sort((a, b) => b[1] - a[1])
+    .sort((first, second) => second[1] - first[1])
     .slice(0, 12);
-  const elig = all.filter(o => o.lv <= to).sort((a, b) => (TQ.mode === 'fast' ? b.xp - a.xp : b.per - a.per));
+  const elig = all.filter(entry => entry.lv <= to).sort((first, second) => (TQ.mode === 'fast' ? second.xp - first.xp : second.per - first.per));
   return `<div class="tsmode"><span class="fl">Plan for</span>
       <button class="chip ${TQ.mode === 'cheap' ? 'on' : ''}" data-tsm="cheap">&#128176; Cheapest: fewest materials per XP</button>
       <button class="chip ${TQ.mode === 'fast' ? 'on' : ''}" data-tsm="fast">&#9889; Fastest: most XP per craft</button>
       <label class="tsres"><input type="checkbox" data-tsres ${TQ.research ? 'checked' : ''}> Use research projects (they turn salvage scraps into XP)</label></div>
-    ${TQ.research && all.some(o => tsIsResearch(o.r)) ? '<div class="callout tip"><span class="ci">&#128161;</span><div><p>Research projects are usually the cheapest way up: salvage gear of that type for its <b>scraps</b> and turn them in at the station. Untick the box above to plan with normal crafts instead.</p></div></div>' : ''}
+    ${TQ.research && all.some(entry => tsIsResearch(entry.r)) ? '<div class="callout tip"><span class="ci">&#128161;</span><div><p>Research projects are usually the cheapest way up: salvage gear of that type for its <b>scraps</b> and turn them in at the station. Untick the box above to plan with normal crafts instead.</p></div></div>' : ''}
     <h2>Your plan</h2>
     <div class="tw"><table><thead><tr><th>Levels</th><th>Craft</th><th>XP each</th><th>How many</th><th>Raw materials each</th><th>Main materials (each)</th></tr></thead><tbody>${rows}</tbody></table></div>
     <div class="tssum slot"><div><b>${tsFmt(crafts)}</b> crafts in total</div>
@@ -13500,48 +13540,48 @@ function tsCraftHTML(sk, from, to) {
     ${elig
       .slice(0, TQ.all ? elig.length : 40)
       .map(
-        o =>
-          `<tr><td><a href="#" class="tsrec" data-crgo="${esc(o.r.id)}">${crIcon(o.r.o, 22)}${esc(o.r.n)}</a></td><td>${o.lv}</td><td>${tsFmt(o.xp)}</td><td>${tsFmt(o.raw)}</td><td>${o.per.toFixed(1)}</td></tr>`
+        entry =>
+          `<tr><td><a href="#" class="tsrec" data-crgo="${esc(entry.r.id)}">${crIcon(entry.r.o, 22)}${esc(entry.r.n)}</a></td><td>${entry.lv}</td><td>${tsFmt(entry.xp)}</td><td>${tsFmt(entry.raw)}</td><td>${entry.per.toFixed(1)}</td></tr>`
       )
       .join('')}
     </tbody></table></div>${elig.length > 40 && !TQ.all ? `<button class="mini" data-tsall="1">Show all ${elig.length}</button>` : ''}`;
 }
 // The gathering plan for a level range.
-function tsGatherHTML(sk, from, to) {
-  if (sk === 'Fishing') {
-    const xp = tsXp(sk, from, to),
+function tsGatherHTML(skill, from, to) {
+  if (skill === 'Fishing') {
+    const xp = tsXp(skill, from, to),
       f = TSD.fish;
-    const best = f.reduce((a, b) => (b.xp > a.xp ? b : a), f[0]),
-      low = f.reduce((a, b) => (b.xp < a.xp ? b : a), f[0]);
+    const best = f.reduce((innerTotal, value) => (value.xp > innerTotal.xp ? value : innerTotal), f[0]),
+      low = f.reduce((innerTotal, value) => (value.xp < innerTotal.xp ? value : innerTotal), f[0]);
     return `<h2>Your plan</h2>
     <div class="tssum slot"><div>Catching small tier 1 fish (${low.xp} XP): about <b>${tsFmt(xp / low.xp)}</b> catches</div><div>Catching large tier ${best.tier} fish (${best.xp} XP): about <b>${tsFmt(xp / best.xp)}</b> catches</div></div>
     <p class="dimtx small">Hooking a fish also gives a little XP of its own. Fishing hotspots (the bubbling water) roll bigger, higher-tier fish, which is the quickest way up.</p>
     <h2>XP per catch</h2><div class="tw"><table><thead><tr><th>Fish size</th><th>Tier</th><th>XP per catch</th></tr></thead><tbody>
-    ${f.map(x => `<tr><td>${x.size}</td><td>${x.tier}</td><td>${x.xp}</td></tr>`).join('')}</tbody></table></div>`;
+    ${f.map(entry => `<tr><td>${entry.size}</td><td>${entry.tier}</td><td>${entry.xp}</td></tr>`).join('')}</tbody></table></div>`;
   }
-  const all = TSD.nodes.filter(n => n.ts === sk).map(n => Object.assign({}, n));
+  const all = TSD.nodes.filter(node => node.ts === skill).map(node => Object.assign({}, node));
   const score =
     TQ.mode === 'fast'
       ? o => o.xp + Math.min(o.spots, 5e4) * 1e-6
       : o => Math.log10(1 + o.spots) * 1000 + o.xp * 1e-3;
   const plan = tsPlan(
-    all.filter(n => TQ.mode === 'fast' || n.spots > 0),
+    all.filter(entry => TQ.mode === 'fast' || entry.spots > 0),
     from,
     to,
     score
   );
   let total = 0;
   const rows = plan
-    .map(p => {
-      const xp = tsXp(sk, p.from, p.to);
-      if (!p.o)
-        return `<tr><td>${p.from}&ndash;${p.to}</td><td colspan="4" class="dimtx">Nothing to gather yet at this level</td></tr>`;
-      const n = Math.ceil(xp / p.o.xp);
+    .map(entry => {
+      const xp = tsXp(skill, entry.from, entry.to);
+      if (!entry.o)
+        return `<tr><td>${entry.from}&ndash;${entry.to}</td><td colspan="4" class="dimtx">Nothing to gather yet at this level</td></tr>`;
+      const n = Math.ceil(xp / entry.o.xp);
       total += n;
-      return `<tr><td class="tsband">${p.from}&ndash;${p.to}</td><td><span class="tsnode">${tsPic(p.o.icon ?? TSD.skills[sk].toolIcon, 26, p.o.n)}${esc(p.o.n)}</span><div class="dimtx tiny">Needs level ${p.o.lv}</div></td><td>${tsFmt(p.o.xp)}</td><td><b>${tsFmt(n)}</b></td><td>${p.o.spots ? tsFmt(p.o.spots) : '&ndash;'}</td></tr>`;
+      return `<tr><td class="tsband">${entry.from}&ndash;${entry.to}</td><td><span class="tsnode">${tsPic(entry.o.icon ?? TSD.skills[skill].toolIcon, 26, entry.o.n)}${esc(entry.o.n)}</span><div class="dimtx tiny">Needs level ${entry.o.lv}</div></td><td>${tsFmt(entry.o.xp)}</td><td><b>${tsFmt(n)}</b></td><td>${entry.o.spots ? tsFmt(entry.o.spots) : '&ndash;'}</td></tr>`;
     })
     .join('');
-  const elig = all.filter(n => n.lv <= to).sort((a, b) => b.xp - a.xp || b.spots - a.spots);
+  const elig = all.filter(entry => entry.lv <= to).sort((first, second) => second.xp - first.xp || second.spots - first.spots);
   return `<div class="tsmode"><span class="fl">Plan for</span>
       <button class="chip ${TQ.mode === 'cheap' ? 'on' : ''}" data-tsm="cheap">&#127795; Easiest: the most common nodes</button>
       <button class="chip ${TQ.mode === 'fast' ? 'on' : ''}" data-tsm="fast">&#9889; Fastest: most XP per node</button></div>
@@ -13554,74 +13594,74 @@ function tsGatherHTML(sk, from, to) {
     ${elig
       .slice(0, TQ.all ? elig.length : 40)
       .map(
-        o =>
-          `<tr><td><span class="tsnode">${tsPic(o.icon ?? TSD.skills[sk].toolIcon, 22, o.n)}${esc(o.n)}</span></td><td>${o.lv}</td><td>${tsFmt(o.xp)}</td><td>${o.spots ? tsFmt(o.spots) : '&ndash;'}</td><td>${o.respawn ? o.respawn + ' min' : '&ndash;'}</td></tr>`
+        entry =>
+          `<tr><td><span class="tsnode">${tsPic(entry.icon ?? TSD.skills[skill].toolIcon, 22, entry.n)}${esc(entry.n)}</span></td><td>${entry.lv}</td><td>${tsFmt(entry.xp)}</td><td>${entry.spots ? tsFmt(entry.spots) : '&ndash;'}</td><td>${entry.respawn ? entry.respawn + ' min' : '&ndash;'}</td></tr>`
       )
       .join('')}
     </tbody></table></div>${elig.length > 40 && !TQ.all ? `<button class="mini" data-tsall="1">Show all ${elig.length}</button>` : ''}`;
 }
 // Wire up the trade skill planner.
 function tsEvents() {
-  const re = () => openView('tslevel', false);
+  const pattern = () => openView('tslevel', false);
   document.querySelectorAll('[data-tssk]').forEach(
-    b =>
-      (b.onclick = () => {
-        TQ.sk = b.dataset.tssk;
+    button =>
+      (button.onclick = () => {
+        TQ.sk = button.dataset.tssk;
         TQ.all = false;
         LS.set('nw_ts_sk', TQ.sk);
-        re();
+        pattern();
       })
   );
   document.querySelectorAll('[data-tsm]').forEach(
-    b =>
-      (b.onclick = () => {
-        TQ.mode = b.dataset.tsm;
+    button =>
+      (button.onclick = () => {
+        TQ.mode = button.dataset.tsm;
         LS.set('nw_ts_mode', TQ.mode);
-        re();
+        pattern();
       })
   );
   document.querySelectorAll('[data-tsl]').forEach(
-    i =>
-      (i.onchange = () => {
-        const v = Math.max(0, Math.min(250, parseInt(i.value) || 0));
-        TQ[i.dataset.tsl] = v;
+    input =>
+      (input.onchange = () => {
+        const value = Math.max(0, Math.min(250, parseInt(input.value) || 0));
+        TQ[input.dataset.tsl] = value;
         if (TQ.to <= TQ.from) TQ.to = Math.min(250, TQ.from + 1);
         LS.set('nw_ts_from', TQ.from);
         LS.set('nw_ts_to', TQ.to);
-        re();
+        pattern();
       })
   );
   document.querySelectorAll('[data-tsq]').forEach(
-    b =>
-      (b.onclick = () => {
-        const [a, c] = b.dataset.tsq.split('-').map(Number);
+    button =>
+      (button.onclick = () => {
+        const [a, c] = button.dataset.tsq.split('-').map(Number);
         TQ.from = a;
         TQ.to = c;
         LS.set('nw_ts_from', a);
         LS.set('nw_ts_to', c);
-        re();
+        pattern();
       })
   );
   document.querySelectorAll('[data-tsres]').forEach(
-    c =>
-      (c.onchange = () => {
-        TQ.research = c.checked;
+    checkbox =>
+      (checkbox.onchange = () => {
+        TQ.research = checkbox.checked;
         LS.set('nw_ts_res', TQ.research);
-        re();
+        pattern();
       })
   );
   document.querySelectorAll('[data-tsall]').forEach(
-    b =>
-      (b.onclick = () => {
+    button =>
+      (button.onclick = () => {
         TQ.all = true;
-        re();
+        pattern();
       })
   );
   document.querySelectorAll('[data-crgo]').forEach(
-    a =>
-      (a.onclick = e => {
-        e.preventDefault();
-        CQ.sel = a.dataset.crgo;
+    link =>
+      (link.onclick = event => {
+        event.preventDefault();
+        CQ.sel = link.dataset.crgo;
         CQ.all = true;
         LS.set('nw_craft_sel', CQ.sel);
         openView('craft');
@@ -13634,7 +13674,7 @@ function tsEvents() {
 /* =====================================================================================================
    security.js - the owner's Security tab in Admin: login log, blocked users, copy watch (sites that
    reused the code), and the helper worker's version. Reads and writes through the worker (/own).
-   Last edited: 29 Nov 2026 - tidied layout and added notes.
+   Last edited: 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 29 Nov 2026 - tidied layout and added notes.
    ===================================================================================================== */
 
 let SECD = null,
@@ -13648,19 +13688,19 @@ async function secLoad(force) {
   SECERR = '';
   try {
     SECD = await ownerApi('sec_get');
-  } catch (e) {
-    SECERR = e.message;
+  } catch (error) {
+    SECERR = error.message;
   }
   SECLOAD = false;
   if (current?.kind === 'view' && current.v === 'admin' && ADMTAB === 'security') openView('admin', false);
 }
 // Readable date and time.
-const secWhen = t => {
-  const d = new Date(t);
+const secWhen = time => {
+  const date = new Date(time);
   return (
-    d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) +
+    date.toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) +
     ' ' +
-    d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
+    date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
   );
 };
 const SECWHAT = {
@@ -13708,42 +13748,42 @@ function secHTML() {
       : '<p class="dimtx">Checking your settings&hellip;</p>';
   }
   const H = SECD.health || [],
-    bad = H.filter(h => h.state === 'missing').length,
-    warn = H.filter(h => h.state === 'warn').length;
+    bad = H.filter(entry => entry.state === 'missing').length,
+    warn = H.filter(entry => entry.state === 'warn').length;
   const ed = Object.entries(SECD.editors || {}),
     bl = Object.entries(SECD.blocked || {});
   const q = SECQ.log.trim().toLowerCase();
   const log = (SECD.audit || []).filter(
-    a =>
+    entry =>
       !q ||
-      (a.name + ' ' + a.id + ' ' + a.what + ' ' + secWhat(a.what) + ' ' + a.detail).toLowerCase().includes(q)
+      (entry.name + ' ' + entry.id + ' ' + entry.what + ' ' + secWhat(entry.what) + ' ' + entry.detail).toLowerCase().includes(q)
   );
-  const logins = (SECD.audit || []).filter(a => a.what === 'login');
+  const logins = (SECD.audit || []).filter(entry => entry.what === 'login');
   const people = {};
-  logins.forEach(a => {
-    if (!people[a.id]) people[a.id] = { name: a.name, last: a.at, n: 0 };
-    people[a.id].n++;
+  logins.forEach(login => {
+    if (!people[login.id]) people[login.id] = { name: login.name, last: login.at, n: 0 };
+    people[login.id].n++;
   });
   return `<div class="secgrid">
   <section class="slot secbox"><h3>&#129658; Settings check <span class="secsum ${bad ? 'bad' : warn ? 'warn' : 'ok'}">${bad ? bad + ' missing' : warn ? warn + ' to check' : 'All good'}</span></h3>
     <p class="dimtx small">What the helper (Version ${SECD.version}) can see in its Cloudflare settings. It shows set or missing only, never the secret values themselves.</p>
-    <div class="tw"><table><tbody>${H.map(h => {
-      const [ic, cl, tx] = SECBADGE[h.state] || SECBADGE.optional;
-      return `<tr><td><span class="secst ${cl}" title="${tx}">${ic}</span></td><td><b>${esc(h.label)}</b><div class="dimtx tiny">${esc(h.note || '')}</div></td></tr>`;
+    <div class="tw"><table><tbody>${H.map(entry => {
+      const [icon, cl, tx] = SECBADGE[entry.state] || SECBADGE.optional;
+      return `<tr><td><span class="secst ${cl}" title="${tx}">${icon}</span></td><td><b>${esc(entry.label)}</b><div class="dimtx tiny">${esc(entry.note || '')}</div></td></tr>`;
     }).join('')}</tbody></table></div>
     <button class="mini" data-sec="refresh">&#8635; Check again</button></section>
 
   <section class="slot secbox"><h3>&#128101; Who has access</h3>
     <div class="tw"><table><thead><tr><th>Account</th><th>Access</th><th></th></tr></thead><tbody>
-      ${(SECD.owners || []).map(id => `<tr><td>${esc((people[id] || {}).name || 'Site owner')}<div class="dimtx tiny">${esc(id)}</div></td><td><span class="role-o">Owner</span></td><td class="dimtx tiny">Set in Cloudflare (OWNER_DISCORD_ID)</td></tr>`).join('')}
-      ${ed.map(([id, v]) => `<tr><td>${esc(v.name || id)}<div class="dimtx tiny">${esc(id)}</div></td><td>Editor: ${esc((v.roles || []).join(', '))}</td><td><button class="mini danger" data-sec="revoke" data-id="${esc(id)}" data-name="${esc(v.name || id)}">Remove access</button></td></tr>`).join('')}
+      ${(SECD.owners || []).map(owner => `<tr><td>${esc((people[owner] || {}).name || 'Site owner')}<div class="dimtx tiny">${esc(owner)}</div></td><td><span class="role-o">Owner</span></td><td class="dimtx tiny">Set in Cloudflare (OWNER_DISCORD_ID)</td></tr>`).join('')}
+      ${ed.map(([id, value]) => `<tr><td>${esc(value.name || id)}<div class="dimtx tiny">${esc(id)}</div></td><td>Editor: ${esc((value.roles || []).join(', '))}</td><td><button class="mini danger" data-sec="revoke" data-id="${esc(id)}" data-name="${esc(value.name || id)}">Remove access</button></td></tr>`).join('')}
       ${ed.length ? '' : '<tr><td colspan="3" class="dimtx">No editors yet. Add them on the Editors tab.</td></tr>'}
     </tbody></table></div></section>
 
   <section class="slot secbox"><h3>&#128683; Blocked accounts</h3>
     <p class="dimtx small">A blocked Discord account can still read the site, but can't send ideas or problems, suggest changes, submit loadouts or save favourites.</p>
     <div class="secform"><input id="secbid" placeholder="Discord ID (17–20 digits)" inputmode="numeric"><input id="secbname" placeholder="Name (for your reference)"><input id="secbwhy" placeholder="Reason (optional)"><button class="mini go" data-sec="block">Block</button></div>
-    <div class="tw"><table><tbody>${bl.length ? bl.map(([id, v]) => `<tr><td><b>${esc(v.name || id)}</b><div class="dimtx tiny">${esc(id)} &middot; blocked ${secWhen(v.at)}${v.why ? ' &middot; ' + esc(v.why) : ''}</div></td><td><button class="mini" data-sec="unblock" data-id="${esc(id)}">Unblock</button></td></tr>`).join('') : '<tr><td class="dimtx">Nobody is blocked.</td></tr>'}</tbody></table></div></section>
+    <div class="tw"><table><tbody>${bl.length ? bl.map(([id, value]) => `<tr><td><b>${esc(value.name || id)}</b><div class="dimtx tiny">${esc(id)} &middot; blocked ${secWhen(value.at)}${value.why ? ' &middot; ' + esc(value.why) : ''}</div></td><td><button class="mini" data-sec="unblock" data-id="${esc(id)}">Unblock</button></td></tr>`).join('') : '<tr><td class="dimtx">Nobody is blocked.</td></tr>'}</tbody></table></div></section>
 
   <section class="slot secbox"><h3>&#128682; Sign everyone out</h3>
     <p class="small">Use this if you think someone's login was misused or a secret leaked. Every account, yours too, is logged out at once and has to log in with Discord again. Nothing else is lost: favourites, roles and suggestions stay.</p>
@@ -13752,8 +13792,8 @@ function secHTML() {
     <h3 style="margin-top:16px">&#9201; Limits on each account</h3>
     <div class="tw"><table><tbody>${Object.entries(SECD.limits || {})
       .map(
-        ([k, [n, s]]) =>
-          `<tr><td>${{ favs: 'Saving favourites', feedback: 'Ideas and problems', editor: 'Suggested changes', submit: 'Loadout submissions' }[k] || k}</td><td>${n} every ${s >= 3600 ? s / 3600 + ' hour' + (s > 3600 ? 's' : '') : s / 60 + ' minutes'}</td></tr>`
+        ([key, [value, value2]]) =>
+          `<tr><td>${{ favs: 'Saving favourites', feedback: 'Ideas and problems', editor: 'Suggested changes', submit: 'Loadout submissions' }[key] || key}</td><td>${value} every ${value2 >= 3600 ? value2 / 3600 + ' hour' + (value2 > 3600 ? 's' : '') : value2 / 60 + ' minutes'}</td></tr>`
       )
       .join('')}</tbody></table></div></section>
   </div>
@@ -13764,8 +13804,8 @@ function secHTML() {
     ${
       Object.entries(SECD.copies || {})
         .map(
-          ([h, v]) =>
-            `<tr><td><b>${esc(h)}</b>${v.page ? `<div class="dimtx tiny">${esc(v.page)}</div>` : ''}</td><td class="nowrap">${secWhen(v.first)}</td><td class="nowrap">${secWhen(v.last)}</td><td>${v.hours || 1}</td></tr>`
+          ([key, value]) =>
+            `<tr><td><b>${esc(key)}</b>${value.page ? `<div class="dimtx tiny">${esc(value.page)}</div>` : ''}</td><td class="nowrap">${secWhen(value.first)}</td><td class="nowrap">${secWhen(value.last)}</td><td>${value.hours || 1}</td></tr>`
         )
         .join('') || '<tr><td colspan="4" class="dimtx">No copies seen.</td></tr>'
     }
@@ -13779,8 +13819,8 @@ function secHTML() {
       log
         .slice(0, SECQ.all ? log.length : 60)
         .map(
-          a =>
-            `<tr><td class="nowrap">${secWhen(a.at)}</td><td>${esc(a.name)}<div class="dimtx tiny">${esc(a.id)}</div></td><td>${esc(secWhat(a.what))}</td><td class="small">${esc(a.detail || '')}</td></tr>`
+          entry =>
+            `<tr><td class="nowrap">${secWhen(entry.at)}</td><td>${esc(entry.name)}<div class="dimtx tiny">${esc(entry.id)}</div></td><td>${esc(secWhat(entry.what))}</td><td class="small">${esc(entry.detail || '')}</td></tr>`
         )
         .join('') || '<tr><td colspan="4" class="dimtx">Nothing logged yet.</td></tr>'
     }
@@ -13793,14 +13833,14 @@ function secEvents() {
       await fn();
       if (okMsg) toast(okMsg);
       await secLoad(true);
-    } catch (e) {
-      toast(e.message);
+    } catch (error) {
+      toast(error.message);
     }
   };
   document.querySelectorAll('[data-sec]').forEach(
-    b =>
-      (b.onclick = () => {
-        const a = b.dataset.sec;
+    button =>
+      (button.onclick = () => {
+        const a = button.dataset.sec;
         if (a === 'refresh') busy(async () => {}, 'Checked');
         if (a === 'block') {
           const id = document.getElementById('secbid').value.trim();
@@ -13818,13 +13858,13 @@ function secEvents() {
             'Blocked'
           );
         }
-        if (a === 'unblock') busy(() => ownerApi('sec_unblock', { id: b.dataset.id }), 'Unblocked');
+        if (a === 'unblock') busy(() => ownerApi('sec_unblock', { id: button.dataset.id }), 'Unblocked');
         if (a === 'revoke') {
-          if (!confirmInline(b, `Remove ${b.dataset.name}'s editor access?`)) return;
-          busy(() => ownerApi('sec_revoke', { id: b.dataset.id }), 'Access removed');
+          if (!confirmInline(button, `Remove ${button.dataset.name}'s editor access?`)) return;
+          busy(() => ownerApi('sec_revoke', { id: button.dataset.id }), 'Access removed');
         }
         if (a === 'signout') {
-          if (!confirmInline(b, 'Really sign everyone out, you included?')) return;
+          if (!confirmInline(button, 'Really sign everyone out, you included?')) return;
           ownerApi('sec_signout')
             .then(() => {
               toast('Everyone has been signed out. Log in again with Discord.');
@@ -13834,11 +13874,11 @@ function secEvents() {
             .catch(e => toast(e.message));
         }
         if (a === 'clearlog') {
-          if (!confirmInline(b, 'Clear the whole activity log?')) return;
+          if (!confirmInline(button, 'Clear the whole activity log?')) return;
           busy(() => ownerApi('sec_clearlog'), 'Log cleared');
         }
         if (a === 'clearcopies') {
-          if (!confirmInline(b, 'Clear the list of copies?')) return;
+          if (!confirmInline(button, 'Clear the list of copies?')) return;
           busy(() => ownerApi('sec_clearcopies'), 'List cleared');
         }
         if (a === 'logall') {
@@ -13847,16 +13887,16 @@ function secEvents() {
         }
       })
   );
-  const q = document.getElementById('seclogq');
-  if (q)
-    q.oninput = () => {
-      SECQ.log = q.value;
-      const pos = q.selectionStart;
+  const element = document.getElementById('seclogq');
+  if (element)
+    element.oninput = () => {
+      SECQ.log = element.value;
+      const pos = element.selectionStart;
       openView('admin', false);
-      const n = document.getElementById('seclogq');
-      if (n) {
-        n.focus();
-        n.setSelectionRange(pos, pos);
+      const innerElement = document.getElementById('seclogq');
+      if (innerElement) {
+        innerElement.focus();
+        innerElement.setSelectionRange(pos, pos);
       }
     };
 }
@@ -13882,7 +13922,7 @@ function confirmInline(btn, msg) {
 /* =====================================================================================================
    talk.js - comments and star ratings under builds and pages (talkSlot / talkMount), plus the owner's
    moderation list. Stored on the helper worker (/talk).
-   Last edited: 29 Nov 2026 - tidied layout and added notes.
+   Last edited: 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 29 Nov 2026 - tidied layout and added notes.
    ===================================================================================================== */
 
 let TALKSUM = null,
@@ -13890,16 +13930,16 @@ let TALKSUM = null,
 const TALK = {}; // target -> loaded data
 // Send a request to the helper worker's /talk endpoint (comments and ratings).
 async function talkApi(body) {
-  const r = await fetch(CFG.worker + '/talk', {
+  const response = await fetch(CFG.worker + '/talk', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ pass: (typeof dPass === 'function' && dPass()) || undefined, ...body })
   });
   let d = {};
   try {
-    d = await r.json();
-  } catch (e) {}
-  if (!r.ok) throw Object.assign(new Error(d.error || 'error ' + r.status), { status: r.status });
+    d = await response.json();
+  } catch (error) {}
+  if (!response.ok) throw Object.assign(new Error(d.error || 'error ' + response.status), { status: response.status });
   return d;
 }
 // True when the site has a helper worker, so comments can be shown.
@@ -13909,8 +13949,8 @@ function talkSummary() {
   if (!talkOn() || (TALKSUM && Date.now() - TALKSUMAT < 180000)) return;
   TALKSUMAT = Date.now();
   talkApi({ op: 'summary' })
-    .then(d => {
-      TALKSUM = d.items || {};
+    .then(result => {
+      TALKSUM = result.items || {};
       if (current && current.kind === 'view' && current.v === 'builds') openView('builds', false);
     })
     .catch(() => {
@@ -13919,9 +13959,9 @@ function talkSummary() {
 }
 // Small star / comment count badge for a build card.
 function talkBadge(target) {
-  const s = TALKSUM && TALKSUM[target];
-  if (!s || (!s.n && !s.c)) return '';
-  return `<span class="talkbadge">${s.n ? `<span class="stars-s" title="${s.avg} out of 5 from ${s.n} rating${s.n > 1 ? 's' : ''}">&#9733; ${(+s.avg).toFixed(1)} <i>(${s.n})</i></span>` : ''}${s.c ? `<span title="${s.c} comment${s.c > 1 ? 's' : ''}">&#128172; ${s.c}</span>` : ''}</span>`;
+  const summary = TALKSUM && TALKSUM[target];
+  if (!summary || (!summary.n && !summary.c)) return '';
+  return `<span class="talkbadge">${summary.n ? `<span class="stars-s" title="${summary.avg} out of 5 from ${summary.n} rating${summary.n > 1 ? 's' : ''}">&#9733; ${(+summary.avg).toFixed(1)} <i>(${summary.n})</i></span>` : ''}${summary.c ? `<span title="${summary.c} comment${summary.c > 1 ? 's' : ''}">&#128172; ${summary.c}</span>` : ''}</span>`;
 }
 /* the widget: a placeholder that fills itself in */
 function talkSlot(target, title) {
@@ -13931,29 +13971,29 @@ function talkSlot(target, title) {
 }
 // Find every comments box on the page and load its comments.
 function talkMount(root) {
-  (root || document).querySelectorAll('section.talk[data-talk]').forEach(el => {
-    const t = el.dataset.talk;
-    if (el.dataset.mounted === t) return;
-    el.dataset.mounted = t;
-    talkApi({ op: 'get', target: t })
-      .then(d => {
-        TALK[t] = d;
-        talkRender(el);
+  (root || document).querySelectorAll('section.talk[data-talk]').forEach(element => {
+    const talkKey = element.dataset.talk;
+    if (element.dataset.mounted === talkKey) return;
+    element.dataset.mounted = talkKey;
+    talkApi({ op: 'get', target: talkKey })
+      .then(result => {
+        TALK[talkKey] = result;
+        talkRender(element);
       })
       .catch(e => {
-        el.innerHTML =
+        element.innerHTML =
           e.status === 503 ? '' : `<p class="dimtx small">Couldn't load comments (${esc(e.message)}).</p>`;
       });
   });
 }
 // "5 min ago" style time text.
-function talkAgo(t) {
-  const s = (Date.now() - t) / 1000;
-  if (s < 60) return 'just now';
-  if (s < 3600) return Math.floor(s / 60) + ' min ago';
-  if (s < 86400) return Math.floor(s / 3600) + ' h ago';
-  if (s < 86400 * 30) return Math.floor(s / 86400) + ' d ago';
-  return new Date(t).toLocaleDateString();
+function talkAgo(time) {
+  const seconds = (Date.now() - time) / 1000;
+  if (seconds < 60) return 'just now';
+  if (seconds < 3600) return Math.floor(seconds / 60) + ' min ago';
+  if (seconds < 86400) return Math.floor(seconds / 3600) + ' h ago';
+  if (seconds < 86400 * 30) return Math.floor(seconds / 86400) + ' d ago';
+  return new Date(time).toLocaleDateString();
 }
 // Discord avatar picture for a comment.
 function talkAv(c) {
@@ -13962,22 +14002,22 @@ function talkAv(c) {
     : `<span class="talkav none">${esc((c.name || '?')[0].toUpperCase())}</span>`;
 }
 // Draw the comments and rating box for one page or build.
-function talkRender(el) {
-  const t = el.dataset.talk,
-    d = TALK[t];
+function talkRender(element) {
+  const talkKey = element.dataset.talk,
+    d = TALK[talkKey];
   if (!d) return;
   const u = typeof dUser === 'function' ? dUser() : null;
   const stars = n =>
     [1, 2, 3, 4, 5]
       .map(
-        i =>
-          `<button type="button" class="star ${i <= n ? 'on' : ''}" data-talkrate="${i}" aria-label="${i} star${i > 1 ? 's' : ''}" title="${u ? (d.mine === i ? 'Click again to remove your rating' : 'Rate ' + i + ' out of 5') : 'Log in with Discord to rate'}">&#9733;</button>`
+        index =>
+          `<button type="button" class="star ${index <= n ? 'on' : ''}" data-talkrate="${index}" aria-label="${index} star${index > 1 ? 's' : ''}" title="${u ? (d.mine === index ? 'Click again to remove your rating' : 'Rate ' + index + ' out of 5') : 'Log in with Discord to rate'}">&#9733;</button>`
       )
       .join('');
   const avg = d.n
-    ? `<span class="stars-big" aria-label="${d.avg} out of 5">${[1, 2, 3, 4, 5].map(i => `<span class="${i <= Math.round(d.avg) ? 'on' : ''}">&#9733;</span>`).join('')}</span> <b>${(+d.avg).toFixed(1)}</b> <span class="dimtx">from ${d.n} rating${d.n > 1 ? 's' : ''}</span>`
+    ? `<span class="stars-big" aria-label="${d.avg} out of 5">${[1, 2, 3, 4, 5].map(index => `<span class="${index <= Math.round(d.avg) ? 'on' : ''}">&#9733;</span>`).join('')}</span> <b>${(+d.avg).toFixed(1)}</b> <span class="dimtx">from ${d.n} rating${d.n > 1 ? 's' : ''}</span>`
     : '<span class="dimtx">No ratings yet</span>';
-  el.innerHTML = `<h2>Ratings and comments</h2>
+  element.innerHTML = `<h2>Ratings and comments</h2>
     <div class="talkrate"><div>${avg}</div><div class="talkmine"><span class="fl">${u ? (d.mine ? 'Your rating' : 'Rate it') : 'Rate it'}</span><span class="starrow">${stars(d.mine || 0)}</span></div></div>
     ${
       u
@@ -13989,40 +14029,40 @@ function talkRender(el) {
       d.comments.length
         ? d.comments
             .map(
-              c => `<div class="talkc" data-cid="${c.id}">${talkAv(c)}<div class="talkb">
-        <div class="talkh"><b>${esc(c.name)}</b><span class="dimtx tiny">${talkAgo(c.at)}</span>
-          <span class="talkact">${u && (c.uid === u.id || d.owner) ? `<button class="linkbtn" data-talkdel="${c.id}">Delete</button>` : ''}${u && c.uid !== u.id ? `<button class="linkbtn" data-talkrep="${c.id}">Report</button>` : ''}</span></div>
-        <div class="talktext">${esc(c.body).replace(/\n/g, '<br>')}</div></div></div>`
+              comment => `<div class="talkc" data-cid="${comment.id}">${talkAv(comment)}<div class="talkb">
+        <div class="talkh"><b>${esc(comment.name)}</b><span class="dimtx tiny">${talkAgo(comment.at)}</span>
+          <span class="talkact">${u && (comment.uid === u.id || d.owner) ? `<button class="linkbtn" data-talkdel="${comment.id}">Delete</button>` : ''}${u && comment.uid !== u.id ? `<button class="linkbtn" data-talkrep="${comment.id}">Report</button>` : ''}</span></div>
+        <div class="talktext">${esc(comment.body).replace(/\n/g, '<br>')}</div></div></div>`
             )
             .join('')
         : '<p class="dimtx">No comments yet. Be the first.</p>'
     }</div>
     <p class="dimtx tiny">Comments are public and show your Discord display name and picture. Be kind: the site owner removes anything abusive.</p>`;
-  talkEvents(el);
+  talkEvents(element);
 }
 // Wire up posting, rating, editing and deleting comments.
-function talkEvents(el) {
-  const t = el.dataset.talk,
-    d = TALK[t];
-  const box = el.querySelector('[data-talkbox]'),
-    cnt = el.querySelector('[data-talkcount]');
+function talkEvents(element) {
+  const talkKey = element.dataset.talk,
+    d = TALK[talkKey];
+  const box = element.querySelector('[data-talkbox]'),
+    cnt = element.querySelector('[data-talkcount]');
   if (box)
     box.oninput = () => {
       cnt.textContent = box.value.length + ' / 1000';
     };
-  const post = el.querySelector('[data-talkpost]');
+  const post = element.querySelector('[data-talkpost]');
   if (post)
     post.onclick = () => {
-      const v = box.value.trim();
-      if (v.length < 2) {
+      const value = box.value.trim();
+      if (value.length < 2) {
         toast('Write a little more first');
         return;
       }
       post.disabled = true;
-      talkApi({ op: 'add', target: t, body: v })
-        .then(r => {
-          d.comments.unshift(r.comment);
-          talkRender(el);
+      talkApi({ op: 'add', target: talkKey, body: value })
+        .then(result => {
+          d.comments.unshift(result.comment);
+          talkRender(element);
           toast('Comment posted');
           TALKSUMAT = 0;
         })
@@ -14031,54 +14071,54 @@ function talkEvents(el) {
           post.disabled = false;
         });
     };
-  el.querySelectorAll('[data-talkrate]').forEach(
-    b =>
-      (b.onclick = () => {
+  element.querySelectorAll('[data-talkrate]').forEach(
+    button =>
+      (button.onclick = () => {
         if (!(typeof dUser === 'function' && dUser())) {
           toast('Log in with Discord to rate');
           return;
         }
-        const n = +b.dataset.talkrate,
+        const n = +button.dataset.talkrate,
           st = d.mine === n ? 0 : n;
-        talkApi({ op: 'rate', target: t, stars: st })
-          .then(r => {
-            Object.assign(d, { avg: r.avg, n: r.n, mine: r.mine });
-            talkRender(el);
+        talkApi({ op: 'rate', target: talkKey, stars: st })
+          .then(result => {
+            Object.assign(d, { avg: result.avg, n: result.n, mine: result.mine });
+            talkRender(element);
             toast(st ? `Rated ${st} out of 5` : 'Rating removed');
             TALKSUMAT = 0;
           })
           .catch(e => toast(e.message));
       })
   );
-  el.querySelectorAll('[data-talkdel]').forEach(
-    b =>
-      (b.onclick = () => {
-        if (b.dataset.armed !== '1') {
-          b.dataset.armed = '1';
-          b.textContent = 'Click again to delete';
+  element.querySelectorAll('[data-talkdel]').forEach(
+    button =>
+      (button.onclick = () => {
+        if (button.dataset.armed !== '1') {
+          button.dataset.armed = '1';
+          button.textContent = 'Click again to delete';
           return;
         }
-        talkApi({ op: 'del', id: +b.dataset.talkdel })
+        talkApi({ op: 'del', id: +button.dataset.talkdel })
           .then(() => {
-            d.comments = d.comments.filter(c => c.id !== +b.dataset.talkdel);
-            talkRender(el);
+            d.comments = d.comments.filter(comment => comment.id !== +button.dataset.talkdel);
+            talkRender(element);
             toast('Comment deleted');
             TALKSUMAT = 0;
           })
           .catch(e => toast(e.message));
       })
   );
-  el.querySelectorAll('[data-talkrep]').forEach(
-    b =>
-      (b.onclick = () => {
-        if (b.dataset.armed !== '1') {
-          b.dataset.armed = '1';
-          b.textContent = 'Report to the site owner?';
+  element.querySelectorAll('[data-talkrep]').forEach(
+    button =>
+      (button.onclick = () => {
+        if (button.dataset.armed !== '1') {
+          button.dataset.armed = '1';
+          button.textContent = 'Report to the site owner?';
           return;
         }
-        talkApi({ op: 'report', id: +b.dataset.talkrep })
+        talkApi({ op: 'report', id: +button.dataset.talkrep })
           .then(() => {
-            b.replaceWith(
+            button.replaceWith(
               Object.assign(document.createElement('span'), {
                 className: 'dimtx tiny',
                 textContent: 'Reported, thanks'
@@ -14096,8 +14136,8 @@ let TALKMOD = null,
 function talkModHTML() {
   if (!TALKMOD) {
     talkApi({ op: 'mod' })
-      .then(d => {
-        TALKMOD = d.comments || [];
+      .then(result => {
+        TALKMOD = result.comments || [];
       })
       .catch(e => {
         TALKMOD = [];
@@ -14110,16 +14150,16 @@ function talkModHTML() {
   }
   if (TALKMODERR)
     return `<p class="bad">${esc(TALKMODERR)}${/switched on/.test(TALKMODERR) ? ' Add the D1 database binding (DB → nw-vault-talk) to the helper in Cloudflare.' : ''}</p>`;
-  const where = t =>
-    t.startsWith('note:')
-      ? `<a class="wl" data-note="${esc(t.slice(5))}">${esc(t.slice(5))}</a>`
-      : `Community loadout ${esc(t.slice(3))}`;
+  const where = text =>
+    text.startsWith('note:')
+      ? `<a class="wl" data-note="${esc(text.slice(5))}">${esc(text.slice(5))}</a>`
+      : `Community loadout ${esc(text.slice(3))}`;
   return `<p class="dimtx small">Newest comments first, with anything people reported at the top. Deleting removes it for everyone.</p>
   <div class="tw"><table><thead><tr><th>When</th><th>Who</th><th>Where</th><th>Comment</th><th></th></tr></thead><tbody>
   ${
     TALKMOD.map(
-      c => `<tr class="${c.reports ? 'talkreported' : ''}"><td class="nowrap">${talkAgo(c.at)}</td><td>${esc(c.name)}<div class="dimtx tiny">${esc(c.uid)}</div></td><td class="small">${where(c.target)}</td>
-    <td class="small">${c.reports ? `<b class="bad">${c.reports} report${c.reports > 1 ? 's' : ''}</b> ` : ''}${esc(c.body)}</td><td><button class="mini danger" data-moddel="${c.id}">Delete</button></td></tr>`
+      entry => `<tr class="${entry.reports ? 'talkreported' : ''}"><td class="nowrap">${talkAgo(entry.at)}</td><td>${esc(entry.name)}<div class="dimtx tiny">${esc(entry.uid)}</div></td><td class="small">${where(entry.target)}</td>
+    <td class="small">${entry.reports ? `<b class="bad">${entry.reports} report${entry.reports > 1 ? 's' : ''}</b> ` : ''}${esc(entry.body)}</td><td><button class="mini danger" data-moddel="${entry.id}">Delete</button></td></tr>`
     ).join('') || '<tr><td colspan="5" class="dimtx">No comments yet.</td></tr>'
   }
   </tbody></table></div>`;
@@ -14127,16 +14167,16 @@ function talkModHTML() {
 // Owner: delete buttons in the moderation list.
 function talkModEvents() {
   document.querySelectorAll('[data-moddel]').forEach(
-    b =>
-      (b.onclick = () => {
-        if (b.dataset.armed !== '1') {
-          b.dataset.armed = '1';
-          b.textContent = 'Click again';
+    button =>
+      (button.onclick = () => {
+        if (button.dataset.armed !== '1') {
+          button.dataset.armed = '1';
+          button.textContent = 'Click again';
           return;
         }
-        talkApi({ op: 'del', id: +b.dataset.moddel })
+        talkApi({ op: 'del', id: +button.dataset.moddel })
           .then(() => {
-            TALKMOD = TALKMOD.filter(c => c.id !== +b.dataset.moddel);
+            TALKMOD = TALKMOD.filter(entry => entry.id !== +button.dataset.moddel);
             openView('admin', false);
             toast('Comment deleted');
           })
@@ -14165,9 +14205,14 @@ function talkModEvents() {
    - applySiteCfg  writes the styles and texts onto the page; runs again after every page change (MutationObserver)
    - seFilterList / seMatch   the quick filter buttons and their rules
    - siteEditHTML / siteEditEvents   the Admin > Site editor tab
-   Last edited: 2026/11/30 17:15 - popups can be edited: the builder's slot popup and option lists stay open while editing, clicks
+   Last edited: 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 2026/11/30 17:15 - popups can be edited: the builder's slot popup and option lists stay open while editing, clicks
      in Select mode no longer close them, and text changes apply inside popups too. (Before: 29 Nov 2026, new Site editor.)
    ===================================================================================================================== */
+
+/* ---------------- DATA KEYS ----------------
+   Saved changes are plain objects: sel (CSS selector of the element), page, props (style changes), note, text. When this file reads game data it uses the
+   one-letter keys explained at the top of items.js and gear.js (n name, t type, s slot ...).
+   -------------------------------------------- */
 
 let SITECFG = { styles: [], texts: [], filters: [] },
   SE = null, // editor state while editing, null otherwise
@@ -14223,9 +14268,9 @@ function seNorm(c) {
 async function loadSiteCfg() {
   if (CFG.worker)
     try {
-      const r = await fetch(CFG.worker + '/siteconfig', { cache: 'no-cache' });
-      if (r.ok) SITECFG = seNorm(await r.json());
-    } catch (e) {}
+      const response = await fetch(CFG.worker + '/siteconfig', { cache: 'no-cache' });
+      if (response.ok) SITECFG = seNorm(await response.json());
+    } catch (error) {}
   const main = document.getElementById('main');
   if (main && !main.__seObs) {
     let queued = false;
@@ -14240,7 +14285,7 @@ async function loadSiteCfg() {
     main.__seObs.observe(main, { childList: true, subtree: true });
     // popups (the builder's slot popup, option lists) live outside the main area: watch those too
     new MutationObserver(ms => {
-      if (queued || ms.every(m => m.target.closest && m.target.closest('.se-ui'))) return;
+      if (queued || ms.every(entry => entry.target.closest && entry.target.closest('.se-ui'))) return;
       queued = true;
       requestAnimationFrame(() => {
         queued = false;
@@ -14269,24 +14314,24 @@ function applySiteCfg(cfg) {
     document.head.appendChild(tag);
   }
   const css = cfg.styles
-    .map(r => {
-      const body = Object.entries(r.props || {})
-        .map(([k, v]) => `${k}:${v} !important;`)
+    .map(style => {
+      const body = Object.entries(style.props || {})
+        .map(([key, value]) => `${key}:${value} !important;`)
         .join('');
-      return body ? `${seScope(r.sel, r.page)}{${body}}` : '';
+      return body ? `${seScope(style.sel, style.page)}{${body}}` : '';
     })
     .join('\n');
   if (tag.textContent !== css) tag.textContent = css;
-  const pg = sePage();
-  for (const t of cfg.texts) {
-    if (t.page && t.page !== pg) continue;
+  const page = sePage();
+  for (const text of cfg.texts) {
+    if (text.page && text.page !== page) continue;
     let els = [];
     try {
-      els = document.querySelectorAll(t.sel);
-    } catch (e) {}
-    els.forEach(el => {
-      if (el.isContentEditable) return; // being edited right now
-      if (el.textContent !== t.text) el.textContent = t.text;
+      els = document.querySelectorAll(text.sel);
+    } catch (error) {}
+    els.forEach(element => {
+      if (element.isContentEditable) return; // being edited right now
+      if (element.textContent !== text.text) element.textContent = text.text;
     });
   }
   if (SE) seDrawBox();
@@ -14297,32 +14342,32 @@ function applySiteCfg(cfg) {
 // The filter buttons for one place ("items" or "builder"), optionally only those for one slot.
 function seFilterList(where, slot) {
   return SITECFG.filters.filter(
-    f => (f.where === 'both' || f.where === where) && (!slot || !f.slot || f.slot === slot || (f.slot === 'Weapon' && slot === 'Shield'))
+    filter => (filter.where === 'both' || filter.where === where) && (!slot || !filter.slot || filter.slot === slot || (filter.slot === 'Weapon' && slot === 'Shield'))
   );
 }
 // The value of one item field as text (lists joined), for testing a rule.
-function seField(it, f) {
-  if (f === 'era') return itemEra(it);
-  if (f === 'src') return (it.src || []).join(' | ');
-  if (f === 'p') return (it.p || []).join(' | ');
-  return it[f] == null ? '' : String(it[f]);
+function seField(item, f) {
+  if (f === 'era') return itemEra(item);
+  if (f === 'src') return (item.src || []).join(' | ');
+  if (f === 'p') return (item.p || []).join(' | ');
+  return item[f] == null ? '' : String(item[f]);
 }
 // Does an item pass every rule of a filter? "contains" accepts several words separated by | (any of them).
-function seMatch(it, f) {
-  if (f.slot && it.s !== f.slot) return false;
-  return (f.rules || []).every(r => {
-    const v = seField(it, r.f).toLowerCase(),
-      want = String(r.v || '').toLowerCase();
-    const any = want.split('|').map(x => x.trim()).filter(Boolean);
-    if (r.op === 'has') return !any.length || any.some(x => v.includes(x));
-    if (r.op === 'not') return !any.some(x => v.includes(x));
-    if (r.op === 'is') return any.some(x => v === x);
-    if (r.op === 'min') return parseFloat(v) >= parseFloat(want);
-    if (r.op === 'max') return parseFloat(v) <= parseFloat(want);
+function seMatch(item, f) {
+  if (f.slot && item.s !== f.slot) return false;
+  return (f.rules || []).every(rule => {
+    const value = seField(item, rule.f).toLowerCase(),
+      want = String(rule.v || '').toLowerCase();
+    const any = want.split('|').map(part => part.trim()).filter(Boolean);
+    if (rule.op === 'has') return !any.length || any.some(entry => value.includes(entry));
+    if (rule.op === 'not') return !any.some(entry => value.includes(entry));
+    if (rule.op === 'is') return any.some(entry => value === entry);
+    if (rule.op === 'min') return parseFloat(value) >= parseFloat(want);
+    if (rule.op === 'max') return parseFloat(value) <= parseFloat(want);
     return true;
   });
 }
-const seFilterById = id => SITECFG.filters.find(f => f.id === id);
+const seFilterById = id => SITECFG.filters.find(filter => filter.id === id);
 // Ready-made example offered in Admin when there are no filters yet.
 const SE_EXAMPLE = {
   id: 'mutations',
@@ -14361,16 +14406,16 @@ function seStop() {
   if (typeof pickerClose === 'function') pickerClose(true);
   window.removeEventListener('scroll', seDrawBox, true);
   window.removeEventListener('resize', seDrawBox);
-  document.querySelectorAll('.se-ui').forEach(x => x.remove());
-  document.querySelectorAll('[contenteditable].se-text').forEach(x => {
-    x.contentEditable = 'false';
-    x.classList.remove('se-text');
+  document.querySelectorAll('.se-ui').forEach(element => element.remove());
+  document.querySelectorAll('[contenteditable].se-text').forEach(element => {
+    element.contentEditable = 'false';
+    element.classList.remove('se-text');
   });
   SE = null;
   applySiteCfg();
 }
 // Is this element part of the editor itself (toolbar, popup, outlines)?
-const seIsUI = el => !!(el && el.closest && el.closest('.se-ui'));
+const seIsUI = element => !!(element && element.closest && element.closest('.se-ui'));
 // Remember the draft before a change, so Undo can step back.
 function sePush() {
   SE.undo.push(JSON.stringify(SE.draft));
@@ -14380,16 +14425,16 @@ function sePush() {
 }
 // The toolbar at the bottom of the screen.
 function seToolbar() {
-  let t = document.getElementById('setool');
-  if (!t) {
-    t = document.createElement('div');
-    t.id = 'setool';
-    t.className = 'se-ui';
-    t.setAttribute('role', 'toolbar');
-    t.setAttribute('aria-label', 'Site editor');
-    document.body.appendChild(t);
+  let target = document.getElementById('setool');
+  if (!target) {
+    target = document.createElement('div');
+    target.id = 'setool';
+    target.className = 'se-ui';
+    target.setAttribute('role', 'toolbar');
+    target.setAttribute('aria-label', 'Site editor');
+    document.body.appendChild(target);
   }
-  t.innerHTML = `<b>Site editor</b>
+  target.innerHTML = `<b>Site editor</b>
     <span class="seseg"><button class="${SE.browse ? '' : 'on'}" data-se="select">Select</button><button class="${SE.browse ? 'on' : ''}" data-se="browse">Browse</button></span>
     <span class="dimtx tiny">${SE.browse ? 'Clicks work normally: open another page, or open a popup, then switch back to Select to edit it' : 'Click anything to change it (popups too). Arrow keys nudge it'}</span>
     <span class="setoolr"><span class="dimtx tiny">${SE.dirty ? SE.dirty + ' unsaved change' + (SE.dirty === 1 ? '' : 's') : 'No unsaved changes'}</span>
@@ -14397,7 +14442,7 @@ function seToolbar() {
     <button data-se="discard" ${SE.dirty ? '' : 'disabled'}>Discard</button>
     <button class="go" data-se="save" ${SE.dirty ? '' : 'disabled'}>Save to site</button>
     <button data-se="done">${SE.dirty ? 'Exit without saving' : 'Done'}</button></span>`;
-  t.querySelectorAll('[data-se]').forEach(b => (b.onclick = () => seTool(b.dataset.se, b)));
+  target.querySelectorAll('[data-se]').forEach(button => (button.onclick = () => seTool(button.dataset.se, button)));
 }
 // Toolbar buttons.
 async function seTool(a, btn) {
@@ -14435,15 +14480,15 @@ async function seTool(a, btn) {
     btn.disabled = true;
     btn.textContent = 'Saving...';
     try {
-      const d = await ownerApi('siteconfig_set', { cfg: SE.draft });
-      SITECFG = seNorm(d.cfg);
-      SE_SAVES = d.saves || 0;
+      const reply = await ownerApi('siteconfig_set', { cfg: SE.draft });
+      SITECFG = seNorm(reply.cfg);
+      SE_SAVES = reply.saves || 0;
       SE.draft = JSON.parse(JSON.stringify(SITECFG));
       SE.dirty = 0;
       SE.undo = [];
       toast('Saved: everyone sees it within a minute');
-    } catch (e) {
-      toast('Could not save: ' + e.message);
+    } catch (error) {
+      toast('Could not save: ' + error.message);
     }
     applySiteCfg();
     seToolbar();
@@ -14452,62 +14497,62 @@ async function seTool(a, btn) {
 // Outline whatever the mouse is over (Select mode).
 function seHover(e) {
   if (!SE || SE.browse || seIsUI(e.target)) return;
-  const el = e.target;
-  if (!el || el === document.body || el === document.documentElement) return;
-  let h = document.getElementById('sehov');
-  if (!h) {
-    h = document.createElement('div');
-    h.id = 'sehov';
-    h.className = 'se-ui';
-    document.body.appendChild(h);
+  const element = e.target;
+  if (!element || element === document.body || element === document.documentElement) return;
+  let element2 = document.getElementById('sehov');
+  if (!element2) {
+    element2 = document.createElement('div');
+    element2.id = 'sehov';
+    element2.className = 'se-ui';
+    document.body.appendChild(element2);
   }
-  const r = el.getBoundingClientRect();
-  Object.assign(h.style, { left: r.left + scrollX + 'px', top: r.top + scrollY + 'px', width: r.width + 'px', height: r.height + 'px' });
-  h.dataset.lab = seLabel(el);
+  const rect = element.getBoundingClientRect();
+  Object.assign(element2.style, { left: rect.left + scrollX + 'px', top: rect.top + scrollY + 'px', width: rect.width + 'px', height: rect.height + 'px' });
+  element2.dataset.lab = seLabel(element);
 }
 // A short name for an element, shown on the outline.
-function seLabel(el) {
-  const c = [...el.classList].filter(x => !seSkipCls(x))[0];
-  return el.tagName.toLowerCase() + (c ? '.' + c : '');
+function seLabel(element) {
+  const c = [...element.classList].filter(entry => !seSkipCls(entry))[0];
+  return element.tagName.toLowerCase() + (c ? '.' + c : '');
 }
 // In Select mode, pressing on the page doesn't reach the site at all: no focus change, nothing closes, so popups and option
 // lists stay open while you select things inside them.
-function seDown(e) {
-  if (!SE || SE.browse || seIsUI(e.target) || e.target.isContentEditable) return;
-  e.preventDefault();
-  e.stopPropagation();
+function seDown(event) {
+  if (!SE || SE.browse || seIsUI(event.target) || event.target.isContentEditable) return;
+  event.preventDefault();
+  event.stopPropagation();
 }
 // Clicks in Select mode pick an element instead of doing what they normally do.
-function seClick(e) {
-  if (!SE || SE.browse || seIsUI(e.target)) return;
-  if (e.target.isContentEditable) return; // typing new text
-  e.preventDefault();
-  e.stopPropagation();
-  seSelect(e.target);
+function seClick(event) {
+  if (!SE || SE.browse || seIsUI(event.target)) return;
+  if (event.target.isContentEditable) return; // typing new text
+  event.preventDefault();
+  event.stopPropagation();
+  seSelect(event.target);
 }
 // Arrow keys nudge the selected element (Shift = 10px); Escape clears the selection.
-function seKey(e) {
+function seKey(event) {
   if (!SE || !SE.el || SE.browse) return;
-  if (e.target.closest && (e.target.closest('input, select, textarea') || e.target.isContentEditable)) return;
-  if (e.key === 'Escape') return seSelect(null);
-  const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  if (event.target.closest && (event.target.closest('input, select, textarea') || event.target.isContentEditable)) return;
+  if (event.key === 'Escape') return seSelect(null);
+  const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
   if (!d) return;
-  e.preventDefault();
-  const step = e.shiftKey ? 10 : 1;
-  const r = seRule(true);
-  if (!e.repeat) sePush();
-  r.props.position = 'relative';
-  r.props.left = (parseFloat(r.props.left) || 0) + d[0] * step + 'px';
-  r.props.top = (parseFloat(r.props.top) || 0) + d[1] * step + 'px';
+  event.preventDefault();
+  const step = event.shiftKey ? 10 : 1;
+  const rule = seRule(true);
+  if (!event.repeat) sePush();
+  rule.props.position = 'relative';
+  rule.props.left = (parseFloat(rule.props.left) || 0) + d[0] * step + 'px';
+  rule.props.top = (parseFloat(rule.props.top) || 0) + d[1] * step + 'px';
   applySiteCfg();
   sePopup();
 }
 // Select an element (or nothing).
-function seSelect(el) {
-  SE.el = el;
+function seSelect(element) {
+  SE.el = element;
   document.getElementById('sepop')?.remove();
   document.getElementById('sebox')?.remove();
-  if (!el) return;
+  if (!element) return;
   seDrawBox();
   sePopup();
 }
@@ -14516,27 +14561,27 @@ function seSelect(el) {
 
 // One step of a selector: tag, a naming attribute if it has one, up to two lasting class names, and (for "just this
 // one") its position among same-tag siblings.
-function seStep(e, one) {
-  let s = e.tagName.toLowerCase();
-  if (e.id && /^[a-z][\w-]*$/i.test(e.id)) return { s: '#' + e.id, stop: true };
+function seStep(element, one) {
+  let selector = element.tagName.toLowerCase();
+  if (element.id && /^[a-z][\w-]*$/i.test(element.id)) return { s: '#' + element.id, stop: true };
   for (const a of SE_ATTRS) {
-    const v = a === 'id' ? '' : e.getAttribute(a);
+    const value = a === 'id' ? '' : element.getAttribute(a);
     // a naming attribute singles out one thing (e.g. the Chest card), so it's only used for "just this one"
-    if (one && v && /^[\w|\- .]{1,60}$/.test(v)) return { s: `${s}[${a}="${v}"]`, stop: false };
+    if (one && value && /^[\w|\- .]{1,60}$/.test(value)) return { s: `${selector}[${a}="${value}"]`, stop: false };
   }
-  const cls = [...e.classList].filter(c => /^[a-z][\w-]*$/i.test(c) && !seSkipCls(c)).slice(0, 2);
-  if (cls.length) s += '.' + cls.join('.');
-  if (one && e.parentElement) {
-    const sib = [...e.parentElement.children].filter(x => x.tagName === e.tagName);
-    if (sib.length > 1) s += `:nth-of-type(${sib.indexOf(e) + 1})`;
+  const cls = [...element.classList].filter(entry => /^[a-z][\w-]*$/i.test(entry) && !seSkipCls(entry)).slice(0, 2);
+  if (cls.length) selector += '.' + cls.join('.');
+  if (one && element.parentElement) {
+    const sib = [...element.parentElement.children].filter(entry => entry.tagName === element.tagName);
+    if (sib.length > 1) selector += `:nth-of-type(${sib.indexOf(element) + 1})`;
   }
-  return { s, stop: false };
+  return { s: selector, stop: false };
 }
 // A selector for an element, from the page's main area down (at most 5 steps).
-function seSelector(el, one) {
+function seSelector(element, one) {
   const parts = [];
-  let e = el;
-  for (let i = 0; e && e !== document.body && i < 5; i++) {
+  let e = element;
+  for (let index = 0; e && e !== document.body && index < 5; index++) {
     if (e.id === 'main') {
       parts.unshift('#main');
       break;
@@ -14552,7 +14597,7 @@ function seSelector(el, one) {
 function seCount(sel) {
   try {
     return document.querySelectorAll(sel).length;
-  } catch (e) {
+  } catch (error) {
     return 0;
   }
 }
@@ -14562,21 +14607,21 @@ function seTarget() {
 }
 // The draft rule for the selected element (made if missing when make is true).
 function seRule(make) {
-  const t = seTarget();
-  let r = SE.draft.styles.find(x => x.sel === t.sel && x.page === t.page);
+  const target = seTarget();
+  let r = SE.draft.styles.find(style => style.sel === target.sel && style.page === target.page);
   if (!r && make) {
-    r = { sel: t.sel, page: t.page, props: {}, note: seLabel(SE.el) };
+    r = { sel: target.sel, page: target.page, props: {}, note: seLabel(SE.el) };
     SE.draft.styles.push(r);
   }
   return r;
 }
 // Set (or clear, with an empty value) one property on the selected element.
-function seSet(k, v, push = true) {
+function seSet(key, value, push = true) {
   if (push) sePush();
-  const r = seRule(true);
-  if (v === '' || v == null) delete r.props[k];
-  else r.props[k] = String(v);
-  if (!Object.keys(r.props).length) SE.draft.styles = SE.draft.styles.filter(x => x !== r);
+  const rule = seRule(true);
+  if (value === '' || value == null) delete rule.props[key];
+  else rule.props[key] = String(value);
+  if (!Object.keys(rule.props).length) SE.draft.styles = SE.draft.styles.filter(style => style !== rule);
   applySiteCfg();
 }
 
@@ -14587,50 +14632,50 @@ function seDrawBox() {
   if (!SE || !SE.el) return;
   if (!document.body.contains(SE.el)) {
     // the page was redrawn: find the same element again
-    const t = SE.lastSel && document.querySelector(SE.lastSel);
-    if (!t) return seSelect(null);
-    SE.el = t;
+    const found = SE.lastSel && document.querySelector(SE.lastSel);
+    if (!found) return seSelect(null);
+    SE.el = found;
   }
   SE.lastSel = seSelector(SE.el, true);
-  let b = document.getElementById('sebox');
-  if (!b) {
-    b = document.createElement('div');
-    b.id = 'sebox';
-    b.className = 'se-ui';
-    b.innerHTML =
+  let button = document.getElementById('sebox');
+  if (!button) {
+    button = document.createElement('div');
+    button.id = 'sebox';
+    button.className = 'se-ui';
+    button.innerHTML =
       '<span class="semove" title="Drag to move (or use the arrow keys)" aria-label="Move">&#10021;</span><span class="sesize" title="Drag to resize" aria-label="Resize"></span>';
-    document.body.appendChild(b);
-    seDrag(b.querySelector('.semove'), 'move');
-    seDrag(b.querySelector('.sesize'), 'size');
+    document.body.appendChild(button);
+    seDrag(button.querySelector('.semove'), 'move');
+    seDrag(button.querySelector('.sesize'), 'size');
   }
-  const r = SE.el.getBoundingClientRect();
-  Object.assign(b.style, { left: r.left + scrollX + 'px', top: r.top + scrollY + 'px', width: r.width + 'px', height: r.height + 'px' });
-  const p = document.getElementById('sepop');
-  if (p) sePlace(p);
+  const rect = SE.el.getBoundingClientRect();
+  Object.assign(button.style, { left: rect.left + scrollX + 'px', top: rect.top + scrollY + 'px', width: rect.width + 'px', height: rect.height + 'px' });
+  const element = document.getElementById('sepop');
+  if (element) sePlace(element);
 }
 // Dragging a handle: "move" nudges the element (left/top), "size" sets its width and height.
 function seDrag(h, mode) {
-  h.onpointerdown = e => {
-    e.preventDefault();
-    e.stopPropagation();
-    h.setPointerCapture(e.pointerId);
+  h.onpointerdown = event => {
+    event.preventDefault();
+    event.stopPropagation();
+    h.setPointerCapture(event.pointerId);
     sePush();
-    const r0 = SE.el.getBoundingClientRect(),
+    const rect = SE.el.getBoundingClientRect(),
       rule = seRule(true),
       l0 = parseFloat(rule.props.left) || 0,
       t0 = parseFloat(rule.props.top) || 0,
-      x0 = e.clientX,
-      y0 = e.clientY;
-    h.onpointermove = m => {
-      const dx = Math.round(m.clientX - x0),
-        dy = Math.round(m.clientY - y0);
+      startX = event.clientX,
+      startY = event.clientY;
+    h.onpointermove = innerEvent => {
+      const deltaX = Math.round(innerEvent.clientX - startX),
+        deltaY = Math.round(innerEvent.clientY - startY);
       if (mode === 'move') {
         rule.props.position = 'relative';
-        rule.props.left = l0 + dx + 'px';
-        rule.props.top = t0 + dy + 'px';
+        rule.props.left = l0 + deltaX + 'px';
+        rule.props.top = t0 + deltaY + 'px';
       } else {
-        rule.props.width = Math.max(20, Math.round(r0.width + dx)) + 'px';
-        rule.props.height = Math.max(10, Math.round(r0.height + dy)) + 'px';
+        rule.props.width = Math.max(20, Math.round(rect.width + deltaX)) + 'px';
+        rule.props.height = Math.max(10, Math.round(rect.height + deltaY)) + 'px';
       }
       applySiteCfg();
     };
@@ -14641,40 +14686,40 @@ function seDrag(h, mode) {
   };
 }
 // Put the popup under the selected element (or above it if there's no room below).
-function sePlace(p) {
-  const r = SE.el.getBoundingClientRect(),
+function sePlace(popup) {
+  const rect = SE.el.getBoundingClientRect(),
     w = Math.min(380, innerWidth - 16),
-    below = innerHeight - r.bottom > 300 || r.top < 300;
-  p.style.width = w + 'px';
-  p.style.left = Math.max(8, Math.min(r.left + scrollX, scrollX + innerWidth - w - 8)) + 'px';
-  p.style.top = (below ? r.bottom + scrollY + 8 : Math.max(scrollY + 8, r.top + scrollY - p.offsetHeight - 8)) + 'px';
+    below = innerHeight - rect.bottom > 300 || rect.top < 300;
+  popup.style.width = w + 'px';
+  popup.style.left = Math.max(8, Math.min(rect.left + scrollX, scrollX + innerWidth - w - 8)) + 'px';
+  popup.style.top = (below ? rect.bottom + scrollY + 8 : Math.max(scrollY + 8, rect.top + scrollY - popup.offsetHeight - 8)) + 'px';
 }
 // Turn a colour the page uses (rgb(...)) into #rrggbb for the colour pickers.
 function seHex(c) {
-  const m = String(c).match(/\d+/g);
-  return m && m.length >= 3 ? '#' + m.slice(0, 3).map(x => (+x).toString(16).padStart(2, '0')).join('') : '#000000';
+  const match = String(c).match(/\d+/g);
+  return match && match.length >= 3 ? '#' + match.slice(0, 3).map(entry => (+entry).toString(16).padStart(2, '0')).join('') : '#000000';
 }
 // The popup with everything you can change on the selected element.
 function sePopup() {
   if (!SE || !SE.el) return;
-  const el = SE.el,
-    t = seTarget(),
-    r = seRule(false),
-    pr = (r && r.props) || {},
-    cs = getComputedStyle(el),
-    leaf = !el.children.length && el.textContent.trim().length > 0 && el.textContent.length < 300,
-    txt = SE.draft.texts.find(x => x.sel === t.sel && x.page === t.page);
-  let p = document.getElementById('sepop');
-  if (!p) {
-    p = document.createElement('div');
-    p.id = 'sepop';
-    p.className = 'se-ui gmbox sepop'; // not .gmodal, so closing the builder's popup leaves this one alone
-    p.setAttribute('role', 'dialog');
-    p.setAttribute('aria-label', 'Change this element');
-    document.body.appendChild(p);
+  const element = SE.el,
+    target = seTarget(),
+    rule = seRule(false),
+    pr = (rule && rule.props) || {},
+    computedStyle = getComputedStyle(element),
+    leaf = !element.children.length && element.textContent.trim().length > 0 && element.textContent.length < 300,
+    txt = SE.draft.texts.find(text => text.sel === target.sel && text.page === target.page);
+  let element2 = document.getElementById('sepop');
+  if (!element2) {
+    element2 = document.createElement('div');
+    element2.id = 'sepop';
+    element2.className = 'se-ui gmbox sepop'; // not .gmodal, so closing the builder's popup leaves this one alone
+    element2.setAttribute('role', 'dialog');
+    element2.setAttribute('aria-label', 'Change this element');
+    document.body.appendChild(element2);
   }
-  const all = seCount(seSelector(el, false));
-  p.innerHTML = `<div class="sephead"><b>${esc(seLabel(el))}</b>
+  const all = seCount(seSelector(element, false));
+  element2.innerHTML = `<div class="sephead"><b>${esc(seLabel(element))}</b>
       <span><button class="mini" data-sep="parent" title="Select the box around it">&uarr; Bigger box</button> <button class="mini" data-sep="close" aria-label="Close">&times;</button></span></div>
     <div class="seopts">
       <label><input type="radio" name="seone" value="0" ${SE.one ? '' : 'checked'}> All ${all} like this</label>
@@ -14682,80 +14727,80 @@ function sePopup() {
       <label><input type="checkbox" data-sep="here" ${SE.here ? 'checked' : ''}> Only on this page (${esc(sePage())})</label>
     </div>
     <div class="segrid">${SE_PROPS.map(
-      ([k, lab, ph]) =>
-        `<label><span>${lab}</span><input data-seprop="${k}" value="${esc(pr[k] || '')}" placeholder="${esc(k === 'width' || k === 'height' ? Math.round(parseFloat(cs[k])) + 'px now' : ph)}" spellcheck="false"></label>`
+      ([key, lab, placeholder]) =>
+        `<label><span>${lab}</span><input data-seprop="${key}" value="${esc(pr[key] || '')}" placeholder="${esc(key === 'width' || key === 'height' ? Math.round(parseFloat(computedStyle[key])) + 'px now' : placeholder)}" spellcheck="false"></label>`
     ).join('')}
-      <label><span>Text colour</span><span class="secol"><input type="color" data-secol="color" value="${seHex(pr.color || cs.color)}"><button class="mini" data-seclear="color" ${pr.color ? '' : 'disabled'}>Reset</button></span></label>
-      <label><span>Background</span><span class="secol"><input type="color" data-secol="background" value="${seHex(pr.background || cs.backgroundColor)}"><button class="mini" data-seclear="background" ${pr.background ? '' : 'disabled'}>Reset</button></span></label>
-      <label><span>Text weight</span><select data-seprop="font-weight">${['', '400', '500', '600', '700'].map(v => `<option value="${v}" ${String(pr['font-weight'] || '') === v ? 'selected' : ''}>${v || 'As it was'}</option>`).join('')}</select></label>
-      <label><span>Align text</span><select data-seprop="text-align">${['', 'left', 'center', 'right'].map(v => `<option value="${v}" ${(pr['text-align'] || '') === v ? 'selected' : ''}>${v || 'As it was'}</option>`).join('')}</select></label>
+      <label><span>Text colour</span><span class="secol"><input type="color" data-secol="color" value="${seHex(pr.color || computedStyle.color)}"><button class="mini" data-seclear="color" ${pr.color ? '' : 'disabled'}>Reset</button></span></label>
+      <label><span>Background</span><span class="secol"><input type="color" data-secol="background" value="${seHex(pr.background || computedStyle.backgroundColor)}"><button class="mini" data-seclear="background" ${pr.background ? '' : 'disabled'}>Reset</button></span></label>
+      <label><span>Text weight</span><select data-seprop="font-weight">${['', '400', '500', '600', '700'].map(entry => `<option value="${entry}" ${String(pr['font-weight'] || '') === entry ? 'selected' : ''}>${entry || 'As it was'}</option>`).join('')}</select></label>
+      <label><span>Align text</span><select data-seprop="text-align">${['', 'left', 'center', 'right'].map(entry => `<option value="${entry}" ${(pr['text-align'] || '') === entry ? 'selected' : ''}>${entry || 'As it was'}</option>`).join('')}</select></label>
       <label class="sewide"><span>See-through</span><input type="range" min="0.1" max="1" step="0.05" data-seprop="opacity" value="${pr.opacity || 1}"></label>
     </div>
     ${leaf ? `<div class="setext"><button class="mini" data-sep="text">&#9998; Change the text</button>${txt ? ' <button class="mini" data-sep="untext">Put the old text back</button>' : ''}</div>` : ''}
     <div class="sebtns"><button class="mini" data-sep="hide">${pr.display === 'none' ? 'Show it again' : 'Hide it'}</button>
       ${pr.left || pr.top ? '<button class="mini" data-sep="unmove">Undo moving</button>' : ''}
       <button class="mini" data-sep="reset">Reset this</button></div>
-    <div class="dimtx tiny sesel" title="${esc(t.sel)}">Matches ${seCount(t.sel)} on this page</div>`;
-  sePlace(p);
-  p.querySelectorAll('[data-seprop]').forEach(i => {
-    const k = i.dataset.seprop;
-    i.onfocus = () => sePush();
-    i.oninput = () => seSet(k, i.value.trim(), false); // no redraw here: it would swallow a click on another button
+    <div class="dimtx tiny sesel" title="${esc(target.sel)}">Matches ${seCount(target.sel)} on this page</div>`;
+  sePlace(element2);
+  element2.querySelectorAll('[data-seprop]').forEach(input => {
+    const key = input.dataset.seprop;
+    input.onfocus = () => sePush();
+    input.oninput = () => seSet(key, input.value.trim(), false); // no redraw here: it would swallow a click on another button
   });
-  p.querySelectorAll('[data-secol]').forEach(i => {
-    i.onfocus = () => sePush();
-    i.oninput = () => seSet(i.dataset.secol, i.value, false);
+  element2.querySelectorAll('[data-secol]').forEach(input => {
+    input.onfocus = () => sePush();
+    input.oninput = () => seSet(input.dataset.secol, input.value, false);
   });
-  p.querySelectorAll('[data-seclear]').forEach(b => (b.onclick = () => (seSet(b.dataset.seclear, ''), sePopup())));
-  p.querySelectorAll('input[name="seone"]').forEach(i => (i.onchange = () => ((SE.one = i.value === '1'), sePopup())));
-  p.querySelectorAll('[data-sep]').forEach(b => {
-    const a = b.dataset.sep;
-    if (a === 'here') return (b.onchange = () => ((SE.here = b.checked), sePopup()));
-    b.onclick = () => {
+  element2.querySelectorAll('[data-seclear]').forEach(button => (button.onclick = () => (seSet(button.dataset.seclear, ''), sePopup())));
+  element2.querySelectorAll('input[name="seone"]').forEach(input => (input.onchange = () => ((SE.one = input.value === '1'), sePopup())));
+  element2.querySelectorAll('[data-sep]').forEach(button => {
+    const a = button.dataset.sep;
+    if (a === 'here') return (button.onchange = () => ((SE.here = button.checked), sePopup()));
+    button.onclick = () => {
       if (a === 'close') return seSelect(null);
       if (a === 'parent') {
-        const up = el.parentElement;
+        const up = element.parentElement;
         return up && up.id !== 'main' && up !== document.body ? seSelect(up) : toast('That is the whole page area');
       }
       if (a === 'hide') return (seSet('display', pr.display === 'none' ? '' : 'none'), sePopup());
       if (a === 'unmove') {
         sePush();
-        ['left', 'top', 'position'].forEach(k => seSet(k, '', false));
+        ['left', 'top', 'position'].forEach(entry => seSet(entry, '', false));
         return sePopup();
       }
       if (a === 'reset') {
         sePush();
-        SE.draft.styles = SE.draft.styles.filter(x => !(x.sel === t.sel && x.page === t.page));
-        SE.draft.texts = SE.draft.texts.filter(x => !(x.sel === t.sel && x.page === t.page));
+        SE.draft.styles = SE.draft.styles.filter(style => !(style.sel === target.sel && style.page === target.page));
+        SE.draft.texts = SE.draft.texts.filter(text => !(text.sel === target.sel && text.page === target.page));
         applySiteCfg();
         return sePopup();
       }
       if (a === 'untext') {
         sePush();
-        SE.draft.texts = SE.draft.texts.filter(x => x !== txt);
+        SE.draft.texts = SE.draft.texts.filter(text => text !== txt);
         toast('The old text comes back when the page is next drawn');
         return sePopup();
       }
       if (a === 'text') {
-        el.contentEditable = 'true';
-        el.classList.add('se-text');
-        el.focus();
-        const before = el.textContent;
-        el.onkeydown = k => {
-          if (k.key === 'Enter') {
-            k.preventDefault();
-            el.blur();
+        element.contentEditable = 'true';
+        element.classList.add('se-text');
+        element.focus();
+        const before = element.textContent;
+        element.onkeydown = event => {
+          if (event.key === 'Enter') {
+            event.preventDefault();
+            element.blur();
           }
         };
-        el.onblur = () => {
-          el.contentEditable = 'false';
-          el.classList.remove('se-text');
-          el.onblur = el.onkeydown = null;
-          const now = el.textContent.replace(/\s+/g, ' ').trim().slice(0, 300);
+        element.onblur = () => {
+          element.contentEditable = 'false';
+          element.classList.remove('se-text');
+          element.onblur = element.onkeydown = null;
+          const now = element.textContent.replace(/\s+/g, ' ').trim().slice(0, 300);
           if (now === before.trim()) return;
           sePush();
-          SE.draft.texts = SE.draft.texts.filter(x => !(x.sel === t.sel && x.page === t.page));
-          SE.draft.texts.push({ sel: t.sel, page: t.page, text: now });
+          SE.draft.texts = SE.draft.texts.filter(text => !(text.sel === target.sel && text.page === target.page));
+          SE.draft.texts.push({ sel: target.sel, page: target.page, text: now });
           applySiteCfg();
           sePopup();
         };
@@ -14771,11 +14816,11 @@ let SEADM = { filters: null, msg: '' }; // the filter-button form while you edit
 // Load what's saved (and how many earlier saves can be undone) when the tab opens.
 async function seAdminLoad() {
   try {
-    const d = await ownerApi('siteconfig_get');
-    SITECFG = seNorm(d.cfg);
-    SE_SAVES = d.saves || 0;
-  } catch (e) {
-    SEADM.msg = 'Could not reach the helper: ' + e.message + ' (it needs Version 22).';
+    const reply = await ownerApi('siteconfig_get');
+    SITECFG = seNorm(reply.cfg);
+    SE_SAVES = reply.saves || 0;
+  } catch (error) {
+    SEADM.msg = 'Could not reach the helper: ' + error.message + ' (it needs Version 22).';
   }
   SEADM.filters = JSON.parse(JSON.stringify(SITECFG.filters));
   SEADM.loaded = true;
@@ -14784,8 +14829,8 @@ async function seAdminLoad() {
 // How many items a filter finds (Season 10 and older), shown under each filter in Admin.
 function seCountItems(f) {
   if (!ITEMDB) return '';
-  const hit = ITEMDB.items.filter(it => seMatch(it, f));
-  const s10 = hit.filter(i => itemEra(i) !== 'old').length;
+  const hit = ITEMDB.items.filter(item => seMatch(item, f));
+  const s10 = hit.filter(index => itemEra(index) !== 'old').length;
   return `${hit.length} items match: ${s10} Season 10, ${hit.length - s10} pre-Nighthaven`;
 }
 // The Admin tab.
@@ -14797,12 +14842,12 @@ function siteEditHTML() {
   const F = SEADM.filters;
   const desc = r =>
     Object.entries(r.props)
-      .map(([k, v]) => (k === 'display' && v === 'none' ? 'hidden' : k === 'position' ? '' : `${k} ${v}`))
+      .map(([key, value]) => (key === 'display' && value === 'none' ? 'hidden' : key === 'position' ? '' : `${key} ${value}`))
       .filter(Boolean)
       .join(', ');
   const rows = [
-    ...SITECFG.styles.map((r, i) => `<tr><td>${esc(r.page || 'every page')}</td><td title="${esc(r.sel)}">${esc(r.note || r.sel.split(' > ').pop())}</td><td>${esc(desc(r))}</td><td><button class="mini" data-sedel="s${i}">Remove</button></td></tr>`),
-    ...SITECFG.texts.map((r, i) => `<tr><td>${esc(r.page || 'every page')}</td><td title="${esc(r.sel)}">${esc(r.sel.split(' > ').pop())}</td><td>Text: "${esc(r.text)}"</td><td><button class="mini" data-sedel="t${i}">Remove</button></td></tr>`)
+    ...SITECFG.styles.map((style, index) => `<tr><td>${esc(style.page || 'every page')}</td><td title="${esc(style.sel)}">${esc(style.note || style.sel.split(' > ').pop())}</td><td>${esc(desc(style))}</td><td><button class="mini" data-sedel="s${index}">Remove</button></td></tr>`),
+    ...SITECFG.texts.map((text, index) => `<tr><td>${esc(text.page || 'every page')}</td><td title="${esc(text.sel)}">${esc(text.sel.split(' > ').pop())}</td><td>Text: "${esc(text.text)}"</td><td><button class="mini" data-sedel="t${index}">Remove</button></td></tr>`)
   ];
   return `${SEADM.msg ? `<p class="misfitmsg">${esc(SEADM.msg)}</p>` : ''}
   <p class="dimtx">Change the live site without code. Your changes are saved in the helper and everyone sees them within a minute; nothing needs publishing.</p>
@@ -14817,30 +14862,30 @@ function siteEditHTML() {
   <h2>Quick filter buttons</h2>
   <p class="dimtx">Buttons that pick items from the item database by rules. They show on the Items page, in the builder's item popup, or both. "Contains" accepts several words with | between them (any of them counts).</p>
   ${F.map(
-    (f, i) => `<div class="slot lcard sefilt">
-    <div class="two"><label class="lof"><span>Button label</span><input class="pk" data-sef="${i}:label" value="${esc(f.label)}" maxlength="30"></label>
-    <label class="lof"><span>Shows on</span><select class="pk" data-sef="${i}:where">${[['both', 'Items page and builder'], ['items', 'Items page'], ['builder', 'Builder']].map(([v, l]) => `<option value="${v}" ${f.where === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
-    <label class="lof"><span>Only for slot</span><select class="pk" data-sef="${i}:slot">${SE_SLOTS.map(s => `<option value="${s}" ${f.slot === s ? 'selected' : ''}>${s || 'Any slot'}</option>`).join('')}</select></label>
-    ${f.rules.map(
-      (r, j) => `<div class="serule"><select data-ser="${i}:${j}:f">${Object.entries(SE_FIELDS).map(([k, l]) => `<option value="${k}" ${r.f === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
-      <select data-ser="${i}:${j}:op">${Object.entries(SE_OPS).map(([k, l]) => `<option value="${k}" ${r.op === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
-      <input data-ser="${i}:${j}:v" value="${esc(r.v)}" maxlength="120"><button class="mini" data-serdel="${i}:${j}" aria-label="Remove rule">&times;</button></div>`
+    (entry, index) => `<div class="slot lcard sefilt">
+    <div class="two"><label class="lof"><span>Button label</span><input class="pk" data-sef="${index}:label" value="${esc(entry.label)}" maxlength="30"></label>
+    <label class="lof"><span>Shows on</span><select class="pk" data-sef="${index}:where">${[['both', 'Items page and builder'], ['items', 'Items page'], ['builder', 'Builder']].map(([value, l]) => `<option value="${value}" ${entry.where === value ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
+    <label class="lof"><span>Only for slot</span><select class="pk" data-sef="${index}:slot">${SE_SLOTS.map(innerEntry => `<option value="${innerEntry}" ${entry.slot === innerEntry ? 'selected' : ''}>${innerEntry || 'Any slot'}</option>`).join('')}</select></label>
+    ${entry.rules.map(
+      (rule, innerIndex) => `<div class="serule"><select data-ser="${index}:${innerIndex}:f">${Object.entries(SE_FIELDS).map(([key, value]) => `<option value="${key}" ${rule.f === key ? 'selected' : ''}>${value}</option>`).join('')}</select>
+      <select data-ser="${index}:${innerIndex}:op">${Object.entries(SE_OPS).map(([key, value]) => `<option value="${key}" ${rule.op === key ? 'selected' : ''}>${value}</option>`).join('')}</select>
+      <input data-ser="${index}:${innerIndex}:v" value="${esc(rule.v)}" maxlength="120"><button class="mini" data-serdel="${index}:${innerIndex}" aria-label="Remove rule">&times;</button></div>`
     ).join('')}
-    <div class="lbtns"><button class="mini" data-seradd="${i}">Add a rule</button><button class="mini" data-sefdel="${i}">Remove this button</button><span class="dimtx tiny" data-secnt="${i}">${seCountItems(f)}</span></div></div>`
+    <div class="lbtns"><button class="mini" data-seradd="${index}">Add a rule</button><button class="mini" data-sefdel="${index}">Remove this button</button><span class="dimtx tiny" data-secnt="${index}">${seCountItems(entry)}</span></div></div>`
   ).join('')}
-  <div class="lbtns"><button class="mini" id="sefadd">Add a filter button</button>${F.some(f => f.id === 'mutations') ? '' : '<button class="mini" id="sefex">Add the Mutations example</button>'}
+  <div class="lbtns"><button class="mini" id="sefadd">Add a filter button</button>${F.some(entry => entry.id === 'mutations') ? '' : '<button class="mini" id="sefex">Add the Mutations example</button>'}
   <button class="mini go" id="sefsave">Save filter buttons</button></div>`;
 }
 // Save the whole config (used by Remove and the filter form).
 async function seSaveCfg(cfg, msg) {
   try {
-    const d = await ownerApi('siteconfig_set', { cfg });
-    SITECFG = seNorm(d.cfg);
-    SE_SAVES = d.saves || 0;
+    const reply = await ownerApi('siteconfig_set', { cfg });
+    SITECFG = seNorm(reply.cfg);
+    SE_SAVES = reply.saves || 0;
     SEADM.filters = JSON.parse(JSON.stringify(SITECFG.filters));
     toast(msg);
-  } catch (e) {
-    toast('Could not save: ' + e.message);
+  } catch (error) {
+    toast('Could not save: ' + error.message);
   }
   applySiteCfg();
   openView('admin', false);
@@ -14848,76 +14893,76 @@ async function seSaveCfg(cfg, msg) {
 // Wire up the Admin tab.
 function siteEditEvents() {
   const on = (id, f) => {
-    const e = document.getElementById(id);
-    if (e) e.onclick = f;
+    const element = document.getElementById(id);
+    if (element) element.onclick = f;
   };
   const F = SEADM.filters || [];
   on('sestart', seStart);
   on('seundo', async () => {
     try {
-      const d = await ownerApi('siteconfig_undo');
-      SITECFG = seNorm(d.cfg);
-      SE_SAVES = d.saves || 0;
+      const reply = await ownerApi('siteconfig_undo');
+      SITECFG = seNorm(reply.cfg);
+      SE_SAVES = reply.saves || 0;
       SEADM.filters = JSON.parse(JSON.stringify(SITECFG.filters));
       toast('Went back to the save before');
-    } catch (e) {
-      toast(e.message);
+    } catch (error) {
+      toast(error.message);
     }
     applySiteCfg();
     openView('admin', false);
   });
   on('seexport', () => {
-    const t = JSON.stringify(SITECFG, null, 2);
-    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(
+    const json = JSON.stringify(SITECFG, null, 2);
+    (navigator.clipboard ? navigator.clipboard.writeText(json) : Promise.reject()).then(
       () => toast('Copied. Paste it into a note to keep a backup'),
       () => toast('Could not copy here')
     );
   });
   document.querySelectorAll('[data-sedel]').forEach(
-    b =>
-      (b.onclick = () => {
-        if (b.dataset.sure !== '1') {
-          b.dataset.sure = '1';
-          b.textContent = 'Sure?';
+    button =>
+      (button.onclick = () => {
+        if (button.dataset.sure !== '1') {
+          button.dataset.sure = '1';
+          button.textContent = 'Sure?';
           return;
         }
         const cfg = JSON.parse(JSON.stringify(SITECFG)),
-          k = b.dataset.sedel,
-          i = +k.slice(1);
-        (k[0] === 's' ? cfg.styles : cfg.texts).splice(i, 1);
+          key = button.dataset.sedel,
+          index = +key.slice(1);
+        (key[0] === 's' ? cfg.styles : cfg.texts).splice(index, 1);
         seSaveCfg(cfg, 'Removed');
       })
   );
-  const recount = i => {
-    const c = document.querySelector(`[data-secnt="${i}"]`);
-    if (c) c.textContent = seCountItems(F[i]);
+  const recount = index => {
+    const checkbox = document.querySelector(`[data-secnt="${index}"]`);
+    if (checkbox) checkbox.textContent = seCountItems(F[index]);
   };
-  document.querySelectorAll('[data-sef]').forEach(el => {
-    el.oninput = el.onchange = () => {
-      const [i, k] = el.dataset.sef.split(':');
-      F[+i][k] = el.value;
-      recount(+i);
+  document.querySelectorAll('[data-sef]').forEach(element => {
+    element.oninput = element.onchange = () => {
+      const [index, key] = element.dataset.sef.split(':');
+      F[+index][key] = element.value;
+      recount(+index);
     };
   });
-  document.querySelectorAll('[data-ser]').forEach(el => {
-    el.oninput = el.onchange = () => {
-      const [i, j, k] = el.dataset.ser.split(':');
-      F[+i].rules[+j][k] = el.value;
-      recount(+i);
+  document.querySelectorAll('[data-ser]').forEach(element => {
+    element.oninput = element.onchange = () => {
+      const [index, innerIndex, key] = element.dataset.ser.split(':');
+      F[+index].rules[+innerIndex][key] = element.value;
+      recount(+index);
     };
   });
   document.querySelectorAll('[data-seradd]').forEach(
-    b => (b.onclick = () => (F[+b.dataset.seradd].rules.push({ f: 'n', op: 'has', v: '' }), openView('admin', false)))
+    button => (button.onclick = () => (F[+button.dataset.seradd].rules.push({ f: 'n', op: 'has', v: '' }), openView('admin', false)))
   );
   document.querySelectorAll('[data-serdel]').forEach(
-    b =>
-      (b.onclick = () => {
-        const [i, j] = b.dataset.serdel.split(':').map(Number);
-        F[i].rules.splice(j, 1);
+    button =>
+      (button.onclick = () => {
+        const [index, innerIndex] = button.dataset.serdel.split(':').map(Number);
+        F[index].rules.splice(innerIndex, 1);
         openView('admin', false);
       })
   );
-  document.querySelectorAll('[data-sefdel]').forEach(b => (b.onclick = () => (F.splice(+b.dataset.sefdel, 1), openView('admin', false))));
+  document.querySelectorAll('[data-sefdel]').forEach(button => (button.onclick = () => (F.splice(+button.dataset.sefdel, 1), openView('admin', false))));
   on('sefadd', () => {
     F.push({ id: 'f' + Date.now().toString(36), label: 'New button', where: 'both', slot: '', rules: [{ f: 'n', op: 'has', v: '' }] });
     openView('admin', false);
@@ -14928,7 +14973,7 @@ function siteEditEvents() {
   });
   on('sefsave', () => {
     const cfg = JSON.parse(JSON.stringify(SITECFG));
-    cfg.filters = F.map(f => ({ ...f, id: String(f.id || 'f' + Date.now().toString(36)).toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 30) || 'f1' }));
+    cfg.filters = F.map(entry => ({ ...entry, id: String(entry.id || 'f' + Date.now().toString(36)).toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 30) || 'f1' }));
     seSaveCfg(cfg, 'Filter buttons saved');
   });
 }
@@ -14936,14 +14981,14 @@ function siteEditEvents() {
 /* ---------- quick filter buttons in the builder's item popup ---------- */
 
 // Does an item fit the slot being edited (weapon type, armour slot and weight, jewellery slot)?
-function seSlotFits(kind, id, it) {
+function seSlotFits(kind, id, item) {
   if (kind === 'w') {
-    const wt = G['w' + id];
-    return it.s === 'Weapon' && (!wt || (WT2LOAD[it.t] || it.t) === wt);
+    const weaponType = G['w' + id];
+    return item.s === 'Weapon' && (!weaponType || (WT2LOAD[item.t] || item.t) === weaponType);
   }
-  if (it.s !== id) return false;
+  if (item.s !== id) return false;
   const w = kind === 'a' && G.armor[id] && G.armor[id].wt;
-  return !w || !it.w || it.w === w;
+  return !w || !item.w || item.w === w;
 }
 // The quick filter buttons for the slot in the popup, and the list of items for the one that's switched on.
 function seQuickHTML(kind, id, path) {
@@ -14955,18 +15000,18 @@ function seQuickHTML(kind, id, path) {
   let list = '';
   if (f) {
     const old = LS.get('nw_showold', false);
-    let hits = ITEMDB.items.filter(it => seSlotFits(kind, id, it) && seMatch(it, f));
-    const nOld = hits.filter(i => i.pre).length;
-    if (!old) hits = hits.filter(i => !i.pre);
-    hits.sort((a, b) => b.g - a.g || a.n.localeCompare(b.n));
+    let hits = ITEMDB.items.filter(item => seSlotFits(kind, id, item) && seMatch(item, f));
+    const nOld = hits.filter(hit => hit.pre).length;
+    if (!old) hits = hits.filter(hit => !hit.pre);
+    hits.sort((first, second) => second.g - first.g || first.n.localeCompare(second.n));
     list = `<div class="qflist">${
       hits
         .slice(0, 60)
-        .map(it => `<button type="button" class="qfitem" data-qfitem="${esc(path)}|${esc(it.n)}">${itemIcon(it, 28)}<span>${esc(it.n)}</span><span class="dimtx tiny">GS ${it.g}${it.pre ? ' &middot; older' : ''}</span></button>`)
+        .map(hit => `<button type="button" class="qfitem" data-qfitem="${esc(path)}|${esc(hit.n)}">${itemIcon(hit, 28)}<span>${esc(hit.n)}</span><span class="dimtx tiny">GS ${hit.g}${hit.pre ? ' &middot; older' : ''}</span></button>`)
         .join('') || `<span class="dimtx tiny">No ${old ? '' : 'Season 10 '}items for this slot match.</span>`
     }</div>${!old && nOld ? `<p class="dimtx tiny">${nOld} older (pre-Nighthaven) item${nOld === 1 ? '' : 's'} also match: tick "Also list older items" below to see ${nOld === 1 ? 'it' : 'them'}.</p>` : ''}${hits.length > 60 ? `<p class="dimtx tiny">Showing 60 of ${hits.length}. Type in the search box to narrow it down.</p>` : ''}`;
   }
-  return `<div class="ipl">Quick filters</div><div class="qfbtns">${fs.map(x => `<button type="button" class="chip ${open === x.id ? 'on' : ''}" data-qf="${esc(x.id)}">${esc(x.label)}</button>`).join('')}</div>${list}`;
+  return `<div class="ipl">Quick filters</div><div class="qfbtns">${fs.map(entry => `<button type="button" class="chip ${open === entry.id ? 'on' : ''}" data-qf="${esc(entry.id)}">${esc(entry.label)}</button>`).join('')}</div>${list}`;
 }
 
 /* ---------- boot ---------- */
@@ -14990,70 +15035,70 @@ function seQuickHTML(kind, id, path) {
   }
   try {
     CALC = await (await fetch('calc.json')).json();
-  } catch (e) {
+  } catch (error) {
     CALC = null;
   }
   try {
     PERKS = await (await fetch('gear_perks.json')).json();
     if (typeof s10Names === 'function') s10Names();
-  } catch (e) {
+  } catch (error) {
     PERKS = null;
   }
   try {
     POOLS = await (await fetch('perk_pools.json')).json();
     if (typeof poolsReady === 'function') poolsReady();
-  } catch (e) {
+  } catch (error) {
     POOLS = null;
   }
   try {
     ICO = await (await fetch('icons.json')).json();
     ICO.img = await sliceSprite('icons_0.webp', ICO);
-  } catch (e) {
+  } catch (error) {
     ICO = null;
   }
   try {
     ITEMDB = await (await fetch('items.json')).json();
-    for (let k = 0; k < ITEMDB.sheets; k++)
-      SPRITES.push('items_' + k + '.webp?v=' + (ITEMDB.ver || ITEMDB.tile));
-  } catch (e) {
+    for (let key = 0; key < ITEMDB.sheets; key++)
+      SPRITES.push('items_' + key + '.webp?v=' + (ITEMDB.ver || ITEMDB.tile));
+  } catch (error) {
     ITEMDB = null;
   }
   try {
     PRESETS = await (await fetch('gear_presets.json')).json();
-  } catch (e) {
+  } catch (error) {
     PRESETS = null;
   }
   try {
     NOTEICO = await (await fetch('noteicons.json')).json();
     NOTEICO.urls = [];
-    for (let k = 0; k < NOTEICO.sheets; k++) NOTEICO.urls.push('noteicons_' + k + '.webp?v=' + NOTEICO.tile);
-  } catch (e) {
+    for (let key = 0; key < NOTEICO.sheets; key++) NOTEICO.urls.push('noteicons_' + key + '.webp?v=' + NOTEICO.tile);
+  } catch (error) {
     NOTEICO = null;
   }
   try {
     if (typeof loadTS === 'function') await loadTS();
-  } catch (e) {}
+  } catch (error) {}
   if (typeof loadCommunity === 'function') await loadCommunity();
   try {
     TREES = await (await fetch('trees.json')).json();
-  } catch (e) {
+  } catch (error) {
     TREES = null;
   }
   reindex();
   topnav();
   if (typeof renderAcct === 'function') renderAcct();
-  const h = (location.hash || '').replace('#', '');
-  if (typeof handleAuthHash === 'function' && handleAuthHash(h)) {
-  } else if (h.startsWith('lo=') && typeof openSharedLo === 'function') {
+  const text = (location.hash || '').replace('#', '');
+  if (typeof handleAuthHash === 'function' && handleAuthHash(text)) {
+  } else if (text.startsWith('lo=') && typeof openSharedLo === 'function') {
     openView('gear', false);
-    openSharedLo(h.slice(3));
-  } else if (h.startsWith('c=') && typeof openSharedLo === 'function') {
-    const x = (typeof COMMUNITY !== 'undefined' ? COMMUNITY : []).find(c => h32(c.code) === h.slice(2));
+    openSharedLo(text.slice(3));
+  } else if (text.startsWith('c=') && typeof openSharedLo === 'function') {
+    const x = (typeof COMMUNITY !== 'undefined' ? COMMUNITY : []).find(entry => h32(entry.code) === text.slice(2));
     openView('gear', false);
     if (x) openSharedLo(x.code);
     else toast('That loadout was only just published. Give it a minute and reload.');
-  } else if (h.startsWith('craft=')) {
-    CQ.sel = decodeURIComponent(h.slice(6));
+  } else if (text.startsWith('craft=')) {
+    CQ.sel = decodeURIComponent(text.slice(6));
     CQ.all = true;
     openView('craft', false);
   } else if (
@@ -15074,11 +15119,11 @@ function seQuickHTML(kind, id, path) {
       'editor',
       'changelog',
       'tslevel'
-    ].includes(h)
+    ].includes(text)
   )
-    openView(h, false);
+    openView(text, false);
   else {
-    const hit = Object.keys(NAMES).find(n => slug(n) === h);
+    const hit = Object.keys(NAMES).find(key => slug(key) === text);
     openNote(
       hit || (typeof SITE !== 'undefined' && NAMES[SITE.start] ? SITE.start : 'New World Home'),
       false
@@ -15091,10 +15136,10 @@ function seQuickHTML(kind, id, path) {
     const env = await (await fetch('env.json', { cache: 'no-store' })).json();
     if (env && env.env === 'staging') {
       document.body.classList.add('staging');
-      const s = document.createElement('div');
-      s.id = 'stagebar';
-      s.textContent = 'STAGING COPY: for testing new features. Nothing here is live.';
-      document.body.prepend(s);
+      const select = document.createElement('div');
+      select.id = 'stagebar';
+      select.textContent = 'STAGING COPY: for testing new features. Nothing here is live.';
+      document.body.prepend(select);
     }
-  } catch (e) {}
+  } catch (error) {}
 })();
