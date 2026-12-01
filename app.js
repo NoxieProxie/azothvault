@@ -18,7 +18,7 @@
    being edited, see gear.js), LS (localStorage helper), CFG (site-config.json: worker address etc.).
    ===================================================================================================== */
 
-const BUILD_AT = '2026-12-01 10:52';
+const BUILD_AT = '2026-12-01 11:11';
 let DATA = {},
   META = {},
   NAMES = {},
@@ -3449,7 +3449,7 @@ function resolveBis(txt) {
     11. My loadouts + webhooks . viewMyLo, hookApi, postToMyDiscord
    Data: G = the loadout being edited (saved to localStorage as nw_gear), PERKS = gear_perks.json,
          POOLS = perk_pools.json, ITEMDB = items.json, TREES = trees.json.
-   Last edited: 2026/12/01 11:05 - restored the 30 Nov changes lost in a test-copy send (any-item search, Drop / Crafted tags, skill tree lines, quick filter, popup fixes) and kept your attribute edits (start at 5). Before that, 2026/11/30 16:55 - item search lists every item for the slot (plain drops and crafted gear too, e.g. Gorgon's Rapier); closing the popup no longer runs an item change twice; Drop / Crafted tag on the gear-score buttons; skill tree lines join the nearest earlier node in the chain (treeLineFrom); a quick filter unselects the gear-score buttons; the slot popup and option lists stay open while the Site editor edits them. Before that, 29 Nov 2026 - quick filter buttons in the item popup and Admin > Site editor tab (siteedit.js); skill tree lines from the game data (nodeReq); attributes in steps of 1; jewellery gems without runeglass; any skill charm on armour and jewellery; World drop 2 or 3 fixed perks; word search in the picker; simpler builder (tabs, slot cards, a popup under each card, plain items by gear score, 1-3 fixed perks on plain drops); 5-slot rule, Season 10 vs pre-Nighthaven gear, no duplicate perks, per-item perk lists (perk_pools.json); tidied and commented.
+   Last edited: 2026/12/01 11:30 - gem names without the extra word, so every item's full gem list shows (jewellery had only Calming and Lucky). Before that, 2026/12/01 11:05 - restored the 30 Nov changes lost in a test-copy send (any-item search, Drop / Crafted tags, skill tree lines, quick filter, popup fixes) and kept your attribute edits (start at 5). Before that, 2026/11/30 16:55 - item search lists every item for the slot (plain drops and crafted gear too, e.g. Gorgon's Rapier); closing the popup no longer runs an item change twice; Drop / Crafted tag on the gear-score buttons; skill tree lines join the nearest earlier node in the chain (treeLineFrom); a quick filter unselects the gear-score buttons; the slot popup and option lists stay open while the Site editor edits them. Before that, 29 Nov 2026 - quick filter buttons in the item popup and Admin > Site editor tab (siteedit.js); skill tree lines from the game data (nodeReq); attributes in steps of 1; jewellery gems without runeglass; any skill charm on armour and jewellery; World drop 2 or 3 fixed perks; word search in the picker; simpler builder (tabs, slot cards, a popup under each card, plain items by gear score, 1-3 fixed perks on plain drops); 5-slot rule, Season 10 vs pre-Nighthaven gear, no duplicate perks, per-item perk lists (perk_pools.json); tidied and commented.
    ===================================================================================================== */
 
 let PERKS = null,
@@ -3963,21 +3963,28 @@ const S10RX = new RegExp('\\b(' + Object.keys(S10NAMES).join('|') + ')', 'g');
 function s10Names() {
   (PERKS || []).forEach(p => {
     if (S10NAMES[p.n]) p.n = S10NAMES[p.n];
+    // gem names in gear_perks.json carry an extra word ("Elemental Ward IV   Imbued", "Penetrating II   Penetrating");
+    // the game and every item's gem list call them just "Elemental Ward IV", so drop it. Without this, only Calming
+    // and Lucky (which have no extra word) matched the item gem lists.
+    if (p.t === 'Gem' && p.n.includes('   ')) p.n = p.n.split('   ')[0];
   });
 }
 const s10Fix = v =>
   typeof v === 'string'
-    ? v.replace(S10RX, m => S10NAMES[m])
+    ? v.replace(S10RX, m => S10NAMES[m]).replace(/\b(I|II|III|IV) {3}[A-Za-z]+\b/g, '$1') // old long gem names
+
     : Array.isArray(v)
       ? v.map(s10Fix)
       : v && typeof v === 'object'
         ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, s10Fix(x)]))
         : v;
-// Find a perk in gear_perks.json by name.
-const perkByName = n => {
+// Find a perk in gear_perks.json by name. want = 'Gem' prefers the gem when a gem and a charm share a name
+// (Empowered II is both).
+const perkByName = (n, want) => {
   if (!n) return null;
   n = s10Fix(n);
-  return (PERKS || []).find(p => p.n === n) || (PERKS || []).find(p => p.n.startsWith(n + '  ')) || null;
+  const P = PERKS || [];
+  return (want && P.find(p => p.n === n && p.t === want)) || P.find(p => p.n === n) || P.find(p => p.n.startsWith(n + '  ')) || null;
 };
 // A <datalist> of perks, used by the picker popup.
 function dl(id, list) {
