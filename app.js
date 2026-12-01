@@ -30,7 +30,7 @@
    being edited, see gear.js), LS (localStorage helper), CFG (site-config.json: worker address etc.).
    ===================================================================================================== */
 
-const BUILD_AT = '2026-12-01 13:40';
+const BUILD_AT = '2026-12-01 16:56';
 let DATA = {},
   META = {},
   NAMES = {},
@@ -1411,7 +1411,7 @@ function seasonBanner() {
   if (next) chips += `<span class="bnchip dim">Next: ${esc(next.s.n)} in ${bannerDays(next.t)} days</span>`;
   // your own picture (nw-site/banners/<season>.webp, e.g. winter.webp or none.webp) goes over the drawn scene; if the file isn't there it quietly removes itself
   const pic = `<img class="bnimg" src="banners/${key}.webp" alt="" loading="lazy" onerror="this.remove()">`;
-  return `<div class="banner bn-${key}${bannerFirstVisit() ? ' bnwelcome' : ''}">${bannerScene(key)}${pic}${closeRing()}<div class="bntext">
+  return `<div class="banner bn-${key}${bannerFirstVisit() ? ' bnwelcome' : ''}">${bannerScene(key)}${pic}${closeRing1()}${closeRing()}<div class="bntext">
     <span class="bnkick">${cur ? 'Seasonal look' : 'Season 10'}</span>
     <h2 class="bntitle">${esc(title)}</h2>
     <p class="bnline">${esc(line)}</p>
@@ -1419,17 +1419,34 @@ function seasonBanner() {
   </div></div>`;
 }
 
-/* ---------- server-close countdown ring (top right of the home banner) ---------- */
+//This is where the dates/times are edited for each countdown ring
+const SERVER_OPEN_AT= Date.UTC(2027, 1, 1); //Azoth Servers Open
+const PLAYTEST2_AT = Date.UTC(2026, 11, 4); // Playtest 2opening
+const PlAYTEST2_LENGTH = 5; // Playtest E 
+const now = Date.now(); //CURRENT DATE
+
+/* ---------- Azoth Server Opencountdown ring (top right of the home banner) ---------- */
 // Ring that empties from Nighthaven's release (13 Oct 2025) to the servers closing (31 Jan 2027).
 function closeRing() {
-  const start = Date.UTC(2025, 9, 13),
-    end = Date.UTC(2027, 1, 1),
-    now = Date.now();
+  const start = Date.UTC(2026, 11, 1);
+  const end = SERVER_OPEN_AT;
   const days = Math.max(0, Math.ceil((end - now) / 864e5));
   const frac = Math.min(1, Math.max(0, (end - now) / (end - start)));
   const r = 30,
     c = 2 * Math.PI * r;
   return `<div class="closering" title="New World: Azoth Project - Servers Open 1 February 2027"><svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="${r}" class="cr-bg"/><circle cx="36" cy="36" r="${r}" class="cr-fg" stroke-dasharray="${(c * frac).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 36 36)"/></svg><div class="cr-txt"><b>${days}</b><span>${days === 1 ? 'day' : 'days'}</span></div><div class="cr-cap"> Azoth Servers Go Live</div></div>`;
+}
+
+/* ---------- Azoth Playtest countdown ring (top right of the home banner) ---------- */
+// Ring that empties from Start of December to playtest start.
+function closeRing1() {
+  const start1 = Date.UTC(2026, 12, 1),
+    end = PLAYTEST2_AT;
+  const days1 = Math.max(0, Math.ceil((end - now) / 864e5));
+  const frac1 = Math.min(1, Math.max(0, (end - now) / (end - start1)));
+  const r1 = 30,
+    c1 = 2 * Math.PI * r1;
+  return `<div class="closering1" title="PlayTest 2 Date 4 December 2026"><svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="${r1}" class="cr1-bg"/><circle cx="36" cy="36" r="${r1}" class="cr1-fg" stroke-dasharray="${(c1 * frac1).toFixed(1)} ${c1.toFixed(1)}" transform="rotate(-90 36 36)"/></svg><div class="cr1-txt"><b>${days1}</b><span>${days1 === 1 ? 'day' : 'days'}</span></div><div class="cr1-cap"> Playtest Live</div></div>`;
 }
 // True only the first time the home page is shown in this browser tab, so the banner fades in once.
 function bannerFirstVisit() {
@@ -1482,13 +1499,19 @@ function weaponPic(tag) {
 }
 
 function homeHero() {
-  const days = Math.ceil((Date.UTC(2027, 0, 31) - Date.now()) / 864e5);
+  const now = Date.now();
+  const days = Math.ceil((SERVER_OPEN_AT - now) / 864e5);
+  const days1 = Math.ceil((PLAYTEST2_AT - now) / 864e5);
   const end =
     days > 1
-      ? `Season 10 Nighthaven is the last season. The servers close on 31 January 2027, ${days} days from now.`
+      ? `Season 10 Nighthaven is the last season. The servers open on 31 January 2027, ${days} days from now.`
       : days === 1
-        ? 'The servers close tomorrow, 31 January 2027.'
-        : 'The servers closed on 31 January 2027. This vault stays up as a record.';
+       'The servers open tomorrow, 31 January 2027.';
+    days1 > 1
+      ? `Playtest 2 is live on 4 December 2026, ${days1} days from now.`
+      : days1 === 1
+      ? 'Playtest 2 is live tomorrow, 4 December 2026.'
+      : 'Playtest 2 is live now.';
   const again = recent
     .filter(entry => NAMES[entry] && entry !== ((typeof SITE !== 'undefined' && SITE.start) || 'New World Home'))
     .slice(0, 5);
