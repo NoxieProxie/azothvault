@@ -30,7 +30,7 @@
    being edited, see gear.js), LS (localStorage helper), CFG (site-config.json: worker address etc.).
    ===================================================================================================== */
 
-const BUILD_AT = '2026-12-01 16:56';
+const BUILD_AT = '2026-12-01 18:50';
 let DATA = {},
   META = {},
   NAMES = {},
@@ -1420,33 +1420,54 @@ function seasonBanner() {
 }
 
 //This is where the dates/times are edited for each countdown ring
+const DAY_MS = 864e5;
+const HOUR_MS = 60 * 60 * 1000;
+//const DAY_MS = 24 * HOUR_MS;
+const now = Date.now(); //CURRENT DATE
+const start = Date.UTC(2026, 11, 1); // from now
+const start1 = Date.UTC(2026, 11, 1); // from now
 const SERVER_OPEN_AT= Date.UTC(2027, 1, 1); //Azoth Servers Open
 const PLAYTEST2_AT = Date.UTC(2026, 11, 4); // Playtest 2opening
-const PlAYTEST2_LENGTH = 5; // Playtest E 
-const now = Date.now(); //CURRENT DATE
+//const PlAYTEST2_LENGTH = 5; // Playtest length
+
+//This is for local time format
+const formatLocalDateTime = timestamp =>
+  new Intl.DateTimeFormat(undefined, {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZoneName: 'short'
+  }).format(new Date(timestamp));
+
 
 /* ---------- Azoth Server Opencountdown ring (top right of the home banner) ---------- */
 // Ring that empties from Nighthaven's release (13 Oct 2025) to the servers closing (31 Jan 2027).
 function closeRing() {
-  const start = Date.UTC(2026, 11, 1);
-  const end = SERVER_OPEN_AT;
-  const days = Math.max(0, Math.ceil((end - now) / 864e5));
-  const frac = Math.min(1, Math.max(0, (end - now) / (end - start)));
-  const r = 30,
-    c = 2 * Math.PI * r;
-  return `<div class="closering" title="New World: Azoth Project - Servers Open 1 February 2027"><svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="${r}" class="cr-bg"/><circle cx="36" cy="36" r="${r}" class="cr-fg" stroke-dasharray="${(c * frac).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 36 36)"/></svg><div class="cr-txt"><b>${days}</b><span>${days === 1 ? 'day' : 'days'}</span></div><div class="cr-cap"> Azoth Servers Go Live</div></div>`;
+  const remaining = Math.max(0, SERVER_OPEN_AT - now);
+  const days = Math.ceil(remaining / DAY_MS);
+  const hours = Math.ceil(remaining / HOUR_MS);
+  const showHours = remaining > 0 && remaining <= DAY_MS;
+  const frac = Math.min(1, Math.max(0, (SERVER_OPEN_AT - now) / (SERVER_OPEN_AT - start))
+  );
+  const r = 30;
+  const c = 2 * Math.PI * r;
+  //return `<div class="closering" title="New World: Azoth Project - Servers Open 1 February 2027"><svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="${r}" class="cr-bg"/><circle cx="36" cy="36" r="${r}" class="cr-fg" stroke-dasharray="${(c * frac).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 36 36)"/></svg><div class="cr-txt"><b>${showHours ? hours : days}</b><span>${showHours ? (hours === 1 ? 'hour' : 'hours') : (days === 1 ? 'day' : 'days')}</span></div><div class="cr-cap"> Until Azoth Servers \n Go Live</div></div>`;
+  return `<div class="closering" title="New World: Azoth Project - Servers Open 1 February 2027"><svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="${r}" class="cr-bg"/><circle cx="36" cy="36" r="${r}" class="cr-fg" stroke-dasharray="${(c * frac).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 36 36)"/></svg><div class="cr-txt"><b>${showHours ? hours : days}</b><span>${showHours ? (hours === 1 ? 'hour' : 'hours') : (days === 1 ? 'day' : 'days')}</span></div><div class="cr-cap">\n Until Azoth Servers<br>Go Live<br></div></div>`;
 }
-
 /* ---------- Azoth Playtest countdown ring (top right of the home banner) ---------- */
 // Ring that empties from Start of December to playtest start.
 function closeRing1() {
-  const start1 = Date.UTC(2026, 12, 1),
-    end = PLAYTEST2_AT;
-  const days1 = Math.max(0, Math.ceil((end - now) / 864e5));
-  const frac1 = Math.min(1, Math.max(0, (end - now) / (end - start1)));
-  const r1 = 30,
-    c1 = 2 * Math.PI * r1;
-  return `<div class="closering1" title="PlayTest 2 Date 4 December 2026"><svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="${r1}" class="cr1-bg"/><circle cx="36" cy="36" r="${r1}" class="cr1-fg" stroke-dasharray="${(c1 * frac1).toFixed(1)} ${c1.toFixed(1)}" transform="rotate(-90 36 36)"/></svg><div class="cr1-txt"><b>${days1}</b><span>${days1 === 1 ? 'day' : 'days'}</span></div><div class="cr1-cap"> Playtest Live</div></div>`;
+  const remaining = Math.max(0, PLAYTEST2_AT - now);
+  const days = Math.ceil(remaining / DAY_MS);
+  const hours = Math.ceil(remaining / HOUR_MS);
+  const showHours = remaining > 0 && remaining <= DAY_MS;
+  const frac = Math.min(1, Math.max(0, (PLAYTEST2_AT - now) / (PLAYTEST2_AT - start1))
+  );
+  const r1 = 30;
+  const c1 = 2 * Math.PI * r1;
+  return `<div class="closering1" title="New World: Azoth Project - Servers Open 1 February 2027"><svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="${r1}" class="cr1-bg"/><circle cx="36" cy="36" r="${r1}" class="cr1-fg" stroke-dasharray="${(c1 * frac).toFixed(1)} ${c1.toFixed(1)}" transform="rotate(-90 36 36)"/></svg><div class="cr1-txt"><b>${showHours ? hours : days}</b><span>${showHours ? (hours === 1 ? 'hour' : 'hours') : (days === 1 ? 'day' : 'days')}</span></div><div class="cr1-cap"> Until Playtest \n Goes Live</div></div>`;
 }
 // True only the first time the home page is shown in this browser tab, so the banner fades in once.
 function bannerFirstVisit() {
@@ -1499,19 +1520,26 @@ function weaponPic(tag) {
 }
 
 function homeHero() {
-  const now = Date.now();
-  const days = Math.ceil((SERVER_OPEN_AT - now) / 864e5);
-  const days1 = Math.ceil((PLAYTEST2_AT - now) / 864e5);
-  const end =
-    days > 1
-      ? `Season 10 Nighthaven is the last season. The servers open on 31 January 2027, ${days} days from now.`
-      : days === 1
-       'The servers open tomorrow, 31 January 2027.';
-    days1 > 1
-      ? `Playtest 2 is live on 4 December 2026, ${days1} days from now.`
-      : days1 === 1
-      ? 'Playtest 2 is live tomorrow, 4 December 2026.'
-      : 'Playtest 2 is live now.';
+   const now = Date.now();
+  const serverRemaining = Math.max(0, SERVER_OPEN_AT - now);
+  const playtestRemaining = Math.max(0, PLAYTEST2_AT - now);
+
+  const formatRemaining = remaining => {
+    if (remaining <= DAY_MS) {
+      const hours = Math.ceil(remaining / HOUR_MS);
+      return `${hours} hour${hours === 1 ? '' : 's'}`;
+    }
+    const days = Math.ceil(remaining / DAY_MS);
+    return `${days} day${days === 1 ? '' : 's'}`;
+  };
+
+  const end = serverRemaining > 0
+    ? `Servers open in ${formatRemaining(serverRemaining)}.`
+    : 'The servers are open.';
+
+  const playtest = playtestRemaining > 0
+    ? `Playtest 2 starts on 4 December 2026, in ${formatRemaining(playtestRemaining)}.`
+    : 'Playtest 2 is live now.';
   const again = recent
     .filter(entry => NAMES[entry] && entry !== ((typeof SITE !== 'undefined' && SITE.start) || 'New World Home'))
     .slice(0, 5);
@@ -1520,6 +1548,7 @@ function homeHero() {
     <h1>Azoth Vault</h1>
     <p class="sub">Builds, bosses, raids and gear for Season 10, worked out from the game's own data.</p>
     <p class="end">${end}</p>
+    <p class="end">${playtest}</p>
     <div class="tools">
       <button class="tool" data-view="items">${ui('items', 'ti')}<b>Find an item</b><span>Search every weapon, armour piece and perk.</span></button>
       <button class="tool" data-view="gear">${ui('gear', 'ti')}<b>Build a loadout</b><span>Plan gear, perks and attributes, then share it.</span></button>
