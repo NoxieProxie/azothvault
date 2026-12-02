@@ -5,7 +5,7 @@
    panel can recolour the site. Rough order: page layout and menu, note pages and tables, item / perk
    pictures, the loadout builder (sockets .skt-O/D/S/A, red .misfit warnings, the .pkpop picker),
    calculators, Admin, then phone layout (@media max-width 900px) at the end.
-   Last edited: 2026/12/02 12:18 - .mh2 / .msub: small sub-folder headings in the menu (Builds > Raid > each raid). Before that, 2026/11/30 17:15 - Site editor popup positioned on its own. Before that, 2026/11/30 17:05 - Drop / Crafted tag on the gear-score buttons. Before that, 30 Nov 2026 - screenshots on ideas and problem reports. Before that, 29 Nov 2026 - site editor toolbar, outlines and popup; quick filter buttons; seasonal home banner, rarity glows, build card colours, section dividers, boss strips, countdown ring, attribute number box, builder tabs and slot cards; tidied layout and added notes.
+   Last edited: 2026/12/02 13:57 - the site's effects switch now wins over Windows reduced motion: ticked = snow, leaves and banner animations run; unticked = they stop (the old catch-all rule stopped the banner even when ticked). Before that, 2026/12/02 12:18 - .mh2 / .msub: small sub-folder headings in the menu (Builds > Raid > each raid). Before that, 2026/11/30 17:15 - Site editor popup positioned on its own. Before that, 2026/11/30 17:05 - Drop / Crafted tag on the gear-score buttons. Before that, 30 Nov 2026 - screenshots on ideas and problem reports. Before that, 29 Nov 2026 - site editor toolbar, outlines and popup; quick filter buttons; seasonal home banner, rarity glows, build card colours, section dividers, boss strips, countdown ring, attribute number box, builder tabs and slot cards; tidied layout and added notes.
    ===================================================================================================== */
 
 * {
@@ -2661,8 +2661,11 @@ td.r {
     font-size: 16.5px;
   }
 }
+/* Windows "Animation effects" off (reduced motion): everything stops, unless the visitor ticked
+   "Moving light, glow and seasonal effects" on the site (body.fxforce). Unticking it (body.nofx) stops the seasonal
+   animations whatever Windows says (see the .bnfall rules further down). */
 @media (prefers-reduced-motion: reduce) {
-  * {
+  body:not(.fxforce) * {
     transition: none !important;
     animation: none !important;
   }
@@ -5715,11 +5718,13 @@ body.light #pickbox {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .bnfall,
-  .bnfog,
-  .bnsmoke {
+  body:not(.fxforce) :is(.bnfall, .bnfog, .bnsmoke) {
     animation: none;
   }
+}
+/* the site's own effects switch turned off: the banner's snow, fog and smoke stop too */
+body.nofx :is(.bnfall, .bnfog, .bnsmoke) {
+  animation: none;
 }
 @media (max-width: 700px) {
   .banner {
@@ -5995,8 +6000,7 @@ article h2::after {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .banner.bnwelcome,
-  .banner.bnwelcome .bntext {
+  body:not(.fxforce) :is(.banner.bnwelcome, .banner.bnwelcome .bntext) {
     animation: none;
   }
 }

@@ -30,7 +30,7 @@
    being edited, see gear.js), LS (localStorage helper), CFG (site-config.json: worker address etc.).
    ===================================================================================================== */
 
-const BUILD_AT = '2026-12-02 13:35';
+const BUILD_AT = '2026-12-02 14:34';
 let DATA = {},
   META = {},
   NAMES = {},
