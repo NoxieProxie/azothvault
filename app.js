@@ -1,7 +1,7 @@
 /* ============ Azoth Vault browser v2 ============
    Azoth Vault (https://azothvault.com) · © 2026 NoxieProxie. All rights reserved.
    Copying or re-hosting this code, design or the written guides is not allowed without permission. azv-2ue53jgfm6
-   Last edited: 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 2026/11/30 17:00 - closeGModal: closing the slot popup no longer runs an item change twice. Before that, 29 Nov 2026 - Seasonal home banner (detailed scenes, own pictures, countdown ring, welcome fade), boss strips, build card role colours and weapon pictures; loads perk_pools.json; tidied and commented.
+   Last edited: 2026/12/02 12:18 - menu: sub-folders get their own small heading (Builds > Raid > Isle of Night / Hive of Gorgons / Sandworm), guide first, then tanks, healers and damage. Before that, 2026/12/02 11:53 - Raids mode (builder and Build browser) and a Raid filter row (Isle of Night, Hive of Gorgons, Sandworm); raid build guides kept out of the build cards. Before that, 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 2026/11/30 17:00 - closeGModal: closing the slot popup no longer runs an item change twice. Before that, 29 Nov 2026 - Seasonal home banner (detailed scenes, own pictures, countdown ring, welcome fade), boss strips, build card role colours and weapon pictures; loads perk_pools.json; tidied and commented.
    ================================================== */
 
 /* ---------------- DATA KEYS (the game data uses one-letter keys to keep files small) ----------------
@@ -30,7 +30,7 @@
    being edited, see gear.js), LS (localStorage helper), CFG (site-config.json: worker address etc.).
    ===================================================================================================== */
 
-const BUILD_AT = '2026-12-01 18:50';
+const BUILD_AT = '2026-12-02 13:35';
 let DATA = {},
   META = {},
   NAMES = {},
@@ -759,8 +759,35 @@ function navTabs() {
             : '';
     let menu = extra;
     const fold = paths.length > 12 && Object.keys(groups).some(key => key); // long menus: sub-folders start folded, click a heading to open it
-    const items = l =>
+    const links = l =>
       l.map(entry => `<a class="mi" data-note="${esc(META[entry].name)}">${esc(label(META[entry].name))}</a>`).join('');
+    // A group's pages: pages straight in the folder first, then one small heading per sub-folder
+    // (Builds > Raid > Isle of Night ...). In a sub-folder its guide ("... Raid Builds", "1 ...") comes first.
+    const items = l => {
+      const direct = [],
+        subs = {};
+      l.forEach(path => {
+        const parts = path.slice(topFolder.length + 1).split('/');
+        if (parts.length > 2) (subs[parts[1]] = subs[parts[1]] || []).push(path);
+        else direct.push(path);
+      });
+      // guide first, then tanks, healers, everyone else
+      const guideFirst = path => {
+        const note = META[path];
+        if (/Raid Builds$|^\d/.test(note.name)) return 0;
+        return note.tags.includes('tank') ? 1 : note.tags.includes('healer') ? 2 : 3;
+      };
+      return (
+        links(direct) +
+        Object.keys(subs)
+          .sort()
+          .map(sub => {
+            const pages = subs[sub].sort((first, second) => guideFirst(first) - guideFirst(second) || first.localeCompare(second));
+            return `<div class="msub"><div class="mh2">${esc(label(sub))}</div>${links(pages)}</div>`;
+          })
+          .join('')
+      );
+    };
     for (const key of Object.keys(groups).sort((first, second) => (first ? 1 : 0) - (second ? 1 : 0) || first.localeCompare(second))) {
       if (!key) {
         menu += items(groups[key]);
@@ -1009,6 +1036,7 @@ const ROLES = [
 ];
 const MODES = [
   'Expeditions & raids',
+  'Raids',
   '3v3 Arenas',
   'Outpost Rush',
   'Capture the Flag',
@@ -1045,7 +1073,13 @@ const WEAPONS = [
   ['life-staff', 'Life Staff'],
   ['flail', 'Flail']
 ];
-let filt = { role: new Set(), mode: new Set(), weapon: new Set() },
+// raid chips in the build browser: [tag in the build note, label]
+const RAID_TAGS = [
+  ['isle-of-night', 'Isle of Night'],
+  ['hive-of-gorgons', 'Hive of Gorgons'],
+  ['sandworm', 'Sandworm']
+];
+let filt = { role: new Set(), mode: new Set(), weapon: new Set(), raid: new Set() },
   bfilt = { exp: '', dmg: '' };
 // Every build page path.
 const buildPaths = () =>
@@ -1053,7 +1087,7 @@ const buildPaths = () =>
     key =>
       key.startsWith(TOP_BUILDS + '/') &&
       META[key].tags.includes('builds') &&
-      !/Builds\.md$|Gear Basics|Gear Rules|Activities/.test(key)
+      !/Builds\.md$|Gear Basics|Gear Rules|Activities|Raid Builds/.test(key)
   );
 // Read "| key | value |" rows from a note into an object.
 function kv(body) {
@@ -1080,7 +1114,8 @@ function viewBuilds() {
     const ok = key => filt[key].size === 0 || [...filt[key]].every(innerEntry => tags.includes(innerEntry));
     const modes = noteModes(META[entry].body);
     const okm = filt.mode.size === 0 || [...filt.mode].some(innerEntry => modes.includes(innerEntry));
-    return ok('role') && okm && ok('weapon');
+    const okr = filt.raid.size === 0 || [...filt.raid].some(raidTag => tags.includes(raidTag)); // any of the picked raids
+    return ok('role') && okm && ok('weapon') && okr;
   });
   const card = notePath => {
     const note = META[notePath];
@@ -1113,6 +1148,7 @@ function viewBuilds() {
    <div class="filters" data-h="Filter builds"><div class="frow"><span class="fl">Role</span>${chips('role', ROLES)}</div>
    <div class="frow"><span class="fl">Mode</span>${chips('mode', MODES)}</div>
    <div class="frow"><span class="fl">Weapon</span>${chips('weapon', WEAPONS)}</div>
+   <div class="frow"><span class="fl">Raid</span>${chips('raid', RAID_TAGS)}</div>
    <button class="clear" id="clearf">Clear all</button></div>
    <div class="count">${shown.length} of ${all.length}</div>
    <div class="cards">${shown.map(card).join('') || '<p class="empty">Nothing matches that combination.</p>'}</div>`;
@@ -1830,7 +1866,7 @@ function openView(value, push = true) {
   const checkbox = document.getElementById('clearf');
   if (checkbox)
     checkbox.onclick = () => {
-      filt = { role: new Set(), mode: new Set(), weapon: new Set() };
+      filt = { role: new Set(), mode: new Set(), weapon: new Set(), raid: new Set() };
       openView('builds', false);
     };
 }
@@ -3525,7 +3561,7 @@ function resolveBis(txt) {
     11. My loadouts + webhooks . viewMyLo, hookApi, postToMyDiscord
    Data: G = the loadout being edited (saved to localStorage as nw_gear), PERKS = gear_perks.json,
          POOLS = perk_pools.json, ITEMDB = items.json, TREES = trees.json.
-   Last edited: 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 2026/12/01 11:30 - gem names without the extra word, so every item's full gem list shows (jewellery had only Calming and Lucky). Before that, 2026/12/01 11:05 - restored the 30 Nov changes lost in a test-copy send (any-item search, Drop / Crafted tags, skill tree lines, quick filter, popup fixes) and kept your attribute edits (start at 5). Before that, 2026/11/30 16:55 - item search lists every item for the slot (plain drops and crafted gear too, e.g. Gorgon's Rapier); closing the popup no longer runs an item change twice; Drop / Crafted tag on the gear-score buttons; skill tree lines join the nearest earlier node in the chain (treeLineFrom); a quick filter unselects the gear-score buttons; the slot popup and option lists stay open while the Site editor edits them. Before that, 29 Nov 2026 - quick filter buttons in the item popup and Admin > Site editor tab (siteedit.js); skill tree lines from the game data (nodeReq); attributes in steps of 1; jewellery gems without runeglass; any skill charm on armour and jewellery; World drop 2 or 3 fixed perks; word search in the picker; simpler builder (tabs, slot cards, a popup under each card, plain items by gear score, 1-3 fixed perks on plain drops); 5-slot rule, Season 10 vs pre-Nighthaven gear, no duplicate perks, per-item perk lists (perk_pools.json); tidied and commented.
+   Last edited: 2026/12/02 13:32 - skill trees: passives also open from an ability or child ability in the row above. Before that, 2026/12/02 13:28 - a primary ability opens from any pick in the row above (a passive counts); its child abilities still only open from their own line. Before that, 2026/12/02 13:09 - floating passives also open from an ability line that reaches their row (or lower). Before that, 2026/12/02 13:05 - two kinds of node: abilities open from ability lines, passives from passives, line nodes need their whole line. Before that, 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 2026/12/01 11:30 - gem names without the extra word, so every item's full gem list shows (jewellery had only Calming and Lucky). Before that, 2026/12/01 11:05 - restored the 30 Nov changes lost in a test-copy send (any-item search, Drop / Crafted tags, skill tree lines, quick filter, popup fixes) and kept your attribute edits (start at 5). Before that, 2026/11/30 16:55 - item search lists every item for the slot (plain drops and crafted gear too, e.g. Gorgon's Rapier); closing the popup no longer runs an item change twice; Drop / Crafted tag on the gear-score buttons; skill tree lines join the nearest earlier node in the chain (treeLineFrom); a quick filter unselects the gear-score buttons; the slot popup and option lists stay open while the Site editor edits them. Before that, 29 Nov 2026 - quick filter buttons in the item popup and Admin > Site editor tab (siteedit.js); skill tree lines from the game data (nodeReq); attributes in steps of 1; jewellery gems without runeglass; any skill charm on armour and jewellery; World drop 2 or 3 fixed perks; word search in the picker; simpler builder (tabs, slot cards, a popup under each card, plain items by gear score, 1-3 fixed perks on plain drops); 5-slot rule, Season 10 vs pre-Nighthaven gear, no duplicate perks, per-item perk lists (perk_pools.json); tidied and commented.
    ===================================================================================================== */
 
 /* ---------------- DATA KEYS (the game data uses one-letter keys to keep files small) ----------------
@@ -3616,11 +3652,68 @@ function treeLineFrom(tree, node, at) {
   }
   return best;
 }
+// Skill tree rules (same as site-test/tools/tree_rules.py). Two kinds of node:
+//   - active: a main ability (k 'A') and everything attached to its line (k 'U', or any node with a "q" link)
+//   - floating: a passive with no line (k 'P', no "q")
+// Below the first row:
+//   1. a main (primary) ability needs any node picked in the row just above it - a passive counts
+//   2. an attached node needs its line: the node it links to and every node above it on that line in its column
+//   3. a floating passive needs any node picked in the row just above it (passive, ability or line node), OR an
+//      ability line picked in its own row or any row below it
+//   4. the ultimate needs any node in the row above, its line if it has one, and 10 other points in its tree
+function nodeKind(node) {
+  if (node.k === 'X') return 'ult';
+  if (node.k === 'A') return 'ability';
+  return node.k === 'U' || node.q ? 'attached' : 'floating';
+}
+// The names a node needs on its line (empty for main abilities and floating passives).
+function lineNeeds(tree, node) {
+  const need = new Set();
+  const req = nodeReq(tree, node);
+  if (req) need.add(req);
+  if (nodeKind(node) === 'attached' && node.p) {
+    need.add(node.p);
+    tree.nodes.forEach(other => {
+      if (other !== node && other.p === node.p && other.c === node.c && other.r < node.r && nodeKind(other) === 'attached') need.add(other.n);
+    });
+  }
+  return [...need];
+}
+// The first node on its line that isn't picked yet, or '' when the line is complete.
+function missingLine(tree, node, picks) {
+  return lineNeeds(tree, node).find(name => !picks.has(name)) || '';
+}
+// Does the row above allow this node? (rules 1, 3 and 4)
+function rowOpen(tree, node, picks) {
+  if (node.r === 0) return true;
+  const above = tree.nodes.filter(other => other.r === node.r - 1 && picks.has(other.n));
+  const kind = nodeKind(node);
+  if (kind === 'ability') return above.length > 0;
+  if (kind === 'floating')
+    return (
+      above.length > 0 ||
+      tree.nodes.some(other => other.r >= node.r && picks.has(other.n) && (nodeKind(other) === 'ability' || nodeKind(other) === 'attached'))
+    );
+  if (kind === 'ult') return above.length > 0;
+  return true; // attached: its line decides
+}
+// Why a node is locked, in words for the toast and the tooltip.
+function lockReason(tree, node, picks) {
+  const missing = missingLine(tree, node, picks);
+  if (missing) return `Take ${missing} first`;
+  if (!rowOpen(tree, node, picks)) {
+    const kind = nodeKind(node);
+    if (kind === 'ability') return 'Take a node in the row above first';
+    if (kind === 'floating') return 'Take a node in the row above, or an ability line that reaches this row, first';
+    return 'Take a node in the row above first';
+  }
+  return 'The ultimate needs 10 points in this tree first';
+}
 // Is a skill tree node picked, available or locked?
 function treeNodeState(tree, node, picks) {
   if (picks.has(node.n)) return 'on';
-  const req = nodeReq(tree, node);
-  if (req && !picks.has(req)) return 'lock';
+  if (missingLine(tree, node, picks)) return 'lock';
+  if (!rowOpen(tree, node, picks)) return 'lock';
   if (node.k === 'X' && tree.nodes.filter(innerNode => picks.has(innerNode.n)).length < 10) return 'lock';
   return '';
 }
@@ -3636,9 +3729,9 @@ function cleanTree(weaponType, list) {
     for (const tree of TREES[weaponType])
       for (const node of tree.nodes) {
         if (!picks.has(node.n)) continue;
-        const req = nodeReq(tree, node);
         const bad =
-          (req && !picks.has(req)) ||
+          !!missingLine(tree, node, picks) ||
+          !rowOpen(tree, node, picks) ||
           (node.k === 'X' && tree.nodes.filter(innerNode => picks.has(innerNode.n) && innerNode.k !== 'X').length < 10);
         if (bad) {
           list2 = list2.filter(entry => entry !== node.n);
@@ -3741,7 +3834,7 @@ function skillTreeHTML(weaponType, picks, slotN) {
               const fixedPerks = (node.e || [])
                 .map(innerEntry => `${STATLBL[innerEntry.s] || innerEntry.s} ${innerEntry.v}%${innerEntry.a ? '' : ' (when triggered)'}`)
                 .join(', ');
-              const tip = `${node.n}${node.wd ? ' · ' + node.wd + ' weapon damage' : ''}${node.d ? ' — ' + node.d : ''}${fixedPerks ? ' [' + fixedPerks + ']' : ''}${state === 'lock' ? (node.k === 'X' ? ' 🔒 Needs 10 points in this tree first.' : ' 🔒 Take the node above it first.') : ''}`;
+              const tip = `${node.n}${node.wd ? ' · ' + node.wd + ' weapon damage' : ''}${node.d ? ' — ' + node.d : ''}${fixedPerks ? ' [' + fixedPerks + ']' : ''}${state === 'lock' ? ' 🔒 ' + lockReason(entry, node, picks2) + '.' : ''}`;
               return `<div class="stn k${node.k} ${state}" style="grid-row:${node.r + 1};grid-column:${node.c + 1}" title="${esc(tip)}" ${slotN ? `data-stn="${slotN}" data-n="${esc(node.n)}"` : ''}>${iconUrl ? `<img src="${iconUrl}" alt="">` : ''}</div>`;
             })
             .join('') +
@@ -5595,32 +5688,16 @@ function gearEvents() {
         const tree = TREES[weaponType].find(entry => entry.nodes.some(innerNode => innerNode.n === itemName));
         const node = tree.nodes.find(innerNode => innerNode.n === itemName);
         if (picks.has(itemName)) {
-          // removing a node also removes everything that hangs off it
-          const drop = new Set([itemName]);
-          tree.nodes.forEach(innerNode => {
-            if (innerNode.k === 'U' && treeChain(tree, innerNode).includes(itemName)) drop.add(innerNode.n);
-          });
-          let left = l.filter(entry => !drop.has(entry));
-          const ultN = tree.nodes.find(innerNode => innerNode.k === 'X');
-          if (
-            ultN &&
-            left.includes(ultN.n) &&
-            left.filter(entry => tree.nodes.some(innerNode => innerNode.n === entry && innerNode.k !== 'X')).length < 10
-          ) {
-            left = left.filter(entry => entry !== ultN.n);
-            drop.add(ultN.n);
-          }
+          // removing a node also removes everything that only stood on it: its upgrade line, rows below that are
+          // left without a node above them, and the ultimate if the tree drops under 10 points (cleanTree repeats until stable)
+          const left = cleanTree(weaponType, l.filter(entry => entry !== itemName));
+          const drop = new Set([itemName, ...l.filter(entry => !left.includes(entry))]);
           G.trees[n] = left;
           if (drop.size > 1) toast('Also removed: ' + [...drop].filter(entry => entry !== itemName).join(', '));
         } else {
           const state = treeNodeState(tree, node, picks);
           if (state === 'lock') {
-            const c = treeChain(tree, node);
-            toast(
-              node.k === 'X'
-                ? 'The ultimate needs 10 points in this tree first'
-                : `Take ${c[c.length - 1]} first`
-            );
+            toast(lockReason(tree, node, picks));
             return;
           }
           if (l.length >= 19) {

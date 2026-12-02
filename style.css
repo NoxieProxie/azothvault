@@ -5,7 +5,7 @@
    panel can recolour the site. Rough order: page layout and menu, note pages and tables, item / perk
    pictures, the loadout builder (sockets .skt-O/D/S/A, red .misfit warnings, the .pkpop picker),
    calculators, Admin, then phone layout (@media max-width 900px) at the end.
-   Last edited: 2026/11/30 17:15 - Site editor popup positioned on its own. Before that, 2026/11/30 17:05 - Drop / Crafted tag on the gear-score buttons. Before that, 30 Nov 2026 - screenshots on ideas and problem reports. Before that, 29 Nov 2026 - site editor toolbar, outlines and popup; quick filter buttons; seasonal home banner, rarity glows, build card colours, section dividers, boss strips, countdown ring, attribute number box, builder tabs and slot cards; tidied layout and added notes.
+   Last edited: 2026/12/02 12:18 - .mh2 / .msub: small sub-folder headings in the menu (Builds > Raid > each raid). Before that, 2026/11/30 17:15 - Site editor popup positioned on its own. Before that, 2026/11/30 17:05 - Drop / Crafted tag on the gear-score buttons. Before that, 30 Nov 2026 - screenshots on ideas and problem reports. Before that, 29 Nov 2026 - site editor toolbar, outlines and popup; quick filter buttons; seasonal home banner, rarity glows, build card colours, section dividers, boss strips, countdown ring, attribute number box, builder tabs and slot cards; tidied layout and added notes.
    ===================================================================================================== */
 
 * {
@@ -2794,6 +2794,18 @@ code,
   font-weight: 400;
   font-size: 12px;
   color: var(--mute);
+}
+/* sub-folder heading inside a menu group (Builds > Raid > Isle of Night) - added 2026/12/02 12:18 */
+.mh2 {
+  padding: 7px 14px 2px 22px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--gold2);
+  opacity: 0.85;
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+}
+.msub .mi {
+  padding-left: 30px;
 }
 .fold .grp {
   display: none;
