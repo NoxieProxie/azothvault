@@ -1,7 +1,7 @@
 /* ============ Azoth Vault browser v2 ============
    Azoth Vault (https://azothvault.com) · © 2026 NoxieProxie. All rights reserved.
    Copying or re-hosting this code, design or the written guides is not allowed without permission. azv-2ue53jgfm6
-   Last edited: 2026/12/02 12:18 - menu: sub-folders get their own small heading (Builds > Raid > Isle of Night / Hive of Gorgons / Sandworm), guide first, then tanks, healers and damage. Before that, 2026/12/02 11:53 - Raids mode (builder and Build browser) and a Raid filter row (Isle of Night, Hive of Gorgons, Sandworm); raid build guides kept out of the build cards. Before that, 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 2026/11/30 17:00 - closeGModal: closing the slot popup no longer runs an item change twice. Before that, 29 Nov 2026 - Seasonal home banner (detailed scenes, own pictures, countdown ring, welcome fade), boss strips, build card role colours and weapon pictures; loads perk_pools.json; tidied and commented.
+   Last edited: 2026/12/02 21:56 - notes with Windows line endings (CRLF) are read properly (their tags were lost, hiding 16 builds); Mutations M3 mode. Before that, 2026/12/02 12:18 - menu: sub-folders get their own small heading (Builds > Raid > Isle of Night / Hive of Gorgons / Sandworm), guide first, then tanks, healers and damage. Before that, 2026/12/02 11:53 - Raids mode (builder and Build browser) and a Raid filter row (Isle of Night, Hive of Gorgons, Sandworm); raid build guides kept out of the build cards. Before that, 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 2026/11/30 17:00 - closeGModal: closing the slot popup no longer runs an item change twice. Before that, 29 Nov 2026 - Seasonal home banner (detailed scenes, own pictures, countdown ring, welcome fade), boss strips, build card role colours and weapon pictures; loads perk_pools.json; tidied and commented.
    ================================================== */
 
 /* ---------------- DATA KEYS (the game data uses one-letter keys to keep files small) ----------------
@@ -30,7 +30,7 @@
    being edited, see gear.js), LS (localStorage helper), CFG (site-config.json: worker address etc.).
    ===================================================================================================== */
 
-const BUILD_AT = '2026-12-02 14:34';
+const BUILD_AT = '2026-12-02 22:02';
 let DATA = {},
   META = {},
   NAMES = {},
@@ -647,7 +647,9 @@ function reindex() {
   for (const key in DATA) {
     // anything wrapped in <!-- web-hide --> ... <!-- /web-hide --> stays in Obsidian only; other HTML comments are dropped too
     const raw = stripComments(
-      String(DATA[key]).replace(/<!--\s*web-hide[\s\S]*?<!--\s*\/web-hide\s*-->\n?/g, '')
+      String(DATA[key])
+        .replace(/\r\n?/g, '\n') // Windows line endings (CRLF) -> plain \n, or the frontmatter and its tags aren't found
+        .replace(/<!--\s*web-hide[\s\S]*?<!--\s*\/web-hide\s*-->\n?/g, '')
     );
     let body = raw,
       tags = [],
@@ -764,6 +766,12 @@ function navTabs() {
     // A group's pages: pages straight in the folder first, then one small heading per sub-folder
     // (Builds > Raid > Isle of Night ...). In a sub-folder its guide ("... Raid Builds", "1 ...") comes first.
     const items = l => {
+      // guide first, then tanks, healers, everyone else
+      const guideFirst = path => {
+        const note = META[path];
+        if (/Raid Builds$|M3 Builds$|^\d/.test(note.name)) return 0;
+        return note.tags.includes('tank') ? 1 : note.tags.includes('healer') ? 2 : 3;
+      };
       const direct = [],
         subs = {};
       l.forEach(path => {
@@ -771,19 +779,13 @@ function navTabs() {
         if (parts.length > 2) (subs[parts[1]] = subs[parts[1]] || []).push(path);
         else direct.push(path);
       });
-      // guide first, then tanks, healers, everyone else
-      const guideFirst = path => {
-        const note = META[path];
-        if (/Raid Builds$|^\d/.test(note.name)) return 0;
-        return note.tags.includes('tank') ? 1 : note.tags.includes('healer') ? 2 : 3;
-      };
+      const order = paths => paths.sort((first, second) => guideFirst(first) - guideFirst(second) || first.localeCompare(second));
       return (
-        links(direct) +
+        links(order(direct)) +
         Object.keys(subs)
           .sort()
           .map(sub => {
-            const pages = subs[sub].sort((first, second) => guideFirst(first) - guideFirst(second) || first.localeCompare(second));
-            return `<div class="msub"><div class="mh2">${esc(label(sub))}</div>${links(pages)}</div>`;
+            return `<div class="msub"><div class="mh2">${esc(label(sub))}</div>${links(order(subs[sub]))}</div>`;
           })
           .join('')
       );
@@ -1037,6 +1039,7 @@ const ROLES = [
 const MODES = [
   'Expeditions & raids',
   'Raids',
+  'Mutations M3',
   '3v3 Arenas',
   'Outpost Rush',
   'Capture the Flag',
@@ -1087,7 +1090,7 @@ const buildPaths = () =>
     key =>
       key.startsWith(TOP_BUILDS + '/') &&
       META[key].tags.includes('builds') &&
-      !/Builds\.md$|Gear Basics|Gear Rules|Activities|Raid Builds/.test(key)
+      !/Builds\.md$|Gear Basics|Gear Rules|Activities|Raid Builds|Mutations M3 Builds/.test(key)
   );
 // Read "| key | value |" rows from a note into an object.
 function kv(body) {
@@ -3561,7 +3564,7 @@ function resolveBis(txt) {
     11. My loadouts + webhooks . viewMyLo, hookApi, postToMyDiscord
    Data: G = the loadout being edited (saved to localStorage as nw_gear), PERKS = gear_perks.json,
          POOLS = perk_pools.json, ITEMDB = items.json, TREES = trees.json.
-   Last edited: 2026/12/02 13:32 - skill trees: passives also open from an ability or child ability in the row above. Before that, 2026/12/02 13:28 - a primary ability opens from any pick in the row above (a passive counts); its child abilities still only open from their own line. Before that, 2026/12/02 13:09 - floating passives also open from an ability line that reaches their row (or lower). Before that, 2026/12/02 13:05 - two kinds of node: abilities open from ability lines, passives from passives, line nodes need their whole line. Before that, 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 2026/12/01 11:30 - gem names without the extra word, so every item's full gem list shows (jewellery had only Calming and Lucky). Before that, 2026/12/01 11:05 - restored the 30 Nov changes lost in a test-copy send (any-item search, Drop / Crafted tags, skill tree lines, quick filter, popup fixes) and kept your attribute edits (start at 5). Before that, 2026/11/30 16:55 - item search lists every item for the slot (plain drops and crafted gear too, e.g. Gorgon's Rapier); closing the popup no longer runs an item change twice; Drop / Crafted tag on the gear-score buttons; skill tree lines join the nearest earlier node in the chain (treeLineFrom); a quick filter unselects the gear-score buttons; the slot popup and option lists stay open while the Site editor edits them. Before that, 29 Nov 2026 - quick filter buttons in the item popup and Admin > Site editor tab (siteedit.js); skill tree lines from the game data (nodeReq); attributes in steps of 1; jewellery gems without runeglass; any skill charm on armour and jewellery; World drop 2 or 3 fixed perks; word search in the picker; simpler builder (tabs, slot cards, a popup under each card, plain items by gear score, 1-3 fixed perks on plain drops); 5-slot rule, Season 10 vs pre-Nighthaven gear, no duplicate perks, per-item perk lists (perk_pools.json); tidied and commented.
+   Last edited: 2026/12/02 21:52 - a shield artifact counts as an armour artifact (not a weapon one). Before that, 2026/12/02 13:32 - skill trees: passives also open from an ability or child ability in the row above. Before that, 2026/12/02 13:28 - a primary ability opens from any pick in the row above (a passive counts); its child abilities still only open from their own line. Before that, 2026/12/02 13:09 - floating passives also open from an ability line that reaches their row (or lower). Before that, 2026/12/02 13:05 - two kinds of node: abilities open from ability lines, passives from passives, line nodes need their whole line. Before that, 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 2026/12/01 11:30 - gem names without the extra word, so every item's full gem list shows (jewellery had only Calming and Lucky). Before that, 2026/12/01 11:05 - restored the 30 Nov changes lost in a test-copy send (any-item search, Drop / Crafted tags, skill tree lines, quick filter, popup fixes) and kept your attribute edits (start at 5). Before that, 2026/11/30 16:55 - item search lists every item for the slot (plain drops and crafted gear too, e.g. Gorgon's Rapier); closing the popup no longer runs an item change twice; Drop / Crafted tag on the gear-score buttons; skill tree lines join the nearest earlier node in the chain (treeLineFrom); a quick filter unselects the gear-score buttons; the slot popup and option lists stay open while the Site editor edits them. Before that, 29 Nov 2026 - quick filter buttons in the item popup and Admin > Site editor tab (siteedit.js); skill tree lines from the game data (nodeReq); attributes in steps of 1; jewellery gems without runeglass; any skill charm on armour and jewellery; World drop 2 or 3 fixed perks; word search in the picker; simpler builder (tabs, slot cards, a popup under each card, plain items by gear score, 1-3 fixed perks on plain drops); 5-slot rule, Season 10 vs pre-Nighthaven gear, no duplicate perks, per-item perk lists (perk_pools.json); tidied and commented.
    ===================================================================================================== */
 
 /* ---------------- DATA KEYS (the game data uses one-letter keys to keep files small) ----------------
@@ -4731,14 +4734,15 @@ function stackWarnings() {
       label === 'Punishing runeglass' ? n > max : label === 'Freedom' ? ![0, 3, 5].includes(n) : n > max;
     out.push({ label, n, max, advice, bad });
   });
-  // one weapon, one armour, one jewellery artifact
+  // one weapon, one armour, one jewellery artifact. A shield artifact (The Wall, Michael, Gladiator) counts as ARMOUR,
+  // so a Sword or Flail artifact can be worn with one (checked 2026/12/02: grindout.com, mein-mmo.de artifact guides)
   const isArt = n => {
     const item = itemByName(n);
     return item && item.r === 'Artifact';
   };
   const grp = {
-    weapon: [G.w1item, G.w2item, G.shield],
-    armour: ARMOR_SLOTS.map(slot => G.armor[slot].item),
+    weapon: [G.w1item, G.w2item],
+    armour: [G.shield, ...ARMOR_SLOTS.map(slot => G.armor[slot].item)],
     jewellery: JEW_SLOTS.map(slot => G.jew[slot].item)
   };
   Object.entries(grp).forEach(([key, value]) => {
