@@ -30,7 +30,7 @@
    being edited, see gear.js), LS (localStorage helper), CFG (site-config.json: worker address etc.).
    ===================================================================================================== */
 
-const BUILD_AT = '2026-12-03 16:31';
+const BUILD_AT = '2026-12-03 16:44';
 let DATA = {},
   META = {},
   NAMES = {},
@@ -1733,7 +1733,7 @@ const now = Date.now(); //CURRENT DATE
 const start = Date.UTC(2026, 11, 1); // from now
 const start1 = Date.UTC(2026, 11, 1); // from now
 const SERVER_OPEN_AT= Date.UTC(2027, 1, 1); //Azoth Servers Open
-const PLAYTEST2_AT = Date.UTC(2026, 11, 4, 22); // Playtest 2opening
+const PLAYTEST2_AT = Date.UTC(2026, 11, 4, 14); // Playtest 2opening
 //const PlAYTEST2_LENGTH = 5; // Playtest length
 
 //This is for local time format
