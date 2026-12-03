@@ -1,7 +1,7 @@
 /* ============ Azoth Vault browser v2 ============
    Azoth Vault (https://azothvault.com) · © 2026 NoxieProxie. All rights reserved.
    Copying or re-hosting this code, design or the written guides is not allowed without permission. azv-2ue53jgfm6
-   Last edited: 2026/12/03 16:30 - home page: Announcements box with the latest posts from the Discord channel picked on Admin > Discord bot (loadAnnouncements, anncHTML; text escaped, only safe Discord formatting turned back on). Before that, 2026/12/03 14:17 - picture lookup ignores capital letters as a last try ("Path of" / "Path Of"). Before that, 2026/12/03 14:17 - a skill-charm variant without its own picture ("Leeching Path of Destiny") uses its ability's picture. Before that, 2026/12/03 14:15 - note tables: a name with a note in brackets ("Shirking Heals II (PvP)") gets its picture, and a name used twice in a row (perk and charm) gets it both times. Before that, 2026/12/03 14:14 - perk pictures: names with an apostrophe find their picture in notes (&#39; decoded), renamed Season 10 perks (Flame Harnessing II ...) use the game name's picture, Empowering / Fortifying Toast use the Toast picture. Before that, 2026/12/03 14:09 - tier II gems ("Opportunist II", "Physical Ward II" ...) show their picture: icoFor looks gems up by their full name before dropping "II". Before that, 2026/12/03 13:55 - gems: gemInfo / gemTip / gemLine / gemAugment (stone, cut, runeglass, effect and what it does for any gem name); every gem, runeglass included, gets its picture and hover text in notes; icoFor finds gem pictures by their short name. Before that, 2026/12/03 13:40 - Build browser step 2: rows show the main weapon and, if there is one, the secondary weapon (main first, in the order the note lists them); the preview labels each weapon's abilities Main / Secondary with its picture. Before that, 2026/12/03 12:59 - Build browser step 2: a filter bar (role chips, Mode / Weapon / Raid drop-downs), a list of builds and a preview of the picked one on the right (buildInfo, buildPreview); "Load in builder" and "See the gear" buttons. Before that, 2026/12/03 12:51 - Build browser in two steps: step 1 (viewBuildPick) has a search box, role tiles and activity tiles with build counts; picking one opens the list (step 2) with that filter on. buildMatches() is the shared filter test. Before that, 2026/12/02 21:56 - notes with Windows line endings (CRLF) are read properly (their tags were lost, hiding 16 builds); Mutations M3 mode. Before that, 2026/12/02 12:18 - menu: sub-folders get their own small heading (Builds > Raid > Isle of Night / Hive of Gorgons / Sandworm), guide first, then tanks, healers and damage. Before that, 2026/12/02 11:53 - Raids mode (builder and Build browser) and a Raid filter row (Isle of Night, Hive of Gorgons, Sandworm); raid build guides kept out of the build cards. Before that, 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 2026/11/30 17:00 - closeGModal: closing the slot popup no longer runs an item change twice. Before that, 29 Nov 2026 - Seasonal home banner (detailed scenes, own pictures, countdown ring, welcome fade), boss strips, build card role colours and weapon pictures; loads perk_pools.json; tidied and commented.
+   Last edited: 2026/12/03 18:30 - announcements links are server invites (discord.gg), so people not in the servers can join. Before that, 2026/12/03 18:13 - announcements heading reads "From Project Azoth and NW Buddies", each a link to that server's announcements channel (ANNC_LINKS). Before that, 2026/12/03 18:10 - announcements: a "Project Azoth Discord" link next to the heading (ANNC_LINK). Before that, 2026/12/03 17:40 - announcements: newest post is a wide feature card, longer posts show more lines, tidier spacing, card top strip no longer picks up the site header styling. Before that, 2026/12/03 16:30 - home page: Announcements box with the latest posts from the Discord channel picked on Admin > Discord bot (loadAnnouncements, anncHTML; text escaped, only safe Discord formatting turned back on). Before that, 2026/12/03 14:17 - picture lookup ignores capital letters as a last try ("Path of" / "Path Of"). Before that, 2026/12/03 14:17 - a skill-charm variant without its own picture ("Leeching Path of Destiny") uses its ability's picture. Before that, 2026/12/03 14:15 - note tables: a name with a note in brackets ("Shirking Heals II (PvP)") gets its picture, and a name used twice in a row (perk and charm) gets it both times. Before that, 2026/12/03 14:14 - perk pictures: names with an apostrophe find their picture in notes (&#39; decoded), renamed Season 10 perks (Flame Harnessing II ...) use the game name's picture, Empowering / Fortifying Toast use the Toast picture. Before that, 2026/12/03 14:09 - tier II gems ("Opportunist II", "Physical Ward II" ...) show their picture: icoFor looks gems up by their full name before dropping "II". Before that, 2026/12/03 13:55 - gems: gemInfo / gemTip / gemLine / gemAugment (stone, cut, runeglass, effect and what it does for any gem name); every gem, runeglass included, gets its picture and hover text in notes; icoFor finds gem pictures by their short name. Before that, 2026/12/03 13:40 - Build browser step 2: rows show the main weapon and, if there is one, the secondary weapon (main first, in the order the note lists them); the preview labels each weapon's abilities Main / Secondary with its picture. Before that, 2026/12/03 12:59 - Build browser step 2: a filter bar (role chips, Mode / Weapon / Raid drop-downs), a list of builds and a preview of the picked one on the right (buildInfo, buildPreview); "Load in builder" and "See the gear" buttons. Before that, 2026/12/03 12:51 - Build browser in two steps: step 1 (viewBuildPick) has a search box, role tiles and activity tiles with build counts; picking one opens the list (step 2) with that filter on. buildMatches() is the shared filter test. Before that, 2026/12/02 21:56 - notes with Windows line endings (CRLF) are read properly (their tags were lost, hiding 16 builds); Mutations M3 mode. Before that, 2026/12/02 12:18 - menu: sub-folders get their own small heading (Builds > Raid > Isle of Night / Hive of Gorgons / Sandworm), guide first, then tanks, healers and damage. Before that, 2026/12/02 11:53 - Raids mode (builder and Build browser) and a Raid filter row (Isle of Night, Hive of Gorgons, Sandworm); raid build guides kept out of the build cards. Before that, 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 2026/11/30 17:00 - closeGModal: closing the slot popup no longer runs an item change twice. Before that, 29 Nov 2026 - Seasonal home banner (detailed scenes, own pictures, countdown ring, welcome fade), boss strips, build card role colours and weapon pictures; loads perk_pools.json; tidied and commented.
    ================================================== */
 
 /* ---------------- DATA KEYS (the game data uses one-letter keys to keep files small) ----------------
@@ -30,7 +30,7 @@
    being edited, see gear.js), LS (localStorage helper), CFG (site-config.json: worker address etc.).
    ===================================================================================================== */
 
-const BUILD_AT = '2026-12-03 16:44';
+const BUILD_AT = '2026-12-03 18:34';
 let DATA = {},
   META = {},
   NAMES = {},
@@ -1869,6 +1869,15 @@ function homeHero() {
    most every 2 minutes per visit. Nothing shows if no channel is picked, the helper is unreachable or there are no posts.
    Everything from Discord is treated as plain text: it's escaped first, then only a few safe bits of Discord
    formatting are turned back on (bold, italics, underline, strikethrough, code, links to http(s) addresses). */
+// The links next to the Announcements heading ("From Project Azoth and NW Buddies"): server invite links, so
+// they work for everyone (people not in the server get Discord's "Join" screen; members go straight in).
+// Edit or add entries here.
+const ANNC_LINKS = [
+  ['Project Azoth', 'https://discord.gg/Ya8xM2NaGf'], // Project Azoth invite
+  ['NW Buddies', 'https://discord.gg/w3DBVkbB6U'] // NW Buddies invite
+];
+// Discord's logo, small, for the link buttons
+const DISCORD_SVG = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M20.3 4.4A19.6 19.6 0 0 0 15.4 3l-.6 1.3a18 18 0 0 0-5.6 0L8.6 3a19.5 19.5 0 0 0-4.9 1.4C.6 9 -.3 13.6.2 18.1a19.8 19.8 0 0 0 6 3l1.3-2.1a12.8 12.8 0 0 1-2-1l.5-.4a14 14 0 0 0 12 0l.5.4c-.6.4-1.3.7-2 1l1.3 2.1a19.7 19.7 0 0 0 6-3c.6-5.2-.9-9.8-3.5-13.7zM8.5 15.3c-1.2 0-2.1-1.1-2.1-2.4s.9-2.4 2.1-2.4 2.2 1.1 2.1 2.4c0 1.3-.9 2.4-2.1 2.4zm7 0c-1.2 0-2.1-1.1-2.1-2.4s.9-2.4 2.1-2.4 2.2 1.1 2.1 2.4c0 1.3-.9 2.4-2.1 2.4z"/></svg>';
 let ANNC = null; // { t: when fetched, d: the helper's reply }
 let ANNCMORE = false; // "Show more" pressed
 async function loadAnnouncements() {
@@ -1901,7 +1910,7 @@ async function loadAnnouncements() {
 }
 // Discord message text -> safe HTML (escaped first; then bold, italics, underline, strikethrough, code and links).
 function anncText(text) {
-  let h = esc(text || '');
+  let h = esc(String(text || '').replace(/\n{3,}/g, '\n\n'));
   h = h
     .replace(/```([\s\S]*?)```/g, (m, code) => `<pre>${code.replace(/^\w*\n/, '')}</pre>`)
     .replace(/`([^`\n]+)`/g, '<code>$1</code>')
@@ -1916,7 +1925,12 @@ function anncText(text) {
   // [label](https://...) and bare https:// links. Text was escaped, so a URL can't break out of the attribute.
   h = h.replace(/\[([^\]\n]{1,100})\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener nofollow">$1</a>');
   h = h.replace(/(^|[\s(])(https?:\/\/[^\s<]+)/g, '$1<a href="$2" target="_blank" rel="noopener nofollow">$2</a>');
-  return h.replace(/\n/g, '<br>');
+  // a blank line between paragraphs becomes a small gap; headings already start on their own line
+  return h
+    .replace(/\n\n/g, '<br><span class="anngap"></span>')
+    .replace(/\n/g, '<br>')
+    .replace(/(<br>)+(<b class="annh">)/g, '$2')
+    .replace(/(<\/b>)<br>(?=<br>|<span class="anngap">)/g, '$1');
 }
 // "3 hours ago", "2 days ago", then a date.
 function anncWhen(iso) {
@@ -1942,15 +1956,20 @@ function anncHTML(data, items) {
       )
       .join('');
     return `<article class="anncard">
-      <header>${item.avatar && /^https:\/\/cdn\.discordapp\.com\//.test(item.avatar) ? `<img class="annav" src="${esc(item.avatar)}" alt="" loading="lazy">` : '<span class="annav"></span>'}
-        <b>${esc(item.author || 'Announcement')}</b><time datetime="${esc(item.t || '')}" title="${esc(item.t ? new Date(item.t).toLocaleString() : '')}">${esc(anncWhen(item.t))}${item.edited ? ' (edited)' : ''}</time></header>
+      <div class="annhd">${item.avatar && /^https:\/\/cdn\.discordapp\.com\//.test(item.avatar) ? `<img class="annav" src="${esc(item.avatar)}" alt="" loading="lazy">` : '<span class="annav"></span>'}
+        <b>${esc(item.author || 'Announcement')}</b><time datetime="${esc(item.t || '')}" title="${esc(item.t ? new Date(item.t).toLocaleString() : '')}">${esc(anncWhen(item.t))}${item.edited ? ' (edited)' : ''}</time></div>
       ${item.text ? `<div class="anntx">${anncText(item.text)}</div>` : ''}
       ${embeds}
       ${pics.length ? `<div class="annpics">${pics.map(url => `<a href="${esc(url)}" target="_blank" rel="noopener"><img src="${esc(url)}" alt="Picture from the announcement" loading="lazy"></a>`).join('')}</div>` : ''}
       ${item.link && /^https:\/\/discord\.com\/channels\//.test(item.link) ? `<a class="annlink" href="${esc(item.link)}" target="_blank" rel="noopener">Open in Discord</a>` : ''}
     </article>`;
   };
-  return `<div class="annhead"><h2>Announcements</h2><span class="dimtx">${data.name ? 'From #' + esc(data.name) + ' on our Discord' : 'From our Discord'}</span></div>
+  const links = ANNC_LINKS.map(
+    ([name, url]) => `<a class="annjoin" href="${esc(url)}" target="_blank" rel="noopener">${DISCORD_SVG}${esc(name)}</a>`
+  );
+  // "From A and B" (or "From A, B and C")
+  const from = links.length > 1 ? links.slice(0, -1).join(', ') + ' <span class="dimtx"><h4>and</h4></span> ' + links[links.length - 1] : links.join('');
+  return `<div class="annhead"><h2>Announcements</h2><span class="annfrom"><span class="dimtx"><h4>From</h4></span> ${from}</span></div>
     <div class="anngrid">${shown.map(card).join('')}</div>
     ${items.length > 3 ? `<button class="mini" data-anncmore>${ANNCMORE ? 'Show fewer' : 'Show more'}</button>` : ''}`;
 }
