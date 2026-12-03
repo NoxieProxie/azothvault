@@ -5,7 +5,7 @@
    panel can recolour the site. Rough order: page layout and menu, note pages and tables, item / perk
    pictures, the loadout builder (sockets .skt-O/D/S/A, red .misfit warnings, the .pkpop picker),
    calculators, Admin, then phone layout (@media max-width 900px) at the end.
-   Last edited: 2026/12/03 18:13 - announcements: "From ... and ..." line (.annfrom). Before that, 2026/12/03 18:10 - announcements: "Project Azoth Discord" link style (.annjoin). Before that, 2026/12/03 17:40 - announcements: feature card for the newest post, more lines, small paragraph gaps. Before that, 2026/12/03 16:30 - ANNOUNCEMENTS block at the end (home page Discord announcements). Before that, 2026/12/03 13:55 - GEM INFO block at the end (gem stone, effect and description in the loadout builder). Before that, 2026/12/03 13:40 - Build browser rows show main and secondary weapon pictures. Before that, 2026/12/03 12:59 - Build browser step 2 styles (BUILD BROWSER STEP 2 block at the end). Before that, 2026/12/03 12:51 - Build browser step 1 styles (BUILD BROWSER STEP 1 block at the end). Before that, 2026/12/03 12:16 - MMORPG refresh: cut-off corners taken out, everything keeps the normal rounded corners (header, trim, glows unchanged). Before that, 2026/12/03 12:11 - MMORPG refresh block at the very end: taller roomier header with bigger text, cut-corner gold-trimmed panels, lit menu tabs, framed home banner, separate tool tiles, phone countdown rings no longer overlap. Seasonal colours, snow canvas and banner animations unchanged; delete that block to undo. Before that, 2026/12/02 13:57 - the site's effects switch now wins over Windows reduced motion: ticked = snow, leaves and banner animations run; unticked = they stop (the old catch-all rule stopped the banner even when ticked). Before that, 2026/12/02 12:18 - .mh2 / .msub: small sub-folder headings in the menu (Builds > Raid > each raid). Before that, 2026/11/30 17:15 - Site editor popup positioned on its own. Before that, 2026/11/30 17:05 - Drop / Crafted tag on the gear-score buttons. Before that, 30 Nov 2026 - screenshots on ideas and problem reports. Before that, 29 Nov 2026 - site editor toolbar, outlines and popup; quick filter buttons; seasonal home banner, rarity glows, build card colours, section dividers, boss strips, countdown ring, attribute number box, builder tabs and slot cards; tidied layout and added notes.
+   Last edited: 2026/12/03 18:45 - BIGGER COUNTDOWN RINGS block at the end (112 px rings, sized by --ring). Before that, 2026/12/03 18:13 - announcements: "From ... and ..." line (.annfrom). Before that, 2026/12/03 18:10 - announcements: "Project Azoth Discord" link style (.annjoin). Before that, 2026/12/03 17:40 - announcements: feature card for the newest post, more lines, small paragraph gaps. Before that, 2026/12/03 16:30 - ANNOUNCEMENTS block at the end (home page Discord announcements). Before that, 2026/12/03 13:55 - GEM INFO block at the end (gem stone, effect and description in the loadout builder). Before that, 2026/12/03 13:40 - Build browser rows show main and secondary weapon pictures. Before that, 2026/12/03 12:59 - Build browser step 2 styles (BUILD BROWSER STEP 2 block at the end). Before that, 2026/12/03 12:51 - Build browser step 1 styles (BUILD BROWSER STEP 1 block at the end). Before that, 2026/12/03 12:16 - MMORPG refresh: cut-off corners taken out, everything keeps the normal rounded corners (header, trim, glows unchanged). Before that, 2026/12/03 12:11 - MMORPG refresh block at the very end: taller roomier header with bigger text, cut-corner gold-trimmed panels, lit menu tabs, framed home banner, separate tool tiles, phone countdown rings no longer overlap. Seasonal colours, snow canvas and banner animations unchanged; delete that block to undo. Before that, 2026/12/02 13:57 - the site's effects switch now wins over Windows reduced motion: ticked = snow, leaves and banner animations run; unticked = they stop (the old catch-all rule stopped the banner even when ticked). Before that, 2026/12/02 12:18 - .mh2 / .msub: small sub-folder headings in the menu (Builds > Raid > each raid). Before that, 2026/11/30 17:15 - Site editor popup positioned on its own. Before that, 2026/11/30 17:05 - Drop / Crafted tag on the gear-score buttons. Before that, 30 Nov 2026 - screenshots on ideas and problem reports. Before that, 29 Nov 2026 - site editor toolbar, outlines and popup; quick filter buttons; seasonal home banner, rarity glows, build card colours, section dividers, boss strips, countdown ring, attribute number box, builder tabs and slot cards; tidied layout and added notes.
    ===================================================================================================== */
 
 * {
@@ -7731,3 +7731,89 @@ body.light .tool:hover {
   }
 }
 /* ====================================== end of ANNOUNCEMENTS ====================================== */
+
+/* =====================================================================================================
+   BIGGER COUNTDOWN RINGS (added 2026/12/03 18:45) - the Playtest and Servers rings in the home banner, 112 px instead of 80.
+   --ring is the ring size: change it to make both bigger or smaller. The numbers inside and the captions scale with it.
+   The banner is at least 250 px tall, so ring (112) + caption (about 50) + top gap always fits inside it.
+   ===================================================================================================== */
+.banner {
+  --ring: 112px;
+  --ring-gap: 22px;
+}
+.closering,
+.closering1 {
+  top: 16px;
+  width: calc(var(--ring) + 8px);
+}
+.closering {
+  right: 16px;
+}
+/* the Playtest ring sits to the left of the Servers ring, with a gap */
+.closering1 {
+  right: calc(16px + var(--ring) + 8px + var(--ring-gap));
+}
+.closering svg,
+.closering1 svg {
+  width: var(--ring);
+  height: var(--ring);
+}
+/* the number sits in the middle of the ring */
+.cr-txt,
+.cr1-txt {
+  height: var(--ring);
+}
+.cr-txt b,
+.cr1-txt b {
+  font-size: calc(var(--ring) * 0.26);
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+}
+.cr-cap,
+.cr1-cap {
+  font-size: 12.5px;
+  line-height: 1.3;
+  margin-top: 6px;
+}
+/* laptops: a little smaller so the banner's words keep their room */
+@media (max-width: 1100px) {
+  .banner {
+    --ring: 96px;
+    --ring-gap: 14px;
+  }
+}
+/* phones: the rings get their own row under the banner's words (the banner grows to fit), at a size where the
+   captions stay readable, instead of being squeezed into a corner over the buttons */
+@media (max-width: 700px) {
+  .banner {
+    --ring: 78px;
+    flex-wrap: wrap;
+    align-content: flex-end;
+  }
+  .bntext {
+    order: 1;
+    flex-basis: 100%;
+    padding-bottom: 8px;
+  }
+  .closering,
+  .closering1 {
+    position: relative;
+    order: 2;
+    top: auto;
+    right: auto;
+    bottom: auto;
+    transform: none;
+    margin: 0 0 14px 18px;
+  }
+  .closering1 {
+    order: 2;
+  }
+  .closering {
+    order: 3;
+    margin-left: 10px;
+  }
+  .cr-cap,
+  .cr1-cap {
+    font-size: 11.5px;
+  }
+}
+/* =================================== end of BIGGER COUNTDOWN RINGS =================================== */

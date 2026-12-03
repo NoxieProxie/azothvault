@@ -1,7 +1,7 @@
 /* ============ Azoth Vault browser v2 ============
    Azoth Vault (https://azothvault.com) · © 2026 NoxieProxie. All rights reserved.
    Copying or re-hosting this code, design or the written guides is not allowed without permission. azv-2ue53jgfm6
-   Last edited: 2026/12/03 18:30 - announcements links are server invites (discord.gg), so people not in the servers can join. Before that, 2026/12/03 18:13 - announcements heading reads "From Project Azoth and NW Buddies", each a link to that server's announcements channel (ANNC_LINKS). Before that, 2026/12/03 18:10 - announcements: a "Project Azoth Discord" link next to the heading (ANNC_LINK). Before that, 2026/12/03 17:40 - announcements: newest post is a wide feature card, longer posts show more lines, tidier spacing, card top strip no longer picks up the site header styling. Before that, 2026/12/03 16:30 - home page: Announcements box with the latest posts from the Discord channel picked on Admin > Discord bot (loadAnnouncements, anncHTML; text escaped, only safe Discord formatting turned back on). Before that, 2026/12/03 14:17 - picture lookup ignores capital letters as a last try ("Path of" / "Path Of"). Before that, 2026/12/03 14:17 - a skill-charm variant without its own picture ("Leeching Path of Destiny") uses its ability's picture. Before that, 2026/12/03 14:15 - note tables: a name with a note in brackets ("Shirking Heals II (PvP)") gets its picture, and a name used twice in a row (perk and charm) gets it both times. Before that, 2026/12/03 14:14 - perk pictures: names with an apostrophe find their picture in notes (&#39; decoded), renamed Season 10 perks (Flame Harnessing II ...) use the game name's picture, Empowering / Fortifying Toast use the Toast picture. Before that, 2026/12/03 14:09 - tier II gems ("Opportunist II", "Physical Ward II" ...) show their picture: icoFor looks gems up by their full name before dropping "II". Before that, 2026/12/03 13:55 - gems: gemInfo / gemTip / gemLine / gemAugment (stone, cut, runeglass, effect and what it does for any gem name); every gem, runeglass included, gets its picture and hover text in notes; icoFor finds gem pictures by their short name. Before that, 2026/12/03 13:40 - Build browser step 2: rows show the main weapon and, if there is one, the secondary weapon (main first, in the order the note lists them); the preview labels each weapon's abilities Main / Secondary with its picture. Before that, 2026/12/03 12:59 - Build browser step 2: a filter bar (role chips, Mode / Weapon / Raid drop-downs), a list of builds and a preview of the picked one on the right (buildInfo, buildPreview); "Load in builder" and "See the gear" buttons. Before that, 2026/12/03 12:51 - Build browser in two steps: step 1 (viewBuildPick) has a search box, role tiles and activity tiles with build counts; picking one opens the list (step 2) with that filter on. buildMatches() is the shared filter test. Before that, 2026/12/02 21:56 - notes with Windows line endings (CRLF) are read properly (their tags were lost, hiding 16 builds); Mutations M3 mode. Before that, 2026/12/02 12:18 - menu: sub-folders get their own small heading (Builds > Raid > Isle of Night / Hive of Gorgons / Sandworm), guide first, then tanks, healers and damage. Before that, 2026/12/02 11:53 - Raids mode (builder and Build browser) and a Raid filter row (Isle of Night, Hive of Gorgons, Sandworm); raid build guides kept out of the build cards. Before that, 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 2026/11/30 17:00 - closeGModal: closing the slot popup no longer runs an item change twice. Before that, 29 Nov 2026 - Seasonal home banner (detailed scenes, own pictures, countdown ring, welcome fade), boss strips, build card role colours and weapon pictures; loads perk_pools.json; tidied and commented.
+   Last edited: 2026/12/03 18:45 - countdown rings drawn on a 72 x 72 canvas so the circle is centred (it sat 1.5 px off and could touch the edge). Before that, 2026/12/03 18:41 - page titles written with their sort number ("# 1 Raids") show without it; search previews trim half-cut [[links]]. Before that, 2026/12/03 18:40 - page names show without their sort number ("1 Builds" -> "Builds") in note links, search results and Carry on reading (the menu, breadcrumbs and favourites already did). Before that, 2026/12/03 18:30 - announcements links are server invites (discord.gg), so people not in the servers can join. Before that, 2026/12/03 18:13 - announcements heading reads "From Project Azoth and NW Buddies", each a link to that server's announcements channel (ANNC_LINKS). Before that, 2026/12/03 18:10 - announcements: a "Project Azoth Discord" link next to the heading (ANNC_LINK). Before that, 2026/12/03 17:40 - announcements: newest post is a wide feature card, longer posts show more lines, tidier spacing, card top strip no longer picks up the site header styling. Before that, 2026/12/03 16:30 - home page: Announcements box with the latest posts from the Discord channel picked on Admin > Discord bot (loadAnnouncements, anncHTML; text escaped, only safe Discord formatting turned back on). Before that, 2026/12/03 14:17 - picture lookup ignores capital letters as a last try ("Path of" / "Path Of"). Before that, 2026/12/03 14:17 - a skill-charm variant without its own picture ("Leeching Path of Destiny") uses its ability's picture. Before that, 2026/12/03 14:15 - note tables: a name with a note in brackets ("Shirking Heals II (PvP)") gets its picture, and a name used twice in a row (perk and charm) gets it both times. Before that, 2026/12/03 14:14 - perk pictures: names with an apostrophe find their picture in notes (&#39; decoded), renamed Season 10 perks (Flame Harnessing II ...) use the game name's picture, Empowering / Fortifying Toast use the Toast picture. Before that, 2026/12/03 14:09 - tier II gems ("Opportunist II", "Physical Ward II" ...) show their picture: icoFor looks gems up by their full name before dropping "II". Before that, 2026/12/03 13:55 - gems: gemInfo / gemTip / gemLine / gemAugment (stone, cut, runeglass, effect and what it does for any gem name); every gem, runeglass included, gets its picture and hover text in notes; icoFor finds gem pictures by their short name. Before that, 2026/12/03 13:40 - Build browser step 2: rows show the main weapon and, if there is one, the secondary weapon (main first, in the order the note lists them); the preview labels each weapon's abilities Main / Secondary with its picture. Before that, 2026/12/03 12:59 - Build browser step 2: a filter bar (role chips, Mode / Weapon / Raid drop-downs), a list of builds and a preview of the picked one on the right (buildInfo, buildPreview); "Load in builder" and "See the gear" buttons. Before that, 2026/12/03 12:51 - Build browser in two steps: step 1 (viewBuildPick) has a search box, role tiles and activity tiles with build counts; picking one opens the list (step 2) with that filter on. buildMatches() is the shared filter test. Before that, 2026/12/02 21:56 - notes with Windows line endings (CRLF) are read properly (their tags were lost, hiding 16 builds); Mutations M3 mode. Before that, 2026/12/02 12:18 - menu: sub-folders get their own small heading (Builds > Raid > Isle of Night / Hive of Gorgons / Sandworm), guide first, then tanks, healers and damage. Before that, 2026/12/02 11:53 - Raids mode (builder and Build browser) and a Raid filter row (Isle of Night, Hive of Gorgons, Sandworm); raid build guides kept out of the build cards. Before that, 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 2026/11/30 17:00 - closeGModal: closing the slot popup no longer runs an item change twice. Before that, 29 Nov 2026 - Seasonal home banner (detailed scenes, own pictures, countdown ring, welcome fade), boss strips, build card role colours and weapon pictures; loads perk_pools.json; tidied and commented.
    ================================================== */
 
 /* ---------------- DATA KEYS (the game data uses one-letter keys to keep files small) ----------------
@@ -30,7 +30,7 @@
    being edited, see gear.js), LS (localStorage helper), CFG (site-config.json: worker address etc.).
    ===================================================================================================== */
 
-const BUILD_AT = '2026-12-03 18:34';
+const BUILD_AT = '2026-12-03 18:50';
 let DATA = {},
   META = {},
   NAMES = {},
@@ -568,7 +568,9 @@ function inline(text) {
   text = text.replace(/\[\[([^\]]+?)\]\]/g, (m, inner) => {
     let [tgt, alias] = inner.split(/\\?\|/);
     tgt = unesc((tgt || '').trim());
-    alias = (alias || esc(tgt.startsWith('#') ? tgt.slice(1) : tgt)).trim();
+    // a link with no text of its own shows the page name without the number that sorts it first in Obsidian
+    // ("[[1 Builds]]" -> "Builds"); the page itself keeps its real name
+    alias = (alias || esc(tgt.startsWith('#') ? tgt.slice(1) : label(tgt))).trim();
     if (tgt.startsWith('#')) return `<a class="wl" href="#" data-anchor="${esc(tgt.slice(1))}">${alias}</a>`;
     const base = tgt.split('#')[0].trim();
     if (NAMES[base]) return `<a class="wl" href="#" data-note="${esc(base)}">${alias}</a>`;
@@ -718,7 +720,9 @@ function md(src) {
       const wa = walias(text.replace(/^\d+\.\s*/, ''));
       if (match2[1].length <= 2) ctxW = wa || '';
       else if (wa) ctxW = wa;
-      out.push(`<h${match2[1].length} id="${slug(text)}">${inline(text)}</h${match2[1].length}>`);
+      // a page title that starts with its Obsidian sort number ("# 1 Raids") shows without it
+      const shownText = match2[1].length === 1 && NAMES[text] ? label(text) : text;
+      out.push(`<h${match2[1].length} id="${slug(text)}">${inline(shownText)}</h${match2[1].length}>`);
       index++;
       continue;
     }
@@ -1479,7 +1483,12 @@ function search(text) {
         .replace(/\n/g, ' ')
         .replace(/:?-{3,}:?/g, ' ')
         .replace(/\s*\|[\s|]*/g, ' · ')
-        .replace(/\s{2,}/g, ' ');
+        .replace(/\s{2,}/g, ' ')
+        // heading marks ("# ", "## ") and a title's sort number ("# 1 Raids" -> "Raids") don't belong in a preview
+        .replace(/(^|\s)#{1,6}\s+(\d+\s+(?=[A-Z]))?/g, '$1')
+        // a preview cut in the middle of a [[link]] would show it half-made: trim those half links off the ends
+        .replace(/\[\[[^\]]*\]?$/, '…')
+        .replace(/^[^[]*?\]\]/, '…');
     }
     hits.push({ m: note, p: key, score: inName ? 0 : 1, snip });
   }
@@ -1490,7 +1499,7 @@ function search(text) {
       .slice(0, 80)
       .map(
         hit => `<div class="hit" data-note="${esc(hit.m.name)}"><div class="hp">${esc(sectionOf(hit.p))}</div>
-      <div class="ct">${esc(hit.m.name)}</div><div class="cs">${inline(hit.snip)}</div></div>`
+      <div class="ct">${esc(label(hit.m.name))}</div><div class="cs">${inline(hit.snip)}</div></div>`
       )
       .join('')
   );
@@ -1759,7 +1768,7 @@ function closeRing() {
   );
   const r = 33;
   const c = 2 * Math.PI * r;
-  return `<div class="closering" title="New World: Azoth Project - Servers Open 1 February 2027"><svg viewBox="0 0 75 75" aria-hidden="true"><circle cx="36" cy="36" r="${r}" class="cr-bg"/><circle cx="36" cy="36" r="${r}" class="cr-fg" stroke-dasharray="${(c * frac).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 36 36)"/></svg><div class="cr-txt"><b>${countdown}</b></div><div class="cr-cap">\n Until Azoth Servers<br>Go Live<br></div></div>`;
+  return `<div class="closering" title="New World: Azoth Project - Servers Open 1 February 2027"><svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="${r}" class="cr-bg"/><circle cx="36" cy="36" r="${r}" class="cr-fg" stroke-dasharray="${(c * frac).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 36 36)"/></svg><div class="cr-txt"><b>${countdown}</b></div><div class="cr-cap">\n Until Azoth Servers<br>Go Live<br></div></div>`;
 }
 /* ---------- Azoth Playtest countdown ring (top right of the home banner) ---------- */
 // Ring that empties from Start of December to playtest start.
@@ -1772,7 +1781,7 @@ function closeRing1() {
   );
   const r1 = 33;
   const c1 = 2 * Math.PI * r1;
-  return `<div class="closering1" title="New World: Azoth Project - Servers Open 1 February 2027"><svg viewBox="0 0 75 75" aria-hidden="true"><circle cx="36" cy="36" r="${r1}" class="cr1-bg"/><circle cx="36" cy="36" r="${r1}" class="cr1-fg" stroke-dasharray="${(c1 * frac).toFixed(1)} ${c1.toFixed(1)}" transform="rotate(-90 36 36)"/></svg><div class="cr1-txt"><b>${countdown}</b></div><div class="cr1-cap"> Until Playtest \n Goes Live</div></div>`;
+  return `<div class="closering1" title="New World: Azoth Project - Servers Open 1 February 2027"><svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="${r1}" class="cr1-bg"/><circle cx="36" cy="36" r="${r1}" class="cr1-fg" stroke-dasharray="${(c1 * frac).toFixed(1)} ${c1.toFixed(1)}" transform="rotate(-90 36 36)"/></svg><div class="cr1-txt"><b>${countdown}</b></div><div class="cr1-cap"> Until Playtest \n Goes Live</div></div>`;
 }
 // True only the first time the home page is shown in this browser tab, so the banner fades in once.
 function bannerFirstVisit() {
@@ -1861,7 +1870,7 @@ function homeHero() {
       <button class="tool" data-view="craft">${ui('recipe', 'ti')}<b>Look up a recipe</b><span>Every recipe, with a shopping list.</span></button>
     </div>
     <section class="annc" id="annc" aria-label="Announcements from our Discord" hidden></section>
-    ${again.length ? `<p class="again">Carry on reading: ${again.map(entry => `<a href="#" data-note="${esc(entry)}">${esc(entry)}</a>`).join('')}</p>` : ''}
+    ${again.length ? `<p class="again">Carry on reading: ${again.map(entry => `<a href="#" data-note="${esc(entry)}">${esc(label(entry))}</a>`).join('')}</p>` : ''}
   </section>`;
 }
 /* ---------- announcements: the latest posts from the Discord channel picked on Admin > Discord bot ----------
