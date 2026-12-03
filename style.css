@@ -5,7 +5,7 @@
    panel can recolour the site. Rough order: page layout and menu, note pages and tables, item / perk
    pictures, the loadout builder (sockets .skt-O/D/S/A, red .misfit warnings, the .pkpop picker),
    calculators, Admin, then phone layout (@media max-width 900px) at the end.
-   Last edited: 2026/12/02 13:57 - the site's effects switch now wins over Windows reduced motion: ticked = snow, leaves and banner animations run; unticked = they stop (the old catch-all rule stopped the banner even when ticked). Before that, 2026/12/02 12:18 - .mh2 / .msub: small sub-folder headings in the menu (Builds > Raid > each raid). Before that, 2026/11/30 17:15 - Site editor popup positioned on its own. Before that, 2026/11/30 17:05 - Drop / Crafted tag on the gear-score buttons. Before that, 30 Nov 2026 - screenshots on ideas and problem reports. Before that, 29 Nov 2026 - site editor toolbar, outlines and popup; quick filter buttons; seasonal home banner, rarity glows, build card colours, section dividers, boss strips, countdown ring, attribute number box, builder tabs and slot cards; tidied layout and added notes.
+   Last edited: 2026/12/03 16:30 - ANNOUNCEMENTS block at the end (home page Discord announcements). Before that, 2026/12/03 13:55 - GEM INFO block at the end (gem stone, effect and description in the loadout builder). Before that, 2026/12/03 13:40 - Build browser rows show main and secondary weapon pictures. Before that, 2026/12/03 12:59 - Build browser step 2 styles (BUILD BROWSER STEP 2 block at the end). Before that, 2026/12/03 12:51 - Build browser step 1 styles (BUILD BROWSER STEP 1 block at the end). Before that, 2026/12/03 12:16 - MMORPG refresh: cut-off corners taken out, everything keeps the normal rounded corners (header, trim, glows unchanged). Before that, 2026/12/03 12:11 - MMORPG refresh block at the very end: taller roomier header with bigger text, cut-corner gold-trimmed panels, lit menu tabs, framed home banner, separate tool tiles, phone countdown rings no longer overlap. Seasonal colours, snow canvas and banner animations unchanged; delete that block to undo. Before that, 2026/12/02 13:57 - the site's effects switch now wins over Windows reduced motion: ticked = snow, leaves and banner animations run; unticked = they stop (the old catch-all rule stopped the banner even when ticked). Before that, 2026/12/02 12:18 - .mh2 / .msub: small sub-folder headings in the menu (Builds > Raid > each raid). Before that, 2026/11/30 17:15 - Site editor popup positioned on its own. Before that, 2026/11/30 17:05 - Drop / Crafted tag on the gear-score buttons. Before that, 30 Nov 2026 - screenshots on ideas and problem reports. Before that, 29 Nov 2026 - site editor toolbar, outlines and popup; quick filter buttons; seasonal home banner, rarity glows, build card colours, section dividers, boss strips, countdown ring, attribute number box, builder tabs and slot cards; tidied layout and added notes.
    ===================================================================================================== */
 
 * {
@@ -5851,8 +5851,8 @@ article h2::after {
   color: #f4efe2;
 }
 .closering svg {
-  width: 72px;
-  height: 72px;
+  width: 80px;
+  height: 80px;
   display: block;
   margin: 0 auto;
 }
@@ -5910,14 +5910,14 @@ article h2::after {
 .closering1 {
   position: absolute;
   top: 14px;
-  right: 120px;
+  right: 140px;
   width: 84px;
   text-align: center;
   color: #f4efe2;
 }
 .closering1 svg {
-  width: 72px;
-  height: 72px;
+  width: 80px;
+  height: 80px;
   display: block;
   margin: 0 auto;
 }
@@ -5937,7 +5937,7 @@ article h2::after {
   top: 0;
   left: 0;
   right: 0;
-  height: 72px;
+  height: 75px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -6624,3 +6624,1056 @@ article h2::after {
   top: 16px;
   right: 16px;
 }
+
+/* =====================================================================================================
+   MMORPG REFRESH (added 2026/12/03) - a game-menu look laid over everything above.
+   Why it is one block at the end: the browser uses the LAST rule it reads when two rules clash, so this
+   block wins without touching any earlier styling. Delete this whole block to get the old look back.
+
+   The idea in one line: New World's own menus are dark slate panels with gold trim, lit by a teal azoth
+   glow. So:
+     1. Gold trim lines and small diamond ornaments instead of plain grey borders.
+     2. A soft azoth glow when you point at something you can click.
+     3. A taller, roomier header with bigger text.
+   Corners keep the site's normal rounded shape (no cut-off corners).
+   Every colour comes from the season variables (--gold, --gold2, --azoth, --bg...), so Winter turns the
+   trim frosty blue, Hallow turns it pumpkin orange, and so on - the seasonal looks keep working.
+   The snow / leaves canvas (#hdrfx) and the banner animations are left alone.
+   ===================================================================================================== */
+
+/* ---------- 1. new shared values (variables) used below ---------- */
+:root {
+  /* color-mix() blends two colours: here the season's gold faded into the background, for quiet trim */
+  --trim: color-mix(in srgb, var(--gold) 42%, var(--line));
+  --trim-hi: color-mix(in srgb, var(--gold) 75%, transparent);
+  --glow: color-mix(in srgb, var(--azoth) 38%, transparent);
+  --panel: linear-gradient(180deg, color-mix(in srgb, var(--bg3) 70%, var(--bg2)), var(--bg2));
+}
+
+/* ---------- 2. the header: taller, more room, bigger text ---------- */
+header {
+  /* a faint light from the top edge, on top of the season's own header background (--sshead) */
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--gold) 25%, transparent),
+    0 10px 30px #0008;
+}
+html:not([class*='ss-']) header {
+  background: linear-gradient(180deg, #0f171a, #0a1012);
+}
+.bar1 {
+  padding: 16px 28px 10px;
+  gap: 18px;
+  min-height: 74px;
+}
+/* the site name: bigger, with the season subtitle stacked underneath instead of squeezed beside it */
+.brand {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 3px;
+  font: 700 30px/1 var(--serif);
+  color: var(--gold2);
+  text-shadow: 0 0 18px color-mix(in srgb, var(--gold) 35%, transparent);
+}
+.brand small {
+  grid-row: 2;
+  grid-column: 1 / -1;
+  font: 500 13.5px/1.2 var(--sans);
+  color: var(--dim);
+  text-shadow: none;
+  margin: 0;
+}
+.sstag {
+  font-size: 12.5px;
+  padding: 2px 11px;
+  margin-left: 0;
+  justify-self: start;
+}
+
+/* search box and the small buttons: taller, a gold edge that lights up on focus */
+#q {
+  height: 44px;
+  max-width: 560px;
+  font-size: 16px;
+  padding: 0 16px;
+  border: 1px solid var(--trim);
+  background: color-mix(in srgb, var(--bg) 80%, #000);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+#q:focus {
+  border-color: var(--gold);
+  box-shadow: inset 0 0 0 1px var(--gold), inset 0 0 22px var(--glow);
+}
+#back {
+  height: 40px;
+  padding: 0 14px;
+  font-size: 14px;
+  border: 1px solid var(--trim);
+}
+#back:hover {
+  border-color: var(--gold);
+  color: var(--gold2);
+}
+.dbtn {
+  padding: 10px 18px;
+  font-size: 15px;
+}
+
+/* the menu tabs: bigger text, more space, and a "lit" look on the open tab */
+#topnav {
+  padding: 0 16px;
+  gap: 0;
+  /* a thin gold line between the two header rows, fading out at both ends */
+  background: linear-gradient(90deg, transparent, var(--trim) 15%, var(--trim) 85%, transparent) top / 100% 1px
+    no-repeat;
+}
+.nb {
+  position: relative;
+  font-size: 15.5px;
+  font-weight: 500;
+  padding: 13px 13px 14px;
+  color: var(--dim);
+  border-bottom: 0;
+  transition: color 0.15s;
+}
+/* the gold bar under a tab, with a small diamond in its middle. ::after is an extra box CSS draws itself. */
+.nb::after {
+  content: '';
+  position: absolute;
+  left: 11px;
+  right: 11px;
+  bottom: 0;
+  height: 2px;
+  background:
+    linear-gradient(45deg, var(--gold2) 50%, transparent 50%) center / 6px 6px no-repeat,
+    linear-gradient(90deg, transparent, var(--gold), transparent);
+  opacity: 0;
+  transform: scaleX(0.4);
+  transition: opacity 0.18s, transform 0.18s;
+}
+.nb:hover {
+  color: var(--fg);
+}
+.nb:hover::after {
+  opacity: 0.55;
+  transform: scaleX(1);
+}
+.drop.open > .nb {
+  color: var(--gold2);
+  /* light falling down onto the open tab, like a lit button in a game menu */
+  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--gold) 14%, transparent));
+}
+.drop.open > .nb::after {
+  opacity: 1;
+  transform: scaleX(1);
+}
+.car {
+  opacity: 0.45;
+}
+
+/* the drop-down menus: a gold-trimmed panel */
+.menu {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--bg3) 85%, #000), var(--bg2));
+  border: 1px solid var(--trim);
+  border-top: 2px solid var(--gold);
+  box-shadow: 0 22px 44px #000c, 0 0 0 1px #0006;
+}
+.mi {
+  font-size: 14.5px;
+  padding: 7px 16px;
+  border-left: 2px solid transparent;
+}
+.mi:hover {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--azoth) 14%, transparent), transparent);
+  border-left-color: var(--azoth);
+}
+
+/* ---------- 3. the home page banner: a gold-framed window onto the seasonal scene ---------- */
+.banner {
+  border: 0;
+  min-height: 250px;
+  /* the frame: an inner gold line plus a dark bevel. inset box-shadows draw inside the box. */
+  box-shadow:
+    inset 0 0 0 1px var(--trim-hi),
+    inset 0 0 0 4px #0007,
+    inset 0 -60px 80px -40px #000a;
+}
+.bntext {
+  padding: 28px 34px;
+}
+
+/* ---------- 4. the home page title and the four big tool buttons ---------- */
+.hero h1 {
+  letter-spacing: 0.005em;
+  text-shadow: 0 2px 0 #0008, 0 0 30px color-mix(in srgb, var(--gold) 22%, transparent);
+}
+.tools {
+  /* separate tiles with a gap, instead of one box split by thin lines */
+  gap: 14px;
+  background: none;
+  border: 0;
+  overflow: visible;
+  margin-top: 20px;
+}
+.tool {
+  position: relative;
+  padding: 18px 18px 20px;
+  background: var(--panel);
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px var(--trim), inset 0 1px 0 color-mix(in srgb, var(--gold) 30%, transparent);
+  transition: box-shadow 0.18s, transform 0.18s;
+}
+.tool:hover {
+  background: var(--panel);
+  transform: translateY(-2px);
+  box-shadow:
+    inset 0 0 0 1px var(--gold),
+    inset 0 0 36px var(--glow);
+}
+.tool:hover b {
+  color: #fff;
+}
+
+/* ---------- 5. headings and panels across the site ---------- */
+/* section headings get a small gold diamond in front and a trim line that fades out.
+   :not(.sech) skips the fold-open headings, which already use ::before for their arrow. */
+article h2:not(.sech) {
+  position: relative;
+  padding-left: 22px;
+  border-bottom: 0;
+  background: linear-gradient(90deg, var(--trim), transparent 80%) bottom / 100% 1px no-repeat;
+}
+article h2:not(.sech)::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 0.55em;
+  width: 9px;
+  height: 9px;
+  background: var(--gold);
+  transform: rotate(45deg);
+  box-shadow: 0 0 10px var(--glow);
+}
+.card:hover {
+  border-color: var(--gold);
+  box-shadow: inset 0 0 28px var(--glow);
+}
+
+/* the fold-open headings: keep their arrow, swap the grey line for the fading gold trim */
+h2.sech {
+  border-bottom: 0;
+  background: linear-gradient(90deg, var(--trim), transparent 80%) bottom / 100% 1px no-repeat;
+}
+
+/* ---------- 6. medium screens (laptops): tighten the tabs so they stay on one line ---------- */
+@media (max-width: 1380px) {
+  .nb {
+    font-size: 15px;
+    padding-left: 9px;
+    padding-right: 9px;
+  }
+  .nb::after {
+    left: 7px;
+    right: 7px;
+  }
+}
+
+/* ---------- 7. phones and small screens ---------- */
+@media (max-width: 900px) {
+  .bar1,
+  header .bar1 {
+    padding: 12px 14px 12px;
+    min-height: 0;
+    gap: 10px;
+  }
+  .brand,
+  header .brand {
+    display: block;
+    font-size: 21px;
+  }
+  #back {
+    padding: 0 10px;
+  }
+  #q {
+    height: 42px;
+  }
+  #back,
+  #navbtn {
+    height: 40px;
+  }
+  #topnav {
+    padding: 0 8px;
+  }
+  .banner {
+    min-height: 190px;
+  }
+  .bntext {
+    padding: 18px 20px;
+  }
+  .tools {
+    gap: 10px;
+  }
+}
+
+/* phones: the two countdown rings used to sit on top of each other (and over the banner's words).
+   Now they sit side by side in the bottom-right corner of the banner. */
+@media (max-width: 700px) {
+  .closering,
+  .closering1 {
+    top: auto;
+    bottom: 6px;
+    transform: scale(0.72);
+    transform-origin: bottom right;
+  }
+  .closering {
+    right: 8px;
+  }
+  .closering1 {
+    right: 72px;
+  }
+}
+
+/* people who asked their computer for less motion: no lift on hover (the site's own effects switch still
+   decides the snow and banner animations, as before) */
+@media (prefers-reduced-motion: reduce) {
+  body:not(.fxforce) .tool:hover {
+    transform: none;
+  }
+}
+/* the light colour theme: keep the panels light instead of the dark gradient */
+body.light .tool,
+body.light .tool:hover {
+  background: var(--bg2);
+}
+/* ===================================== end of MMORPG REFRESH ===================================== */
+
+/* =====================================================================================================
+   BUILD BROWSER STEP 1 (added 2026/12/03 12:51) - the "pick a role or activity" page (viewBuildPick in app2.js) and the
+   bits both steps share: the step marker (.bsteps) and the search box (.bsearch).
+   ===================================================================================================== */
+/* heading row: title on the left, step marker on the right (wraps under on narrow screens) */
+.bphead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-bottom: 14px;
+}
+.bphead h1 {
+  margin-bottom: 0.15em;
+}
+.bphead .lede {
+  margin: 0;
+}
+.bpback {
+  font-size: 14.5px;
+}
+/* "1 Pick a role or activity — 2 Choose a build" */
+.bsteps {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 6px;
+}
+.bsteps i {
+  width: 36px;
+  height: 1px;
+  background: var(--line);
+}
+.bstep {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--mute);
+}
+.bstep b {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+}
+.bstep.on {
+  color: var(--fg);
+}
+.bstep.on b {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: var(--bg);
+}
+/* the search box */
+.bsearch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 640px;
+  height: 46px;
+  padding: 0 16px;
+  margin: 4px 0 22px;
+  border: 1px solid var(--trim, var(--line));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--bg) 80%, #000);
+  color: var(--dim);
+}
+.bsearch:focus-within {
+  border-color: var(--gold);
+  box-shadow: inset 0 0 18px var(--glow, transparent);
+}
+.bsearch input {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: 0;
+  outline: none;
+  color: var(--fg);
+  font: inherit;
+  font-size: 16px;
+}
+.bph2 {
+  font-size: 24px;
+  margin: 26px 0 14px;
+}
+/* role tiles: one row of six on a wide screen, a soft glow of the role's colour in the corner */
+.bproles {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+}
+.bpacts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.bptile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  padding: 18px;
+  text-align: left;
+  font: inherit;
+  color: var(--fg);
+  cursor: pointer;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg2);
+  transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+}
+.bprole {
+  background: radial-gradient(160px 90px at 85% 0%, color-mix(in srgb, var(--role) 22%, transparent), transparent), var(--bg2);
+}
+.bptile:hover,
+.bptile:focus-visible {
+  border-color: var(--gold);
+  box-shadow: inset 0 0 30px var(--glow, transparent);
+  transform: translateY(-2px);
+}
+.bptile b {
+  font: 700 19px/1.2 var(--serif);
+  color: var(--gold2);
+}
+.bptile span {
+  font-size: 14px;
+  color: var(--dim);
+  line-height: 1.4;
+}
+.bptile em {
+  font-style: normal;
+  font-size: 13px;
+  color: var(--fg);
+  margin-top: auto;
+  padding-top: 6px;
+}
+.bpico {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 2px solid var(--role, var(--line));
+  display: grid;
+  place-items: center;
+}
+/* activity tiles: picture on the left, words on the right */
+.bpact {
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+}
+.bpact .bpico {
+  width: 46px;
+  height: 46px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg3);
+  flex: none;
+}
+.bpact .bpico img {
+  width: 28px;
+  height: 28px;
+}
+.bptx {
+  display: flex;
+  flex-direction: column;
+}
+.bpall {
+  margin-top: 22px;
+}
+@media (max-width: 1100px) {
+  .bproles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 700px) {
+  .bproles,
+  .bpacts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 440px) {
+  .bpacts {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body:not(.fxforce) .bptile:hover {
+    transform: none;
+  }
+}
+/* ================================== end of BUILD BROWSER STEP 1 ================================== */
+
+/* =====================================================================================================
+   BUILD BROWSER STEP 2 (added 2026/12/03 12:59) - filter bar, build list and preview (viewBuilds / buildPreview in app2.js)
+   ===================================================================================================== */
+/* the filter bar: role chips, then drop-downs for Mode, Weapon and Raid */
+.bfbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg2);
+  position: relative;
+  z-index: 5;
+}
+.bfbar .fl {
+  width: auto;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--dim);
+  margin-right: 2px;
+}
+.bfbar > i {
+  width: 1px;
+  height: 24px;
+  background: var(--line);
+  margin: 0 4px;
+}
+.bfbar .clear {
+  margin-left: auto;
+}
+.bfdd {
+  position: relative;
+}
+.bfdd summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 14px;
+  color: var(--fg);
+  user-select: none;
+}
+.bfdd summary::-webkit-details-marker {
+  display: none;
+}
+.bfdd summary::after {
+  content: ' \25BE';
+  opacity: 0.6;
+}
+.bfdd[open] summary {
+  border-color: var(--gold);
+  color: var(--gold2);
+}
+.bfdd summary b {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  margin-left: 4px;
+  border-radius: 9px;
+  background: var(--gold);
+  color: var(--bg);
+  font-size: 12px;
+}
+/* the open drop-down: a panel of chips under its button */
+.bfpop {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  width: min(460px, 86vw);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 12px;
+  border: 1px solid var(--trim, var(--line));
+  border-top: 2px solid var(--gold);
+  border-radius: 10px;
+  background: var(--bg2);
+  box-shadow: 0 18px 40px #000b;
+}
+/* list on the left, preview on the right (under the list on narrow screens) */
+.blist2 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  align-items: flex-start;
+}
+.brows {
+  flex: 999 1 420px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.brow {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg2);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.brow:hover {
+  border-color: var(--gold);
+}
+.brow.on {
+  border-color: var(--gold);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--gold) 14%, transparent), var(--bg2) 60%);
+  box-shadow: inset 0 0 26px var(--glow, transparent);
+}
+.brmain {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.brdot {
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border-radius: 50%;
+  border: 2px solid var(--role, var(--line));
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  font-weight: 700;
+  color: var(--role, var(--fg));
+}
+.brdot img {
+  width: 30px;
+  height: 30px;
+}
+.brtx {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.brtx b {
+  font: 700 18px/1.25 var(--serif);
+  color: var(--gold2);
+}
+.brtx span {
+  font-size: 14px;
+  color: var(--dim);
+}
+.brrole {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--role, var(--dim));
+  white-space: nowrap;
+}
+.brmode {
+  font-size: 13px;
+  color: var(--dim);
+  white-space: nowrap;
+  min-width: 0;
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.brow .favc {
+  align-self: center;
+  float: none;
+  margin: 0 10px 0 0;
+}
+/* the preview panel: stays in view while the list scrolls */
+.bview {
+  flex: 1 1 340px;
+  max-width: 420px;
+  position: sticky;
+  top: 150px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px 22px;
+  border: 1px solid var(--trim, var(--line));
+  border-radius: 14px;
+  background: linear-gradient(180deg, var(--bg3), var(--bg2));
+  box-shadow: inset 0 3px 0 var(--role, var(--gold));
+}
+.bvtop {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13.5px;
+  color: var(--dim);
+}
+.bvtop .rdot {
+  color: var(--role, var(--fg));
+  font-weight: 600;
+}
+.bview h2 {
+  margin: 0;
+  padding: 0;
+  font-size: 25px;
+  line-height: 1.2;
+  background: none;
+}
+.bview h2::before {
+  display: none;
+}
+.bview p {
+  margin: 0;
+  font-size: 14.5px;
+  color: var(--dim);
+}
+.bvmodes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.bvab > div {
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+.bvab > div > span {
+  font-size: 13px;
+  color: var(--dim);
+}
+.bvab > div > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+.bvab em {
+  font-style: normal;
+  font-size: 13.5px;
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: var(--bg3);
+  border: 1px solid var(--line);
+}
+.bvattr {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.bvbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+.bvbar span {
+  width: 92px;
+  color: var(--dim);
+}
+.bvbar i {
+  flex: 1;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--bg3);
+  overflow: hidden;
+}
+.bvbar u {
+  display: block;
+  height: 100%;
+  background: var(--role, var(--gold));
+}
+.bvbar b {
+  width: 34px;
+  text-align: right;
+}
+.bvbtns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 4px;
+}
+.bvbtns button {
+  padding: 9px 14px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  font-size: 14.5px;
+  cursor: pointer;
+}
+.bvbtns button:hover {
+  border-color: var(--gold);
+}
+.bvbtns .bvgo {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: var(--bg);
+  font-weight: 700;
+}
+@media (max-width: 900px) {
+  .bview {
+    position: static;
+    max-width: none;
+  }
+  .brmode {
+    display: none;
+  }
+}
+@media (max-width: 700px) {
+  /* phones: an open drop-down takes a full line and its chips open in place, so nothing runs off the screen */
+  .bfdd[open] {
+    flex-basis: 100%;
+  }
+  .bfpop {
+    position: static;
+    width: auto;
+    margin-top: 8px;
+    box-shadow: none;
+  }
+}
+@media (max-width: 520px) {
+  .brrole {
+    display: none;
+  }
+}
+/* two weapon pictures in a row: the main one, then the secondary one slightly smaller and tucked against it
+   (added 2026/12/03 13:40) */
+.brweaps {
+  display: flex;
+  align-items: center;
+  flex: none;
+}
+.brdot2 {
+  width: 34px;
+  height: 34px;
+  margin-left: -8px;
+  background: var(--bg2);
+  border-width: 1.5px;
+  opacity: 0.95;
+}
+.brdot2 .iic {
+  transform: scale(0.82);
+}
+/* the preview's weapon headings: picture, then "Main weapon" over the weapon's name */
+.bvw {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--fg);
+}
+.bvw small {
+  display: block;
+  font-size: 12px;
+  color: var(--dim);
+}
+/* ================================== end of BUILD BROWSER STEP 2 ================================== */
+
+/* =====================================================================================================
+   GEM INFO (added 2026/12/03 13:55) - what a gem is and does, in the loadout builder (gemLine, slot cards, picker)
+   ===================================================================================================== */
+/* under the gem box in a slot: stone picture, "Emerald  Opportunist IV" and what it does */
+.geminfo {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 2px 0 10px 34px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--azoth) 8%, var(--bg3));
+  border: 1px solid color-mix(in srgb, var(--azoth) 25%, var(--line));
+  font-size: 13.5px;
+}
+.geminfo b {
+  color: var(--gold2);
+}
+.gemeff {
+  color: var(--dim);
+}
+.geminfo p {
+  margin: 2px 0 0;
+  color: var(--fg);
+  line-height: 1.4;
+}
+/* the stone's name beside a gem (slot cards and the picker) */
+.gstone {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #9fd4ec;
+  background: rgba(127, 196, 232, 0.12);
+  border: 1px solid rgba(127, 196, 232, 0.35);
+  border-radius: 999px;
+  padding: 0 7px;
+  margin-left: 4px;
+  white-space: nowrap;
+}
+.gcr li.gemr {
+  cursor: help;
+}
+/* ======================================== end of GEM INFO ======================================== */
+
+/* =====================================================================================================
+   ANNOUNCEMENTS (added 2026/12/03 16:30) - the home page box filled from the Discord announcements channel (anncHTML)
+   ===================================================================================================== */
+.annc {
+  margin: 28px 0 8px;
+  text-align: left;
+}
+.annhead {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-bottom: 12px;
+}
+.annhead h2 {
+  margin: 0;
+  font-size: 26px;
+}
+/* cards side by side on a wide screen, one under another on a phone */
+.anngrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 14px;
+  margin-bottom: 12px;
+}
+.anncard {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg2);
+  box-shadow: inset 0 3px 0 #5865f2; /* Discord blurple edge on top */
+  min-width: 0;
+}
+.anncard header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14.5px;
+}
+.anncard header b {
+  color: var(--gold2);
+}
+.anncard time {
+  margin-left: auto;
+  font-size: 12.5px;
+  color: var(--dim);
+  white-space: nowrap;
+}
+.annav {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--bg3);
+  flex: none;
+}
+.anntx {
+  font-size: 14.5px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  /* long posts are cut after about 9 lines; "Open in Discord" shows the rest */
+  display: -webkit-box;
+  -webkit-line-clamp: 9;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.anntx .annh {
+  display: block;
+  font-size: 15.5px;
+  color: var(--gold2);
+}
+.anntx pre,
+.anntx code {
+  background: var(--bg3);
+  border-radius: 6px;
+  padding: 1px 5px;
+  font-size: 13px;
+}
+.anntx pre {
+  padding: 8px;
+  white-space: pre-wrap;
+}
+.annspoil {
+  background: var(--fg);
+  color: transparent;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.annspoil:hover,
+.annspoil:focus {
+  background: var(--bg3);
+  color: inherit;
+}
+.annemb {
+  border-left: 3px solid var(--line);
+  padding: 4px 0 4px 10px;
+  font-size: 14px;
+}
+.annemb p {
+  margin: 4px 0 0;
+  color: var(--dim);
+}
+.annemb img,
+.annpics img {
+  max-width: 100%;
+  max-height: 220px;
+  border-radius: 8px;
+  object-fit: cover;
+  margin-top: 6px;
+}
+.annpics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.annpics a {
+  flex: 1 1 140px;
+}
+.annpics img {
+  width: 100%;
+}
+.annlink {
+  margin-top: auto;
+  font-size: 13.5px;
+}
+/* ====================================== end of ANNOUNCEMENTS ====================================== */

@@ -1,7 +1,7 @@
 /* ============ Azoth Vault browser v2 ============
    Azoth Vault (https://azothvault.com) · © 2026 NoxieProxie. All rights reserved.
    Copying or re-hosting this code, design or the written guides is not allowed without permission. azv-2ue53jgfm6
-   Last edited: 2026/12/02 21:56 - notes with Windows line endings (CRLF) are read properly (their tags were lost, hiding 16 builds); Mutations M3 mode. Before that, 2026/12/02 12:18 - menu: sub-folders get their own small heading (Builds > Raid > Isle of Night / Hive of Gorgons / Sandworm), guide first, then tanks, healers and damage. Before that, 2026/12/02 11:53 - Raids mode (builder and Build browser) and a Raid filter row (Isle of Night, Hive of Gorgons, Sandworm); raid build guides kept out of the build cards. Before that, 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 2026/11/30 17:00 - closeGModal: closing the slot popup no longer runs an item change twice. Before that, 29 Nov 2026 - Seasonal home banner (detailed scenes, own pictures, countdown ring, welcome fade), boss strips, build card role colours and weapon pictures; loads perk_pools.json; tidied and commented.
+   Last edited: 2026/12/03 16:30 - home page: Announcements box with the latest posts from the Discord channel picked on Admin > Discord bot (loadAnnouncements, anncHTML; text escaped, only safe Discord formatting turned back on). Before that, 2026/12/03 14:17 - picture lookup ignores capital letters as a last try ("Path of" / "Path Of"). Before that, 2026/12/03 14:17 - a skill-charm variant without its own picture ("Leeching Path of Destiny") uses its ability's picture. Before that, 2026/12/03 14:15 - note tables: a name with a note in brackets ("Shirking Heals II (PvP)") gets its picture, and a name used twice in a row (perk and charm) gets it both times. Before that, 2026/12/03 14:14 - perk pictures: names with an apostrophe find their picture in notes (&#39; decoded), renamed Season 10 perks (Flame Harnessing II ...) use the game name's picture, Empowering / Fortifying Toast use the Toast picture. Before that, 2026/12/03 14:09 - tier II gems ("Opportunist II", "Physical Ward II" ...) show their picture: icoFor looks gems up by their full name before dropping "II". Before that, 2026/12/03 13:55 - gems: gemInfo / gemTip / gemLine / gemAugment (stone, cut, runeglass, effect and what it does for any gem name); every gem, runeglass included, gets its picture and hover text in notes; icoFor finds gem pictures by their short name. Before that, 2026/12/03 13:40 - Build browser step 2: rows show the main weapon and, if there is one, the secondary weapon (main first, in the order the note lists them); the preview labels each weapon's abilities Main / Secondary with its picture. Before that, 2026/12/03 12:59 - Build browser step 2: a filter bar (role chips, Mode / Weapon / Raid drop-downs), a list of builds and a preview of the picked one on the right (buildInfo, buildPreview); "Load in builder" and "See the gear" buttons. Before that, 2026/12/03 12:51 - Build browser in two steps: step 1 (viewBuildPick) has a search box, role tiles and activity tiles with build counts; picking one opens the list (step 2) with that filter on. buildMatches() is the shared filter test. Before that, 2026/12/02 21:56 - notes with Windows line endings (CRLF) are read properly (their tags were lost, hiding 16 builds); Mutations M3 mode. Before that, 2026/12/02 12:18 - menu: sub-folders get their own small heading (Builds > Raid > Isle of Night / Hive of Gorgons / Sandworm), guide first, then tanks, healers and damage. Before that, 2026/12/02 11:53 - Raids mode (builder and Build browser) and a Raid filter row (Isle of Night, Hive of Gorgons, Sandworm); raid build guides kept out of the build cards. Before that, 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 2026/11/30 17:00 - closeGModal: closing the slot popup no longer runs an item change twice. Before that, 29 Nov 2026 - Seasonal home banner (detailed scenes, own pictures, countdown ring, welcome fade), boss strips, build card role colours and weapon pictures; loads perk_pools.json; tidied and commented.
    ================================================== */
 
 /* ---------------- DATA KEYS (the game data uses one-letter keys to keep files small) ----------------
@@ -30,7 +30,7 @@
    being edited, see gear.js), LS (localStorage helper), CFG (site-config.json: worker address etc.).
    ===================================================================================================== */
 
-const BUILD_AT = '2026-12-03 11:40';
+const BUILD_AT = '2026-12-03 16:31';
 let DATA = {},
   META = {},
   NAMES = {},
@@ -116,15 +116,53 @@ async function sliceSprite(url, meta) {
 // Picture for a perk, gem or charm name ("" if none).
 function icoFor(n, w) {
   if (!ICO || !n) return '';
-  n = stripTags(n)
+  // the name as written ("Opportunist II"). Names from notes arrive HTML-escaped, so turn &#39; back into ' too:
+  // otherwise every perk with an apostrophe (Shooter's Stance, Light's Embrace, Defender's Resolve ...) found no picture
+  const full = stripTags(n)
     .replace(/&amp;/g, '&')
-    .trim()
-    .replace(/\s+II$/, '');
-  const key = (w && ICO.ab[w + '|' + n]) || ICO.perk[n] || ICO.perk[n + ' II'] || ICO.ab[n];
+    .replace(/&#39;|&#x27;|&apos;/g, "'")
+    .replace(/&quot;/g, '"')
+    .trim();
+  n = full.replace(/\s+II$/, ''); // perks are filed without their "II" ("Vicious II" -> "Vicious")
+  if (!ICO.short) {
+    // gem pictures are filed under the game's long names ("Opportunist IV   Opportunistic", "Physical Ward IV   Reinforced");
+    // builds, notes and the builder write the short name ("Opportunist IV"), so file each picture under that too
+    ICO.short = {};
+    for (const long in ICO.perk) if (long.includes('   ')) ICO.short[long.split('   ')[0]] = ICO.perk[long];
+    // and every picture by its name in small letters, for names written with different capitals
+    // ("Leeching Path of Destiny" in notes, "Leeching Path Of Destiny" in the game data)
+    ICO.lc = {};
+    for (const name in ICO.perk) ICO.lc[name.split('   ')[0].toLowerCase()] = ICO.perk[name];
+  }
+  // gems keep their tier, so look them up by the full name first: dropping the "II" turned "Opportunist II" into
+  // "Opportunist", which matches no gem picture (all 27 tier II gems showed an empty box)
+  let key = (w && ICO.ab[w + '|' + n]) || ICO.short[full] || ICO.perk[n] || ICO.perk[n + ' II'] || ICO.short[n] || ICO.ab[n];
+  // perks the site shows under their Season 10 patch-note name ("Flame Harnessing II") keep their picture under the
+  // game's name ("Fire Harnessing II"): S10NAMES in gear.js lists them (game name -> patch-note name)
+  if (!key && typeof S10NAMES !== 'undefined') {
+    const gameName = Object.keys(S10NAMES).find(old => S10NAMES[old] === full || S10NAMES[old] === n + ' II');
+    if (gameName) key = ICO.perk[gameName] || ICO.perk[gameName.replace(/\s+II$/, '')];
+  }
+  if (!key) key = ICO.lc[full.toLowerCase()] || ICO.lc[n.toLowerCase()];
+  // the Toast perks the game has no picture for (Empowering Toast, Fortifying Toast) use the Toast family's picture
+  if (!key && / Toast$/.test(n)) key = ICO.perk['Refreshing Toast'] || ICO.perk['Healthy Toast'];
+  // a skill-charm variant the game has no picture for ("Leeching Path of Destiny") uses its ability's picture
+  // ("Path of Destiny"). Only when the ability name is two words or more, so "Holy Shield" doesn't become "Shield"
+  if (!key) {
+    const ability = n.split(' ').slice(1).join(' ');
+    if (ability.includes(' ')) {
+      const abKey = Object.keys(ICO.ab).find(innerKey => innerKey === ability || innerKey.endsWith('|' + ability));
+      key = ICO.perk[ability] || (abKey && ICO.ab[abKey]);
+    }
+  }
   return key && ICO.img[key] ? ICO.img[key] : '';
 }
 // An <img> tag for a small picture.
-const IMG = (src, n) => `<img class="ico" src="${src}" alt="" title="${esc(n)}">`;
+// A gem's picture says which stone it is and what it does when you point at it (gemTip); anything else just its name.
+const IMG = (src, n) => {
+  const tip = typeof gemTip === 'function' ? gemTip(n) : '';
+  return `<img class="ico${tip ? ' gci' : ''}" src="${src}" alt="" title="${esc(tip || n)}">`;
+};
 /* item pictures for names in notes: gear from the item list, everything else (potions, food, coatings...) from the recipe data */
 let NOTEICO = null;
 // Picture for a page in the menu.
@@ -169,6 +207,92 @@ function itemIco(n) {
     if (id) return crIcon(id, 22);
   }
   return '';
+}
+/* ---------- gems: which stone a gem is, its effect and what it does ----------
+   A gem name is an effect plus a tier ("Opportunist IV" = the Emerald's Opportunist effect, tier IV) or, for runeglass,
+   a runeglass word plus an effect ("Ignited Opportunist" = an Emerald with Igniting runeglass). The stone and its cut
+   come from noteicons.json's gem list (gc), the "what it does" text from gear_perks.json (PERKS). */
+// runeglass word in a gem name -> the runeglass's own name (as on the Gems page)
+const GEM_RUNE = { Abyssal: 'Abyss', Arboreal: 'Nature', Electrified: 'Electrifying', Empowered: 'Empowering', Energized: 'Energizing', Frozen: 'Freezing', Ignited: 'Igniting', Leeching: 'Leeching', Punishing: 'Punishing', Sighted: 'Sight', Siphoning: 'Siphoning' };
+// a few effects are written shorter in runeglass names than in the plain gem's name
+const GEM_ALIAS = { calm: 'calming', taunt: 'taunting' };
+const GEMCACHE = {};
+// Everything known about a gem name: { name, stone ("Emerald"), cut ("Cut Pristine Emerald"), rune ("Igniting" or ''),
+// effect ("Opportunist"), tier, desc (what it does), pic (picture index in noteicons) }, or null if it isn't a gem.
+function gemInfo(raw) {
+  if (!raw) return null;
+  const name = stripTags(String(raw)).replace(/&amp;/g, '&').split('   ')[0].trim();
+  if (name in GEMCACHE) return GEMCACHE[name];
+  const gc = (NOTEICO && NOTEICO.gc) || {};
+  // a plain gem in the list, at this tier (or tier IV when the name has none)
+  const plain = (effect, tier) => {
+    const key = (GEM_ALIAS[effect.toLowerCase()] || effect.toLowerCase()) + ' ' + (tier || 'iv').toLowerCase();
+    const entry = gc[key] || gc[effect.toLowerCase()];
+    return entry && entry[2] === 'gem' ? entry : null;
+  };
+  const tierMatch = name.match(/^(.*?)\s+(I|II|III|IV|V)$/);
+  let effect = tierMatch ? tierMatch[1] : name,
+    tier = tierMatch ? tierMatch[2] : '',
+    rune = '',
+    entry = plain(effect, tier);
+  if (!entry) {
+    // runeglass: "<runeglass word> <effect>"
+    const first = name.split(' ')[0],
+      rest = name.slice(first.length + 1);
+    if (GEM_RUNE[first] && rest && plain(rest, '')) {
+      rune = GEM_RUNE[first];
+      effect = rest;
+      entry = plain(rest, '');
+    }
+  }
+  const perk = (PERKS || []).find(perk => perk.t === 'Gem' && perk.n.split('   ')[0] === name);
+  if (!entry && !perk) return (GEMCACHE[name] = null);
+  // the list's hover text is "Opportunist IV gem: Cut Pristine Emerald\n<what it does>"
+  const head = entry ? entry[1].split('\n')[0] : '';
+  const cut = head.includes('gem: ') ? head.split('gem: ')[1].trim() : '';
+  return (GEMCACHE[name] = {
+    name,
+    stone: cut.replace(/^Cut\s+(Flawed\s+|Brilliant\s+|Pristine\s+)?/i, ''),
+    cut,
+    rune,
+    effect,
+    tier,
+    desc: (perk && perk.d) || (entry ? entry[1].split('\n').slice(1).join(' ') : ''),
+    pic: entry ? entry[0] : null
+  });
+}
+// Hover text for a gem: "Ignited Opportunist gem: Cut Pristine Emerald with Igniting runeglass" + what it does.
+function gemTip(raw) {
+  const gem = gemInfo(raw);
+  if (!gem) return '';
+  return `${gem.name} gem: ${gem.cut || gem.stone || 'gem'}${gem.rune ? ' with ' + gem.rune + ' runeglass' : ''}${gem.desc ? '\n' + gem.desc : ''}`;
+}
+// One line about a gem for the loadout builder: stone, effect and what it does.
+function gemLine(raw) {
+  const gem = gemInfo(raw);
+  if (!gem) return '';
+  const pic = gem.pic != null && NOTEICO ? gcIcon(gem.name.toLowerCase()) || '' : '';
+  return `<div class="geminfo">${pic}<div><b>${esc(gem.stone || 'Gem')}${gem.rune ? ` + ${esc(gem.rune)} runeglass` : ''}</b> <span class="gemeff">${esc(gem.effect)}${gem.tier ? ' ' + esc(gem.tier) : ''}</span>${gem.desc ? `<p>${esc(gem.desc)}</p>` : ''}</div></div>`;
+}
+// Add every gem in gear_perks.json (runeglass and all tiers) to the note pictures list, so any gem written in a note
+// gets its stone's picture and hover text, not only the plain gems that list was built with.
+function gemAugment() {
+  if (!NOTEICO || !NOTEICO.gc || !PERKS) return;
+  PERKS.forEach(perk => {
+    if (perk.t !== 'Gem') return;
+    const name = perk.n.split('   ')[0],
+      key = name.toLowerCase();
+    if (NOTEICO.gc[key] || !/^[A-Za-z' ]+$/.test(name)) return;
+    const gem = gemInfo(name);
+    if (gem && gem.pic != null) NOTEICO.gc[key] = [gem.pic, gemTip(name), 'gem'];
+  });
+  // ward gems written without a tier ("Physical Ward on most pieces") point at tier IV. Only the two-word wards:
+  // one-word effects (Frozen, Empowered, Rally ...) are also everyday words and status effects, so they're left alone
+  Object.keys(NOTEICO.gc).forEach(key => {
+    const ward = key.match(/^([a-z]+ ward) iv$/);
+    if (ward && !NOTEICO.gc[ward[1]]) NOTEICO.gc[ward[1]] = NOTEICO.gc[key];
+  });
+  GCRX = null; // rebuild the find-gems-in-text pattern with the new names
 }
 /* gem perks ("Cruel IV") and charms ("Gravity Well" skill charm, "Slash Harnessing") get their gem/charm picture, with hover text saying which gem or charm it is */
 let GCRX = null;
@@ -378,8 +502,10 @@ function deco(html, w) {
   if (done || /<[^>]+>/.test(html)) return html;
   const text = html.trim();
   if (!text) return html;
-  const iconUrl = icoFor(text, w);
-  if (iconUrl) return IMG(iconUrl, text) + html;
+  // "Shirking Heals II (PvP)", "Freedom (heavy)": a note in brackets after the name still gets the name's picture
+  const bare = text.replace(/\s*\(.*\)\s*$/, '');
+  const iconUrl = icoFor(text, w) || (bare !== text && icoFor(bare, w));
+  if (iconUrl) return IMG(iconUrl, bare) + html;
   const innerIndex = itemIco(text);
   if (innerIndex) return innerIndex + html;
   if (text.includes(', '))
@@ -536,7 +662,10 @@ function md(src) {
                 .map((entry, innerIndex) => {
                   const h = inline(entry),
                     key = stripTags(h).trim().toLowerCase();
-                  if (innerIndex === wIdx || noIco[innerIndex] || isTypeWord(h) || seen.has(key)) return `<td>${h}</td>`;
+                  // every name cell gets its picture, even when the same name is in the row twice (a perk that is also
+                  // the charm, the same perk under Tanks and Healers); only a cell repeating the cell just before it doesn't
+                  const prevKey = innerIndex ? stripTags(inline(row[innerIndex - 1])).trim().toLowerCase() : '';
+                  if (innerIndex === wIdx || noIco[innerIndex] || isTypeWord(h) || (seen.has(key) && key === prevKey)) return `<td>${h}</td>`;
                   const d = gcDeco(deco(h, w));
                   if (d !== h) seen.add(key);
                   return `<td>${d}</td>`;
@@ -1084,6 +1213,33 @@ const RAID_TAGS = [
 ];
 let filt = { role: new Set(), mode: new Set(), weapon: new Set(), raid: new Set() },
   bfilt = { exp: '', dmg: '' };
+// The build browser has two steps: 'pick' (choose a role or activity, viewBuildPick) and 'list' (the filters and
+// build cards, viewBuilds). bq is the text typed in its "Search builds" box ('' = no text filter).
+let bstep = 'pick',
+  bq = '',
+  bsel = '', // path of the build shown in step 2's preview ('' = the first one in the list)
+  bopen = new Set(); // which of step 2's drop-downs (mode, weapon, raid) are open, so they stay open after a click
+// Step 1's activity tiles: [which filter it sets, the value, the label, a short line under it]
+const BUILD_ACTS = [
+  ['raid', 'isle-of-night', 'Isle of Night', 'Raid builds'],
+  ['raid', 'hive-of-gorgons', 'Hive of Gorgons', 'Raid builds'],
+  ['raid', 'sandworm', 'Sandworm', 'Raid builds'],
+  ['mode', 'Mutations M3', 'Mutations M3', 'Mutated expeditions'],
+  ['mode', 'Expeditions & raids', 'Expeditions', 'Dungeons and raids'],
+  ['mode', '3v3 Arenas', '3v3 Arenas', 'Small-group PvP'],
+  ['mode', 'Outpost Rush', 'Outpost Rush', '20v20 PvP'],
+  ['mode', 'Wars', 'Wars', '50v50 sieges'],
+  ['mode', 'Open-world PvE', 'Open world', 'Levelling and farming']
+];
+// One line under each role tile on step 1.
+const ROLE_LINE = {
+  tank: 'Hold aggro and take the hits',
+  bruiser: 'Tough melee that hits hard too',
+  melee: 'Close in and burst',
+  ranged: 'Damage from a distance',
+  healer: 'Keep the group alive',
+  caster: 'Magic damage and control'
+};
 // Every build page path.
 const buildPaths = () =>
   Object.keys(META).filter(
@@ -1101,6 +1257,136 @@ function kv(body) {
   });
   return o;
 }
+// Does the build note at this path pass these filters (f = {role, mode, weapon, raid} sets) and search text?
+// Roles and weapons: the note needs every one picked. Modes and raids: any one of those picked is enough.
+function buildMatches(entry, f, text) {
+  const note = META[entry],
+    tags = note.tags;
+  const ok = key => f[key].size === 0 || [...f[key]].every(innerEntry => tags.includes(innerEntry));
+  const modes = noteModes(note.body);
+  const okm = f.mode.size === 0 || [...f.mode].some(innerEntry => modes.includes(innerEntry));
+  const okr = f.raid.size === 0 || [...f.raid].some(raidTag => tags.includes(raidTag));
+  const okq = !text || (note.name + ' ' + tags.join(' ')).toLowerCase().replace(/-/g, ' ').includes(text.toLowerCase());
+  return ok('role') && okm && ok('weapon') && okr && okq;
+}
+// Empty filters, then one value switched on: oneFilter('role', 'tank').
+function oneFilter(key, value) {
+  const f = { role: new Set(), mode: new Set(), weapon: new Set(), raid: new Set() };
+  if (key) f[key].add(value);
+  return f;
+}
+// The "1 Pick a role or activity — 2 Choose a build" marker at the top of both steps.
+function buildSteps(on) {
+  const step = (n, t) => `<span class="bstep${on === n ? ' on' : ''}"><b>${n}</b>${t}</span>`;
+  return `<div class="bsteps" aria-label="Step ${on} of 2">${step(1, 'Pick a role or activity')}<i></i>${step(2, 'Choose a build')}</div>`;
+}
+// The "Search builds" box (same box on both steps; typing on step 1 jumps to step 2).
+const buildSearch = () =>
+  `<label class="bsearch"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2"/></svg><input id="bq" type="search" value="${esc(bq)}" placeholder="Search builds by name or weapon" aria-label="Search builds by name or weapon" autocomplete="off"></label>`;
+// Step 1 of the build browser: big role tiles and activity tiles. Each shows how many builds it leads to, and
+// clicking one opens step 2 with just that filter on (data-bp="role:tank", "mode:Wars", "raid:sandworm").
+function viewBuildPick() {
+  const all = buildPaths();
+  const count = (key, value) => all.filter(entry => buildMatches(entry, oneFilter(key, value), '')).length;
+  const shield = colour =>
+    `<svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z" fill="none" stroke="${colour}" stroke-width="1.8" stroke-linejoin="round"/></svg>`;
+  const roles = ROLES.map(([key, name]) => [key, name, count('role', key)])
+    .filter(([, , n]) => n)
+    .map(
+      ([key, name, n]) =>
+        `<button class="bptile bprole" style="--role:${ROLE_COL[key]}" data-bp="role:${key}"><span class="bpico">${shield(ROLE_COL[key])}</span><b>${esc(name)}</b><span>${esc(ROLE_LINE[key] || '')}</span><em>${n} build${n === 1 ? '' : 's'}</em></button>`
+    )
+    .join('');
+  const acts = BUILD_ACTS.map(([key, value, name, line]) => [key, value, name, line, count(key, value)])
+    .filter(entry => entry[4])
+    .map(
+      ([key, value, name, line, n]) =>
+        `<button class="bptile bpact" data-bp="${key}:${esc(value)}"><span class="bpico">${ui(key === 'raid' ? 'bosses' : 'buildbrowser')}</span><span class="bptx"><b>${esc(name)}</b><span>${esc(line)} &middot; ${n}</span></span></button>`
+    )
+    .join('');
+  return `<div class="bphead"><div><h1>Build browser</h1><p class="lede">${all.length} builds. Start with what you want to play, then pick a build.</p></div>${buildSteps(1)}</div>
+   ${buildSearch()}
+   <h2 class="bph2">Pick a role</h2><div class="bproles">${roles}</div>
+   <h2 class="bph2">Or pick an activity</h2><div class="bpacts">${acts}</div>
+   <p class="bpall"><a href="#" data-bp="all">Skip this and show all ${all.length} builds</a></p>`;
+}
+// A weapon tag's name: 'war-hammer' -> 'War Hammer'.
+const weaponName = tag => (WEAPONS.find(([w]) => w === tag) || [, tag])[1];
+// A weapon name as a note writes it ("Sword and Shield", "Fire Staff") -> its tag, or '' if it isn't one.
+const weaponTagOf = text => (WEAPONS.find(([, name]) => name.toLowerCase().replace(/&/g, 'and') === String(text).toLowerCase().replace(/&/g, 'and').trim()) || [''])[0];
+// What step 2 shows about one build note: names, role (a role tag, or a role word in its Role row or title),
+// its two weapon tags, the "| key | value |" rows (q), modes and whether it has a Full loadout table.
+function buildInfo(notePath) {
+  const note = META[notePath];
+  const q = kv(note.body);
+  const title = (note.body.match(/^#\s+(.*)$/m) || [, note.name])[1];
+  const roleTxt = ((q.Role || '') + ' ' + title).toLowerCase();
+  const role =
+    note.tags.find(tag => ROLE_COL[tag]) ||
+    [['tank', /tank/], ['healer', /heal|support/], ['caster', /mage|caster|fire staff|ice|void/], ['ranged', /ranged|bow|musket|sniper|blunderbuss/], ['bruiser', /bruiser|juggernaut/], ['melee', /melee|dps|duelist|assassin|cleaver|rapier|greatsword/]].find(([, pattern]) => pattern.test(roleTxt))?.[0] ||
+    '';
+  const sum = (note.body.split('\n').find(line => line.trim() && !/^[#>|]/.test(line) && !line.startsWith('Related')) || '').replace(/\*\*/g, '');
+  // the build's weapon tags, main weapon first: ordered by where each weapon's name appears in the note's
+  // Weapons row ("Sword & Shield + War Hammer"; "and" and "&" count the same), otherwise in tag order
+  const plain = text => String(text).toLowerCase().replace(/&/g, 'and');
+  const listed = plain(q.Weapons || '');
+  const where = tag => {
+    const at = listed.indexOf(plain((WEAPONS.find(([w]) => w === tag) || [, tag])[1]));
+    return at < 0 ? 999 : at;
+  };
+  const weaps = note.tags
+    .filter(tag => WEAPONS.some(([w]) => w === tag))
+    .sort((first, second) => where(first) - where(second))
+    .slice(0, 2);
+  // armour as one short word or two ("Heavy", "Full heavy"); a long sentence in the note is left out
+  const armour = String(q.Armor || '').replace(/\*/g, '').trim();
+  return {
+    // weapons from the note's Weapons row, or else from its weapon tags ("Sword & Shield + Flail")
+    weapons: (q.Weapons || weaps.map(tag => (WEAPONS.find(([w]) => w === tag) || [, tag])[1]).join(' + ')).replace(/\*/g, ''),
+    armour: armour.length <= 20 ? armour : '',
+    note,
+    name: note.name,
+    title,
+    q,
+    role,
+    roleName: (q.Role || (ROLES.find(entry => entry[0] === role) || [, ''])[1]).replace(/\[\[|\]\]/g, ''),
+    weaps,
+    modes: noteModes(note.body),
+    sum,
+    hasLo: /\n## Full loadout/.test('\n' + note.body)
+  };
+}
+// The preview panel on the right of step 2: role, summary, abilities, attribute bars and buttons.
+function buildPreview(notePath) {
+  const info = buildInfo(notePath);
+  // "### Abilities" table: | Weapon | Ability 1 | Ability 2 | Ability 3 |
+  const abil = [];
+  const at = info.note.body.indexOf('### Abilities');
+  if (at >= 0)
+    info.note.body
+      .slice(at)
+      .split('\n')
+      .slice(1)
+      .find((line, index, lines) => {
+        if (/^#/.test(line)) return true; // next heading: stop
+        const cells = splitRow(line);
+        if (cells.length >= 2 && !/^weapon$/i.test(cells[0]) && !/^:?-/.test(cells[0])) abil.push(cells);
+        return false;
+      });
+  // "350 Dexterity / 150 Intelligence" -> bars
+  const attrs = [...String(info.q.Attributes || '').matchAll(/(\d+)\s+([A-Za-z]+)/g)].map(match => [match[2], +match[1]]);
+  const bar = ([name, value]) =>
+    `<div class="bvbar"><span>${esc(name)}</span><i><u style="width:${Math.min(100, Math.round((value / 350) * 100))}%"></u></i><b>${value}</b></div>`;
+  return `<aside class="bview"${info.role ? ` style="--role:${ROLE_COL[info.role]}"` : ''} aria-label="${esc(info.name)}">
+    <div class="bvtop"><span class="rdot">&#9679; ${esc(info.roleName)}</span>${info.armour ? `<span>${esc(info.armour)} armour</span>` : ''}</div>
+    <h2>${inline(info.title)}</h2>
+    ${info.sum ? `<p>${inline(info.sum.slice(0, 260))}${info.sum.length > 260 ? '&hellip;' : ''}</p>` : ''}
+    ${info.modes.length ? `<div class="bvmodes">${info.modes.map(mode => `<span class="tag">${esc(mode)}</span>`).join('')}</div>` : ''}
+    ${abil.length ? `<div class="bvab">${abil.map((cells, index) => `<div><span class="bvw">${weaponTagOf(cells[0]) ? weaponPic(weaponTagOf(cells[0])) : ''}<span><small>${index ? 'Secondary weapon' : 'Main weapon'}</small>${inline(cells[0])}</span></span><div>${cells.slice(1).filter(cell => cell && cell !== '–').map(cell => `<em>${inline(cell)}</em>`).join('')}</div></div>`).join('')}</div>` : ''}
+    ${attrs.length ? `<div class="bvattr">${attrs.map(bar).join('')}</div>` : ''}
+    <div class="bvbtns"><button class="bvgo" data-note="${esc(info.name)}">Read the guide</button>${info.hasLo ? `<button data-bload="${esc(info.name)}">Load in builder</button><button data-peek="${esc(info.name)}">See the gear</button>` : ''}</div>
+  </aside>`;
+}
 // Draw the build browser.
 function viewBuilds() {
   if (typeof talkSummary === 'function') talkSummary();
@@ -1111,50 +1397,31 @@ function viewBuilds() {
           `<button class="chip ${filt[key].has(value) ? 'on' : ''}" data-f="${key}" data-v="${value}">${t}</button>`
       )
       .join('');
+  if (bstep === 'pick') return viewBuildPick();
   const all = buildPaths();
-  const shown = all.filter(entry => {
-    const tags = META[entry].tags;
-    const ok = key => filt[key].size === 0 || [...filt[key]].every(innerEntry => tags.includes(innerEntry));
-    const modes = noteModes(META[entry].body);
-    const okm = filt.mode.size === 0 || [...filt.mode].some(innerEntry => modes.includes(innerEntry));
-    const okr = filt.raid.size === 0 || [...filt.raid].some(raidTag => tags.includes(raidTag)); // any of the picked raids
-    return ok('role') && okm && ok('weapon') && okr;
-  });
-  const card = notePath => {
-    const note = META[notePath];
-    const q = kv(note.body);
-    const title = (note.body.match(/^#\s+(.*)$/m) || [, note.name])[1];
-    const sum = (
-      note.body.split('\n').find(line => line.trim() && !/^[#>|]/.test(line) && !line.startsWith('Related')) || ''
-    ).replace(/\*\*/g, '');
-    const hasLo = /\n## Full loadout/.test('\n' + note.body);
-    // role: a role tag if the note has one, otherwise the first role word in its Role row or title
-    const roleTxt = ((q.Role || '') + ' ' + title).toLowerCase();
-    const role =
-      note.tags.find(tag => ROLE_COL[tag]) ||
-      [['tank', /tank/], ['healer', /heal|support/], ['caster', /mage|caster|fire staff|ice|void/], ['ranged', /ranged|bow|musket|sniper|blunderbuss/], ['bruiser', /bruiser|juggernaut/], ['melee', /melee|dps|duelist|assassin|cleaver|rapier|greatsword/]].find(([, pattern]) => pattern.test(roleTxt))?.[0] ||
-      '',
-      weaps = note.tags.filter(tag => WEAPONS.some(([w]) => w === tag)).slice(0, 2);
-    const top = weaps.length || role ? `<div class="cweap">${weaps.map(weaponPic).join('')}${role ? `<span class="rdot">&#9679; ${esc((ROLES.find(entry => entry[0] === role) || [, role])[1])}</span>` : ''}</div>` : '';
-    return `<div class="card${role ? ' rolecard' : ''}" data-note="${esc(note.name)}"${role ? ` style="--role:${ROLE_COL[role]}"` : ''}>${typeof favBtn === 'function' ? favBtn('note', note.name, 'card') : ''}${hasLo ? `<button class="peekbtn" data-peek="${esc(note.name)}" title="See the gear" aria-label="See the gear for ${esc(note.name)}"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M10 4C5.5 4 2.4 7.4 1.4 10c1 2.6 4.1 6 8.6 6s7.6-3.4 8.6-6C17.6 7.4 14.5 4 10 4zm0 10a4 4 0 110-8 4 4 0 010 8zm0-2.2a1.8 1.8 0 100-3.6 1.8 1.8 0 000 3.6z" fill="currentColor"/></svg> Gear</button>` : ''}${top}<div class="ct">${inline(title)}</div>
-      <div class="cs">${inline(sum.slice(0, 165))}</div>
-      <div class="cmeta">${['Role', 'Modes', 'Armor', 'Attributes']
-        .filter(entry => q[entry])
-        .map(entry => `<span><b>${entry}</b> ${inline(q[entry])}</span>`)
-        .join('')}</div>
-      <div class="ctags">${note.tags
-        .filter(tag => !['new-world', 'builds'].includes(tag))
-        .map(tag => `<span class="tag">${tag}</span>`)
-        .join('')}${typeof talkBadge === 'function' ? talkBadge('note:' + note.name) : ''}</div></div>`;
+  const shown = all.filter(entry => buildMatches(entry, filt, bq));
+  if (!shown.includes(bsel)) bsel = shown[0] || '';
+  // a drop-down of chips for one filter (Mode, Weapon, Raid). <details> opens and closes without any script.
+  const drop = (key, name, list) => {
+    const n = filt[key].size;
+    return `<details class="bfdd" data-bdd="${key}"${bopen.has(key) ? ' open' : ''}><summary>${name}${n ? ` <b>${n}</b>` : ''}</summary><div class="bfpop">${chips(key, list)}</div></details>`;
   };
-  return `<h1>Build browser</h1><p class="lede">${all.length} builds. Stack the filters, then click one.</p>
-   <div class="filters" data-h="Filter builds"><div class="frow"><span class="fl">Role</span>${chips('role', ROLES)}</div>
-   <div class="frow"><span class="fl">Mode</span>${chips('mode', MODES)}</div>
-   <div class="frow"><span class="fl">Weapon</span>${chips('weapon', WEAPONS)}</div>
-   <div class="frow"><span class="fl">Raid</span>${chips('raid', RAID_TAGS)}</div>
-   <button class="clear" id="clearf">Clear all</button></div>
+  const row = notePath => {
+    const info = buildInfo(notePath),
+      on = notePath === bsel;
+    return `<div class="brow${on ? ' on' : ''}"${info.role ? ` style="--role:${ROLE_COL[info.role]}"` : ''}>
+      <button class="brmain" data-bsel="${esc(notePath)}" aria-pressed="${on}">
+        <span class="brweaps" aria-hidden="true">${info.weaps.length ? info.weaps.map((tag, index) => `<span class="brdot${index ? ' brdot2' : ''}" title="${index ? 'Secondary' : 'Main'} weapon: ${esc(weaponName(tag))}">${weaponPic(tag) || esc(weaponName(tag)[0])}</span>`).join('') : `<span class="brdot">${esc((info.roleName || '?')[0])}</span>`}</span>
+        <span class="brtx"><b>${esc(info.name)}</b><span>${esc([info.weapons, info.armour && info.armour + ' armour'].filter(Boolean).join(' · '))}</span></span>
+        <span class="brrole">${esc(info.roleName)}</span>
+        <span class="brmode">${esc(info.modes.slice(0, 2).join(' · '))}</span>
+      </button>${typeof favBtn === 'function' ? favBtn('note', info.name, 'card') : ''}</div>`;
+  };
+  return `<div class="bphead"><div><a href="#" class="bpback" data-bp="back">&larr; Pick a role or activity</a><h1>Build browser</h1><p class="lede">${all.length} builds. Change the filters, then pick a build to preview it.</p></div>${buildSteps(2)}</div>
+   ${buildSearch()}
+   <div class="bfbar" role="group" aria-label="Filter builds"><span class="fl">Role</span>${chips('role', ROLES)}<i></i>${drop('mode', 'Mode', MODES)}${drop('weapon', 'Weapon', WEAPONS)}${drop('raid', 'Raid', RAID_TAGS)}<button class="clear" id="clearf">Clear all</button></div>
    <div class="count">${shown.length} of ${all.length}</div>
-   <div class="cards">${shown.map(card).join('') || '<p class="empty">Nothing matches that combination.</p>'}</div>`;
+   <div class="blist2"><div class="brows">${shown.map(row).join('') || '<p class="empty">Nothing matches that combination.</p>'}</div>${bsel ? buildPreview(bsel) : ''}</div>`;
 }
 // One row per boss page, for the Bosses table.
 function bossRows() {
@@ -1466,7 +1733,7 @@ const now = Date.now(); //CURRENT DATE
 const start = Date.UTC(2026, 11, 1); // from now
 const start1 = Date.UTC(2026, 11, 1); // from now
 const SERVER_OPEN_AT= Date.UTC(2027, 1, 1); //Azoth Servers Open
-const PLAYTEST2_AT = Date.UTC(2026, 11, 4); // Playtest 2opening
+const PLAYTEST2_AT = Date.UTC(2026, 11, 4, 22); // Playtest 2opening
 //const PlAYTEST2_LENGTH = 5; // Playtest length
 
 //This is for local time format
@@ -1486,27 +1753,26 @@ const formatLocalDateTime = timestamp =>
 function closeRing() {
   const remaining = Math.max(0, SERVER_OPEN_AT - now);
   const days = Math.ceil(remaining / DAY_MS);
-  const hours = Math.ceil(remaining / HOUR_MS);
-  const showHours = remaining > 0 && remaining <= DAY_MS;
+  const hours = Math.floor((remaining % DAY_MS) / HOUR_MS);
+  const countdown = days > 0 ? `${days}d ${hours}h` : `${Math.ceil(remaining / HOUR_MS)}h`;
   const frac = Math.min(1, Math.max(0, (SERVER_OPEN_AT - now) / (SERVER_OPEN_AT - start))
   );
-  const r = 30;
+  const r = 33;
   const c = 2 * Math.PI * r;
-  //return `<div class="closering" title="New World: Azoth Project - Servers Open 1 February 2027"><svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="${r}" class="cr-bg"/><circle cx="36" cy="36" r="${r}" class="cr-fg" stroke-dasharray="${(c * frac).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 36 36)"/></svg><div class="cr-txt"><b>${showHours ? hours : days}</b><span>${showHours ? (hours === 1 ? 'hour' : 'hours') : (days === 1 ? 'day' : 'days')}</span></div><div class="cr-cap"> Until Azoth Servers \n Go Live</div></div>`;
-  return `<div class="closering" title="New World: Azoth Project - Servers Open 1 February 2027"><svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="${r}" class="cr-bg"/><circle cx="36" cy="36" r="${r}" class="cr-fg" stroke-dasharray="${(c * frac).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 36 36)"/></svg><div class="cr-txt"><b>${showHours ? hours : days}</b><span>${showHours ? (hours === 1 ? 'hour' : 'hours') : (days === 1 ? 'day' : 'days')}</span></div><div class="cr-cap">\n Until Azoth Servers<br>Go Live<br></div></div>`;
+  return `<div class="closering" title="New World: Azoth Project - Servers Open 1 February 2027"><svg viewBox="0 0 75 75" aria-hidden="true"><circle cx="36" cy="36" r="${r}" class="cr-bg"/><circle cx="36" cy="36" r="${r}" class="cr-fg" stroke-dasharray="${(c * frac).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 36 36)"/></svg><div class="cr-txt"><b>${countdown}</b></div><div class="cr-cap">\n Until Azoth Servers<br>Go Live<br></div></div>`;
 }
 /* ---------- Azoth Playtest countdown ring (top right of the home banner) ---------- */
 // Ring that empties from Start of December to playtest start.
 function closeRing1() {
   const remaining = Math.max(0, PLAYTEST2_AT - now);
-  const days = Math.ceil(remaining / DAY_MS);
-  const hours = Math.ceil(remaining / HOUR_MS);
-  const showHours = remaining > 0 && remaining <= DAY_MS;
+  const days = Math.floor(remaining / DAY_MS);
+  const hours = Math.floor((remaining % DAY_MS) / HOUR_MS);
+  const countdown = days > 0 ? `${days}d ${hours}h` : `${Math.ceil(remaining / HOUR_MS)}h`;
   const frac = Math.min(1, Math.max(0, (PLAYTEST2_AT - now) / (PLAYTEST2_AT - start1))
   );
-  const r1 = 30;
+  const r1 = 33;
   const c1 = 2 * Math.PI * r1;
-  return `<div class="closering1" title="New World: Azoth Project - Servers Open 1 February 2027"><svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="${r1}" class="cr1-bg"/><circle cx="36" cy="36" r="${r1}" class="cr1-fg" stroke-dasharray="${(c1 * frac).toFixed(1)} ${c1.toFixed(1)}" transform="rotate(-90 36 36)"/></svg><div class="cr1-txt"><b>${showHours ? hours : days}</b><span>${showHours ? (hours === 1 ? 'hour' : 'hours') : (days === 1 ? 'day' : 'days')}</span></div><div class="cr1-cap"> Until Playtest \n Goes Live</div></div>`;
+  return `<div class="closering1" title="New World: Azoth Project - Servers Open 1 February 2027"><svg viewBox="0 0 75 75" aria-hidden="true"><circle cx="36" cy="36" r="${r1}" class="cr1-bg"/><circle cx="36" cy="36" r="${r1}" class="cr1-fg" stroke-dasharray="${(c1 * frac).toFixed(1)} ${c1.toFixed(1)}" transform="rotate(-90 36 36)"/></svg><div class="cr1-txt"><b>${countdown}</b></div><div class="cr1-cap"> Until Playtest \n Goes Live</div></div>`;
 }
 // True only the first time the home page is shown in this browser tab, so the banner fades in once.
 function bannerFirstVisit() {
@@ -1594,8 +1860,99 @@ function homeHero() {
       <button class="tool" data-view="calc">${ui('calc', 'ti')}<b>Work out damage</b><span>Real hits and health for your build, against raid bosses too.</span></button>
       <button class="tool" data-view="craft">${ui('recipe', 'ti')}<b>Look up a recipe</b><span>Every recipe, with a shopping list.</span></button>
     </div>
+    <section class="annc" id="annc" aria-label="Announcements from our Discord" hidden></section>
     ${again.length ? `<p class="again">Carry on reading: ${again.map(entry => `<a href="#" data-note="${esc(entry)}">${esc(entry)}</a>`).join('')}</p>` : ''}
   </section>`;
+}
+/* ---------- announcements: the latest posts from the Discord channel picked on Admin > Discord bot ----------
+   The helper (worker /announcements) reads the channel with the bot and keeps a copy for 5 minutes; this asks it at
+   most every 2 minutes per visit. Nothing shows if no channel is picked, the helper is unreachable or there are no posts.
+   Everything from Discord is treated as plain text: it's escaped first, then only a few safe bits of Discord
+   formatting are turned back on (bold, italics, underline, strikethrough, code, links to http(s) addresses). */
+let ANNC = null; // { t: when fetched, d: the helper's reply }
+let ANNCMORE = false; // "Show more" pressed
+async function loadAnnouncements() {
+  const box = document.getElementById('annc');
+  const worker = typeof CFG !== 'undefined' && CFG && CFG.worker;
+  if (!box || !worker) return;
+  if (!ANNC || Date.now() - ANNC.t > 120000) {
+    try {
+      const reply = await fetch(String(worker).replace(/\/$/, '') + '/announcements');
+      ANNC = { t: Date.now(), d: reply.ok ? await reply.json() : { items: [] } };
+    } catch (error) {
+      ANNC = { t: Date.now(), d: { items: [] } };
+    }
+  }
+  const again = document.getElementById('annc'); // the page may have been redrawn while waiting
+  if (!again) return;
+  const items = (ANNC.d && Array.isArray(ANNC.d.items) && ANNC.d.items) || [];
+  if (!items.length) {
+    again.hidden = true;
+    return;
+  }
+  again.innerHTML = anncHTML(ANNC.d, items);
+  again.hidden = false;
+  const more = again.querySelector('[data-anncmore]');
+  if (more)
+    more.onclick = () => {
+      ANNCMORE = !ANNCMORE;
+      loadAnnouncements();
+    };
+}
+// Discord message text -> safe HTML (escaped first; then bold, italics, underline, strikethrough, code and links).
+function anncText(text) {
+  let h = esc(text || '');
+  h = h
+    .replace(/```([\s\S]*?)```/g, (m, code) => `<pre>${code.replace(/^\w*\n/, '')}</pre>`)
+    .replace(/`([^`\n]+)`/g, '<code>$1</code>')
+    .replace(/^#{1,3} (.+)$/gm, '<b class="annh">$1</b>') // Discord headings
+    .replace(/^-# (.+)$/gm, '<small>$1</small>') // Discord small text
+    .replace(/^(?:-|\*) (.+)$/gm, '&bull; $1')
+    .replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>')
+    .replace(/__([^_\n]+)__/g, '<u>$1</u>')
+    .replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<i>$2</i>')
+    .replace(/~~([^~\n]+)~~/g, '<s>$1</s>')
+    .replace(/\|\|([^|\n]+)\|\|/g, '<span class="annspoil" tabindex="0">$1</span>');
+  // [label](https://...) and bare https:// links. Text was escaped, so a URL can't break out of the attribute.
+  h = h.replace(/\[([^\]\n]{1,100})\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener nofollow">$1</a>');
+  h = h.replace(/(^|[\s(])(https?:\/\/[^\s<]+)/g, '$1<a href="$2" target="_blank" rel="noopener nofollow">$2</a>');
+  return h.replace(/\n/g, '<br>');
+}
+// "3 hours ago", "2 days ago", then a date.
+function anncWhen(iso) {
+  const t = Date.parse(iso);
+  if (!t) return '';
+  const mins = Math.round((Date.now() - t) / 60000);
+  if (mins < 60) return mins <= 1 ? 'just now' : mins + ' minutes ago';
+  const hours = Math.round(mins / 60);
+  if (hours < 24) return hours === 1 ? '1 hour ago' : hours + ' hours ago';
+  const days = Math.round(hours / 24);
+  if (days < 7) return days === 1 ? 'yesterday' : days + ' days ago';
+  return new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+}
+// The announcements box: newest first, 3 shown (6 after "Show more").
+function anncHTML(data, items) {
+  const shown = items.slice(0, ANNCMORE ? 6 : 3);
+  const card = item => {
+    const pics = (item.images || []).filter(url => /^https:\/\/(cdn\.discordapp\.com|media\.discordapp\.net)\//.test(url));
+    const embeds = (item.embeds || [])
+      .map(
+        embed =>
+          `<div class="annemb">${embed.title ? `<b>${embed.url && /^https:\/\//.test(embed.url) ? `<a href="${esc(embed.url)}" target="_blank" rel="noopener nofollow">${esc(embed.title)}</a>` : esc(embed.title)}</b>` : ''}${embed.text ? `<p>${anncText(embed.text)}</p>` : ''}${embed.image && /^https:\/\/(cdn\.discordapp\.com|media\.discordapp\.net)\//.test(embed.image) ? `<img src="${esc(embed.image)}" alt="" loading="lazy">` : ''}</div>`
+      )
+      .join('');
+    return `<article class="anncard">
+      <header>${item.avatar && /^https:\/\/cdn\.discordapp\.com\//.test(item.avatar) ? `<img class="annav" src="${esc(item.avatar)}" alt="" loading="lazy">` : '<span class="annav"></span>'}
+        <b>${esc(item.author || 'Announcement')}</b><time datetime="${esc(item.t || '')}" title="${esc(item.t ? new Date(item.t).toLocaleString() : '')}">${esc(anncWhen(item.t))}${item.edited ? ' (edited)' : ''}</time></header>
+      ${item.text ? `<div class="anntx">${anncText(item.text)}</div>` : ''}
+      ${embeds}
+      ${pics.length ? `<div class="annpics">${pics.map(url => `<a href="${esc(url)}" target="_blank" rel="noopener"><img src="${esc(url)}" alt="Picture from the announcement" loading="lazy"></a>`).join('')}</div>` : ''}
+      ${item.link && /^https:\/\/discord\.com\/channels\//.test(item.link) ? `<a class="annlink" href="${esc(item.link)}" target="_blank" rel="noopener">Open in Discord</a>` : ''}
+    </article>`;
+  };
+  return `<div class="annhead"><h2>Announcements</h2><span class="dimtx">${data.name ? 'From #' + esc(data.name) + ' on our Discord' : 'From our Discord'}</span></div>
+    <div class="anngrid">${shown.map(card).join('')}</div>
+    ${items.length > 3 ? `<button class="mini" data-anncmore>${ANNCMORE ? 'Show fewer' : 'Show more'}</button>` : ''}`;
 }
 /* ---------- browser history: every page you open is a step, so the browser's Back and Forward buttons move through the site ---------- */
 let NAVD = 0; // how many site pages deep this tab's history is
@@ -1743,6 +2100,7 @@ function openNote(name, push = true) {
   const pb0 = document.querySelector('.crumb .pin');
   if (pb0) pb0.style.marginLeft = 'auto';
   if (!isHome && heads.length > 2) foldSections(document.querySelector('#main article'));
+  if (isHome) loadAnnouncements(); // latest Discord announcements, if a channel is picked
   if (typeof talkMount === 'function') talkMount(document.getElementById('main'));
 }
 /* pages with an "On this page" list: each ## section folds shut, click its heading to open it */
@@ -1870,7 +2228,25 @@ function openView(value, push = true) {
   if (checkbox)
     checkbox.onclick = () => {
       filt = { role: new Set(), mode: new Set(), weapon: new Set(), raid: new Set() };
+      bstep = 'pick';
+      bq = '';
       openView('builds', false);
+    };
+  document.querySelectorAll('details[data-bdd]').forEach(box => {
+    box.ontoggle = () => (box.open ? bopen.add(box.dataset.bdd) : bopen.delete(box.dataset.bdd));
+  });
+  const bqBox = document.getElementById('bq');
+  if (bqBox)
+    bqBox.oninput = () => {
+      bq = bqBox.value.trim();
+      if (bq) bstep = 'list';
+      openView('builds', false);
+      // the page was redrawn, so put the cursor back in the (new) box at the end of the text
+      const again = document.getElementById('bq');
+      if (again) {
+        again.focus();
+        again.setSelectionRange(again.value.length, again.value.length);
+      }
     };
 }
 
@@ -2030,7 +2406,45 @@ document.addEventListener('click', event => {
     event.preventDefault();
     document.querySelectorAll('.drop').forEach(innerElement => innerElement.classList.remove('open'));
     setNav(false);
+    if (element5.dataset.view === 'builds') {
+      bstep = 'pick';
+      bq = '';
+    }
     openView(element5.dataset.view);
+    return;
+  }
+  const elementSel = event.target.closest('[data-bsel]');
+  if (elementSel) {
+    bsel = elementSel.dataset.bsel;
+    openView('builds', false); // same page, so the scroll position stays
+    // on a phone the preview sits under the list, so bring it into view
+    const view = document.querySelector('.bview');
+    if (view && matchMedia('(max-width: 900px)').matches) view.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return;
+  }
+  const elementLoad = event.target.closest('[data-bload]');
+  if (elementLoad && typeof parseLoadout === 'function') {
+    const name = elementLoad.dataset.bload;
+    applyLoadout(name, parseLoadout(name));
+    saveG();
+    openView('gear');
+    toast('Loaded ' + name + ' into the loadout builder');
+    return;
+  }
+  const elementBp = event.target.closest('[data-bp]');
+  if (elementBp) {
+    event.preventDefault();
+    const pick = elementBp.dataset.bp,
+      cut = pick.indexOf(':');
+    bopen.clear(); // drop-downs start closed
+    if (pick === 'back') bstep = 'pick';
+    else {
+      // "all" = no filters; otherwise "role:tank" -> only that filter on
+      filt = cut < 0 ? oneFilter() : oneFilter(pick.slice(0, cut), pick.slice(cut + 1));
+      bstep = 'list';
+    }
+    openView('builds', false);
+    window.scrollTo(0, 0);
     return;
   }
   const element6 = event.target.closest('[data-f]');
@@ -3251,7 +3665,7 @@ function calcEvents() {
    items.js - the Items page (search, filters, Season 10 / Pre-Nighthaven tags) and "Equip", which puts an
    item into the loadout builder with its own sockets and fixed perks. Data: items.json (ITEMDB) and the
    item picture sprite sheets (SPRITES).
-   Last edited: 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 29 Nov 2026 - Era tag and filter, gem in an "any" socket on equip; equipping resets the fixed perk choice; quick filter buttons on the Items page; tidied and commented.
+   Last edited: 2026/12/03 13:57 - gems listed on an item show their stone and what they do when you point at them (gemTip); their pictures now show. Before that, 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 29 Nov 2026 - Era tag and filter, gem in an "any" socket on equip; equipping resets the fixed perk choice; quick filter buttons on the Items page; tidied and commented.
    ===================================================================================================== */
 
 /* ---------------- DATA KEYS (the game data uses one-letter keys to keep files small) ----------------
@@ -3366,11 +3780,11 @@ function viewItems() {
      <div class="ibody"><div class="iname">${esc(item.n)} <span class="rb ${RARCLS[item.r] || ''}">${esc(item.r)}</span> ${eraBadge(item)}</div>
        <div class="imeta">${esc(item.s)}${item.t ? ' &middot; ' + esc(item.t) : ''}${item.w ? ' &middot; ' + esc(item.w) : ''} &middot; GS ${item.g}${item.e ? ' &middot; set: ' + esc(item.e) : ''}</div>
        ${
-         cleanPerks(item).length
-           ? `<div class="iperks">${cleanPerks(item)
+         item.gp || cleanPerks(item).length
+           ? `<div class="iperks">${[item.gp, ...cleanPerks(item)].filter(Boolean)
                .map(
                  entry =>
-                   `<span>${icoFor(entry) ? `<img class="ico" src="${icoFor(entry)}" alt="">` : ''}${esc(entry)}</span>`
+                   `<span${typeof gemTip === 'function' && gemTip(entry) ? ` class="gci" title="${esc(gemTip(entry))}"` : ''}>${icoFor(entry) ? `<img class="ico" src="${icoFor(entry)}" alt="">` : ''}${esc(entry)}</span>`
                )
                .join('')}</div>`
            : ''
@@ -3564,7 +3978,7 @@ function resolveBis(txt) {
     11. My loadouts + webhooks . viewMyLo, hookApi, postToMyDiscord
    Data: G = the loadout being edited (saved to localStorage as nw_gear), PERKS = gear_perks.json,
          POOLS = perk_pools.json, ITEMDB = items.json, TREES = trees.json.
-   Last edited: 2026/12/02 21:52 - a shield artifact counts as an armour artifact (not a weapon one). Before that, 2026/12/02 13:32 - skill trees: passives also open from an ability or child ability in the row above. Before that, 2026/12/02 13:28 - a primary ability opens from any pick in the row above (a passive counts); its child abilities still only open from their own line. Before that, 2026/12/02 13:09 - floating passives also open from an ability line that reaches their row (or lower). Before that, 2026/12/02 13:05 - two kinds of node: abilities open from ability lines, passives from passives, line nodes need their whole line. Before that, 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 2026/12/01 11:30 - gem names without the extra word, so every item's full gem list shows (jewellery had only Calming and Lucky). Before that, 2026/12/01 11:05 - restored the 30 Nov changes lost in a test-copy send (any-item search, Drop / Crafted tags, skill tree lines, quick filter, popup fixes) and kept your attribute edits (start at 5). Before that, 2026/11/30 16:55 - item search lists every item for the slot (plain drops and crafted gear too, e.g. Gorgon's Rapier); closing the popup no longer runs an item change twice; Drop / Crafted tag on the gear-score buttons; skill tree lines join the nearest earlier node in the chain (treeLineFrom); a quick filter unselects the gear-score buttons; the slot popup and option lists stay open while the Site editor edits them. Before that, 29 Nov 2026 - quick filter buttons in the item popup and Admin > Site editor tab (siteedit.js); skill tree lines from the game data (nodeReq); attributes in steps of 1; jewellery gems without runeglass; any skill charm on armour and jewellery; World drop 2 or 3 fixed perks; word search in the picker; simpler builder (tabs, slot cards, a popup under each card, plain items by gear score, 1-3 fixed perks on plain drops); 5-slot rule, Season 10 vs pre-Nighthaven gear, no duplicate perks, per-item perk lists (perk_pools.json); tidied and commented.
+   Last edited: 2026/12/03 16:30 - Admin > Discord bot: pick the announcements channel for the home page (saved with the other bot channels). Before that, 2026/12/03 13:55 - gems: the gem box in a slot shows the stone, effect and what it does (gemLine); slot cards show the stone with hover text; the picker shows each gem's stone and runeglass; gem pictures show (they were filed under the long game names). Before that, 2026/12/02 21:52 - a shield artifact counts as an armour artifact (not a weapon one). Before that, 2026/12/02 13:32 - skill trees: passives also open from an ability or child ability in the row above. Before that, 2026/12/02 13:28 - a primary ability opens from any pick in the row above (a passive counts); its child abilities still only open from their own line. Before that, 2026/12/02 13:09 - floating passives also open from an ability line that reaches their row (or lower). Before that, 2026/12/02 13:05 - two kinds of node: abilities open from ability lines, passives from passives, line nodes need their whole line. Before that, 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 2026/12/01 11:30 - gem names without the extra word, so every item's full gem list shows (jewellery had only Calming and Lucky). Before that, 2026/12/01 11:05 - restored the 30 Nov changes lost in a test-copy send (any-item search, Drop / Crafted tags, skill tree lines, quick filter, popup fixes) and kept your attribute edits (start at 5). Before that, 2026/11/30 16:55 - item search lists every item for the slot (plain drops and crafted gear too, e.g. Gorgon's Rapier); closing the popup no longer runs an item change twice; Drop / Crafted tag on the gear-score buttons; skill tree lines join the nearest earlier node in the chain (treeLineFrom); a quick filter unselects the gear-score buttons; the slot popup and option lists stay open while the Site editor edits them. Before that, 29 Nov 2026 - quick filter buttons in the item popup and Admin > Site editor tab (siteedit.js); skill tree lines from the game data (nodeReq); attributes in steps of 1; jewellery gems without runeglass; any skill charm on armour and jewellery; World drop 2 or 3 fixed perks; word search in the picker; simpler builder (tabs, slot cards, a popup under each card, plain items by gear score, 1-3 fixed perks on plain drops); 5-slot rule, Season 10 vs pre-Nighthaven gear, no duplicate perks, per-item perk lists (perk_pools.json); tidied and commented.
    ===================================================================================================== */
 
 /* ---------------- DATA KEYS (the game data uses one-letter keys to keep files small) ----------------
@@ -4178,7 +4592,10 @@ const perkByName = (n, want) => {
 function dl(id, list) {
   return `<datalist id="${id}">${list
     .slice(0, 900)
-    .map(entry => `<option value="${esc(entry.n)}">${esc(entry.d.slice(0, 170))}</option>`)
+    .map(entry => {
+      const gem = entry.t === 'Gem' && typeof gemInfo === 'function' ? gemInfo(entry.n) : null;
+      return `<option value="${esc(entry.n)}">${gem && gem.stone ? esc(gem.stone) + ' · ' : ''}${esc(entry.d.slice(0, 170))}</option>`;
+    })
     .join('')}</datalist>`;
 }
 // The "Item (optional)" box at the top of a slot.
@@ -4572,6 +4989,7 @@ function sockHTML(kind, id, lists) {
       lists.gem,
       layout.gp ? 'Gem · comes with ' + layout.gp : shared ? 'Gem · takes charm socket ' + (lastA + 1) : 'Gem'
     );
+    if (o[slot.gem] && typeof gemLine === 'function') h += gemLine(o[slot.gem]); // stone, effect and what it does
     if (gemOn) used++;
   }
   if (layout.known && !flex) {
@@ -5034,13 +5452,17 @@ function gcard(kind, id, label, lists, sub) {
     cnt = html.match(/(\d+) of (\d+) slots/),
     bad = (html.match(/class="misfitmsg"/g) || []).length;
   const rows = [];
-  const row = (value, placeholder, cls = '') =>
+  const row = (value, placeholder, cls = '', tip = '', extra = '') =>
     rows.push(
-      `<li class="${value ? '' : 'ph'} ${cls}">${value && icoFor(value) ? `<img class="ico" src="${icoFor(value)}" alt="">` : '<span class="ico none"></span>'}<span>${esc(value || placeholder)}</span></li>`
+      `<li class="${value ? '' : 'ph'} ${cls}"${tip ? ` title="${esc(tip)}"` : ''}>${value && icoFor(value) ? `<img class="ico" src="${icoFor(value)}" alt="">` : '<span class="ico none"></span>'}<span>${esc(value || placeholder)}${extra}</span></li>`
     );
   if (layout.known && layout.inf) row(layout.inf, '', 'fxr');
   if (layout.known) layout.fx.forEach(entry => row(entry, '', 'fxr'));
-  if (!layout.ng) row(o[slot.gem], 'Gem');
+  if (!layout.ng) {
+    // gem row: "Opportunist IV · Emerald", hover for what it does
+    const gem = o[slot.gem] && typeof gemInfo === 'function' ? gemInfo(o[slot.gem]) : null;
+    row(o[slot.gem], 'Gem', 'gemr', gem ? gemTip(o[slot.gem]) : '', gem && gem.stone ? ` <small class="gstone">${esc(gem.stone)}${gem.rune ? ' + ' + esc(gem.rune) : ''}</small>` : '');
+  }
   slot.perks.forEach((perk, index) => {
     if (o[perk] || (layout.known && !flex && index < layout.r)) row(o[perk], 'Fixed perk');
   });
@@ -5539,7 +5961,9 @@ function pickerOpen(inp, typed) {
               ? `<img src="${icon2}" alt="">`
               : '<span class="pkpi none"></span>';
           const desc = perk && perk.d ? perk.d : row.d;
-          return `<div class="pkopt" role="option" id="pko${index}" data-k="${index}">${icon}<div class="pkot"><b>${esc(row.v)}${tn ? ` <span class="skt skt-${tn[1]}">${tn[0]}</span>` : ''}</b>${desc ? `<span>${esc(desc)}</span>` : ''}</div></div>`;
+          const gem = perk && perk.t === 'Gem' && typeof gemInfo === 'function' ? gemInfo(row.v) : null;
+          const stoneTag = gem && gem.stone ? ` <span class="gstone">${esc(gem.stone)}${gem.rune ? ' + ' + esc(gem.rune) + ' runeglass' : ''}</span>` : '';
+          return `<div class="pkopt" role="option" id="pko${index}" data-k="${index}">${icon}<div class="pkot"><b>${esc(row.v)}${tn ? ` <span class="skt skt-${tn[1]}">${tn[0]}</span>` : ''}${stoneTag}</b>${desc ? `<span>${esc(desc)}</span>` : ''}</div></div>`;
         })
         .join('') +
       (hit.length > rows.length
@@ -7431,6 +7855,8 @@ function botCard(b) {
        <label class="lof"><span>Moderation log</span><select id="botlog"><option value="">No log</option>${opts(b.log)}</select></label></div>
        <div class="two"><label class="lof"><span>Cloudflare &amp; GitHub status alerts</span><select id="botstatus"><option value="">Don't post status alerts</option>${opts(b.status)}</select></label>
        <label class="lof"><span>Which incidents</span><select id="botstatall"><option value="">Only ones affecting the site and bot</option><option value="1" ${b.statusAll ? 'selected' : ''}>Every incident (very chatty)</option></select></label></div>
+       <div class="two"><label class="lof"><span>Announcements on the home page</span><select id="botannc"><option value="">Don't show announcements</option>${opts(b.announce)}</select></label>
+       <p class="dimtx tiny">The latest posts from this channel show on the home page (refreshed every few minutes). The bot needs <b>View Channel</b> and <b>Read Message History</b> there, and <b>Message Content Intent</b> switched on: Developer Portal &rarr; your app &rarr; Bot &rarr; Privileged Gateway Intents. Needs helper Version 24.</p></div>
        <p class="dimtx tiny">Status alerts need a Cron Trigger on the helper: Cloudflare &rarr; nw-vault-helper &rarr; Settings &rarr; Trigger events &rarr; Add &rarr; Cron, schedule <code>*/5 * * * *</code>. <a class="wl" id="statnow">Check for updates now</a> <span id="statnowst"></span></p>
        <div class="lbtns"><button class="mini go" id="botchsave">Save channels</button><a class="wl tiny" id="botchre">Reload channel list</a><span id="botchst" class="dimtx"></span></div>`;
   return `<h2>Discord bot</h2>
@@ -8315,12 +8741,15 @@ function reviewEvents() {
         channel: document.getElementById('botch').value,
         log: document.getElementById('botlog').value,
         status: document.getElementById('botstatus').value,
-        statusAll: !!document.getElementById('botstatall').value
+        statusAll: !!document.getElementById('botstatall').value,
+        announce: document.getElementById('botannc') ? document.getElementById('botannc').value : undefined
       });
       OWNER.bot.channel = reply.channel;
       OWNER.bot.log = reply.log;
       OWNER.bot.status = reply.status;
       OWNER.bot.statusAll = reply.statusAll;
+      OWNER.bot.announce = reply.announce;
+      if (typeof ANNC !== 'undefined') ANNC = null; // the home page asks again
       OWNER.discord = OWNER.discord || !!reply.channel;
       innerElement.textContent = 'Saved ✓';
     } catch (error) {
@@ -10980,7 +11409,7 @@ function trophyEvents() {
 /* =====================================================================================================
    favs.js - Favourites: folders of saved items, recipes, pages and builds, stored per Discord user on
    the helper worker (favApi). favBtn() draws the star button used on other pages.
-   Last edited: 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 29 Nov 2026 - tidied layout and added notes.
+   Last edited: 2026/12/03 13:57 - gems listed on an item show their stone and what they do when you point at them (gemTip); their pictures now show. Before that, 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 29 Nov 2026 - tidied layout and added notes.
    ===================================================================================================== */
 
 let FAV = { folders: [] },
@@ -11901,7 +12330,7 @@ function viewFavs() {
                   .filter(Boolean)
                   .map(
                     entry =>
-                      `<span>${typeof icoFor === 'function' && icoFor(entry) ? `<img class="ico" src="${icoFor(entry)}" alt="">` : ''}${esc(entry)}</span>`
+                      `<span${typeof gemTip === 'function' && gemTip(entry) ? ` class="gci" title="${esc(gemTip(entry))}"` : ''}>${typeof icoFor === 'function' && icoFor(entry) ? `<img class="ico" src="${icoFor(entry)}" alt="">` : ''}${esc(entry)}</span>`
                   )
                   .join('')}</div>`
               : ''
@@ -15205,6 +15634,7 @@ function seQuickHTML(kind, id, path) {
     NOTEICO = await (await fetch('noteicons.json')).json();
     NOTEICO.urls = [];
     for (let key = 0; key < NOTEICO.sheets; key++) NOTEICO.urls.push('noteicons_' + key + '.webp?v=' + NOTEICO.tile);
+    gemAugment(); // pictures and hover text for every gem name, runeglass included
   } catch (error) {
     NOTEICO = null;
   }
