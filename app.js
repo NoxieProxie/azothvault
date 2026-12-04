@@ -1,7 +1,7 @@
 /* ============ Azoth Vault browser v2 ============
    Azoth Vault (https://azothvault.com) · © 2026 NoxieProxie. All rights reserved.
    Copying or re-hosting this code, design or the written guides is not allowed without permission. azv-2ue53jgfm6
-   Last edited: 2026/12/03 18:45 - countdown rings drawn on a 72 x 72 canvas so the circle is centred (it sat 1.5 px off and could touch the edge). Before that, 2026/12/03 18:41 - page titles written with their sort number ("# 1 Raids") show without it; search previews trim half-cut [[links]]. Before that, 2026/12/03 18:40 - page names show without their sort number ("1 Builds" -> "Builds") in note links, search results and Carry on reading (the menu, breadcrumbs and favourites already did). Before that, 2026/12/03 18:30 - announcements links are server invites (discord.gg), so people not in the servers can join. Before that, 2026/12/03 18:13 - announcements heading reads "From Project Azoth and NW Buddies", each a link to that server's announcements channel (ANNC_LINKS). Before that, 2026/12/03 18:10 - announcements: a "Project Azoth Discord" link next to the heading (ANNC_LINK). Before that, 2026/12/03 17:40 - announcements: newest post is a wide feature card, longer posts show more lines, tidier spacing, card top strip no longer picks up the site header styling. Before that, 2026/12/03 16:30 - home page: Announcements box with the latest posts from the Discord channel picked on Admin > Discord bot (loadAnnouncements, anncHTML; text escaped, only safe Discord formatting turned back on). Before that, 2026/12/03 14:17 - picture lookup ignores capital letters as a last try ("Path of" / "Path Of"). Before that, 2026/12/03 14:17 - a skill-charm variant without its own picture ("Leeching Path of Destiny") uses its ability's picture. Before that, 2026/12/03 14:15 - note tables: a name with a note in brackets ("Shirking Heals II (PvP)") gets its picture, and a name used twice in a row (perk and charm) gets it both times. Before that, 2026/12/03 14:14 - perk pictures: names with an apostrophe find their picture in notes (&#39; decoded), renamed Season 10 perks (Flame Harnessing II ...) use the game name's picture, Empowering / Fortifying Toast use the Toast picture. Before that, 2026/12/03 14:09 - tier II gems ("Opportunist II", "Physical Ward II" ...) show their picture: icoFor looks gems up by their full name before dropping "II". Before that, 2026/12/03 13:55 - gems: gemInfo / gemTip / gemLine / gemAugment (stone, cut, runeglass, effect and what it does for any gem name); every gem, runeglass included, gets its picture and hover text in notes; icoFor finds gem pictures by their short name. Before that, 2026/12/03 13:40 - Build browser step 2: rows show the main weapon and, if there is one, the secondary weapon (main first, in the order the note lists them); the preview labels each weapon's abilities Main / Secondary with its picture. Before that, 2026/12/03 12:59 - Build browser step 2: a filter bar (role chips, Mode / Weapon / Raid drop-downs), a list of builds and a preview of the picked one on the right (buildInfo, buildPreview); "Load in builder" and "See the gear" buttons. Before that, 2026/12/03 12:51 - Build browser in two steps: step 1 (viewBuildPick) has a search box, role tiles and activity tiles with build counts; picking one opens the list (step 2) with that filter on. buildMatches() is the shared filter test. Before that, 2026/12/02 21:56 - notes with Windows line endings (CRLF) are read properly (their tags were lost, hiding 16 builds); Mutations M3 mode. Before that, 2026/12/02 12:18 - menu: sub-folders get their own small heading (Builds > Raid > Isle of Night / Hive of Gorgons / Sandworm), guide first, then tanks, healers and damage. Before that, 2026/12/02 11:53 - Raids mode (builder and Build browser) and a Raid filter row (Isle of Night, Hive of Gorgons, Sandworm); raid build guides kept out of the build cards. Before that, 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 2026/11/30 17:00 - closeGModal: closing the slot popup no longer runs an item change twice. Before that, 29 Nov 2026 - Seasonal home banner (detailed scenes, own pictures, countdown ring, welcome fade), boss strips, build card role colours and weapon pictures; loads perk_pools.json; tidied and commented.
+   Last edited: 2026/12/04 16:10 - Playtest ring: after the start it counts down to PLAYTEST2_END_AT ("Until Playtest Ends"), then shows "Over"; the line under the home title says when it ends. Before that, 2026/12/03 18:45 - countdown rings drawn on a 72 x 72 canvas so the circle is centred (it sat 1.5 px off and could touch the edge). Before that, 2026/12/03 18:41 - page titles written with their sort number ("# 1 Raids") show without it; search previews trim half-cut [[links]]. Before that, 2026/12/03 18:40 - page names show without their sort number ("1 Builds" -> "Builds") in note links, search results and Carry on reading (the menu, breadcrumbs and favourites already did). Before that, 2026/12/03 18:30 - announcements links are server invites (discord.gg), so people not in the servers can join. Before that, 2026/12/03 18:13 - announcements heading reads "From Project Azoth and NW Buddies", each a link to that server's announcements channel (ANNC_LINKS). Before that, 2026/12/03 18:10 - announcements: a "Project Azoth Discord" link next to the heading (ANNC_LINK). Before that, 2026/12/03 17:40 - announcements: newest post is a wide feature card, longer posts show more lines, tidier spacing, card top strip no longer picks up the site header styling. Before that, 2026/12/03 16:30 - home page: Announcements box with the latest posts from the Discord channel picked on Admin > Discord bot (loadAnnouncements, anncHTML; text escaped, only safe Discord formatting turned back on). Before that, 2026/12/03 14:17 - picture lookup ignores capital letters as a last try ("Path of" / "Path Of"). Before that, 2026/12/03 14:17 - a skill-charm variant without its own picture ("Leeching Path of Destiny") uses its ability's picture. Before that, 2026/12/03 14:15 - note tables: a name with a note in brackets ("Shirking Heals II (PvP)") gets its picture, and a name used twice in a row (perk and charm) gets it both times. Before that, 2026/12/03 14:14 - perk pictures: names with an apostrophe find their picture in notes (&#39; decoded), renamed Season 10 perks (Flame Harnessing II ...) use the game name's picture, Empowering / Fortifying Toast use the Toast picture. Before that, 2026/12/03 14:09 - tier II gems ("Opportunist II", "Physical Ward II" ...) show their picture: icoFor looks gems up by their full name before dropping "II". Before that, 2026/12/03 13:55 - gems: gemInfo / gemTip / gemLine / gemAugment (stone, cut, runeglass, effect and what it does for any gem name); every gem, runeglass included, gets its picture and hover text in notes; icoFor finds gem pictures by their short name. Before that, 2026/12/03 13:40 - Build browser step 2: rows show the main weapon and, if there is one, the secondary weapon (main first, in the order the note lists them); the preview labels each weapon's abilities Main / Secondary with its picture. Before that, 2026/12/03 12:59 - Build browser step 2: a filter bar (role chips, Mode / Weapon / Raid drop-downs), a list of builds and a preview of the picked one on the right (buildInfo, buildPreview); "Load in builder" and "See the gear" buttons. Before that, 2026/12/03 12:51 - Build browser in two steps: step 1 (viewBuildPick) has a search box, role tiles and activity tiles with build counts; picking one opens the list (step 2) with that filter on. buildMatches() is the shared filter test. Before that, 2026/12/02 21:56 - notes with Windows line endings (CRLF) are read properly (their tags were lost, hiding 16 builds); Mutations M3 mode. Before that, 2026/12/02 12:18 - menu: sub-folders get their own small heading (Builds > Raid > Isle of Night / Hive of Gorgons / Sandworm), guide first, then tanks, healers and damage. Before that, 2026/12/02 11:53 - Raids mode (builder and Build browser) and a Raid filter row (Isle of Night, Hive of Gorgons, Sandworm); raid build guides kept out of the build cards. Before that, 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 2026/11/30 17:00 - closeGModal: closing the slot popup no longer runs an item change twice. Before that, 29 Nov 2026 - Seasonal home banner (detailed scenes, own pictures, countdown ring, welcome fade), boss strips, build card role colours and weapon pictures; loads perk_pools.json; tidied and commented.
    ================================================== */
 
 /* ---------------- DATA KEYS (the game data uses one-letter keys to keep files small) ----------------
@@ -30,7 +30,7 @@
    being edited, see gear.js), LS (localStorage helper), CFG (site-config.json: worker address etc.).
    ===================================================================================================== */
 
-const BUILD_AT = '2026-12-03 20:54';
+const BUILD_AT = '2026-12-04 16:13';
 let DATA = {},
   META = {},
   NAMES = {},
@@ -1743,7 +1743,9 @@ const start = Date.UTC(2026, 11, 1); // from now
 const start1 = Date.UTC(2026, 11, 1); // from now
 const SERVER_OPEN_AT= Date.UTC(2027, 1, 1); //Azoth Servers Open
 const PLAYTEST2_AT = Date.UTC(2026, 11, 4, 14); // Playtest 2opening
-//const PlAYTEST2_LENGTH = 5; // Playtest length
+// Playtest 2 ending: after PLAYTEST2_AT the ring counts down to this instead ("Until Playtest Ends"), then shows "Over".
+// Date.UTC(year, month - 1, day, hour) in UTC (Irish winter time). 5 days after the start = 9 December, 14:00.
+const PLAYTEST2_END_AT = Date.UTC(2026, 11, 9, 14);
 
 //This is for local time format
 const formatLocalDateTime = timestamp =>
@@ -1773,15 +1775,21 @@ function closeRing() {
 /* ---------- Azoth Playtest countdown ring (top right of the home banner) ---------- */
 // Ring that empties from Start of December to playtest start.
 function closeRing1() {
-  const remaining = Math.max(0, PLAYTEST2_AT - now);
+  // which countdown: to the start, then to the end, then finished
+  const live = now >= PLAYTEST2_AT,
+    over = now >= PLAYTEST2_END_AT;
+  const target = live ? PLAYTEST2_END_AT : PLAYTEST2_AT, // the time being counted down to
+    from = live ? PLAYTEST2_AT : start1; // the ring is full at this time and empty at target
+  const caption = over ? 'Playtest 2<br>Has Ended' : live ? 'Until Playtest<br>Ends' : 'Until Playtest<br>Goes Live';
+  const remaining = Math.max(0, target - now);
   const days = Math.floor(remaining / DAY_MS);
   const hours = Math.floor((remaining % DAY_MS) / HOUR_MS);
-  const countdown = days > 0 ? `${days}d ${hours}h` : `${Math.ceil(remaining / HOUR_MS)}h`;
-  const frac = Math.min(1, Math.max(0, (PLAYTEST2_AT - now) / (PLAYTEST2_AT - start1))
+  const countdown = over ? 'Over' : days > 0 ? `${days}d ${hours}h` : `${Math.ceil(remaining / HOUR_MS)}h`;
+  const frac = Math.min(1, Math.max(0, (target - now) / (target - from))
   );
   const r1 = 33;
   const c1 = 2 * Math.PI * r1;
-  return `<div class="closering1" title="New World: Azoth Project - Servers Open 1 February 2027"><svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="${r1}" class="cr1-bg"/><circle cx="36" cy="36" r="${r1}" class="cr1-fg" stroke-dasharray="${(c1 * frac).toFixed(1)} ${c1.toFixed(1)}" transform="rotate(-90 36 36)"/></svg><div class="cr1-txt"><b>${countdown}</b></div><div class="cr1-cap"> Until Playtest \n Goes Live</div></div>`;
+  return `<div class="closering1" title="Azoth Playtest 2: ${esc(formatLocalDateTime(PLAYTEST2_AT))} to ${esc(formatLocalDateTime(PLAYTEST2_END_AT))}"><svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="${r1}" class="cr1-bg"/><circle cx="36" cy="36" r="${r1}" class="cr1-fg" stroke-dasharray="${(c1 * frac).toFixed(1)} ${c1.toFixed(1)}" transform="rotate(-90 36 36)"/></svg><div class="cr1-txt"><b>${countdown}</b></div><div class="cr1-cap">${caption}</div></div>`;
 }
 // True only the first time the home page is shown in this browser tab, so the banner fades in once.
 function bannerFirstVisit() {
@@ -1853,7 +1861,9 @@ function homeHero() {
 
   const playtest = playtestRemaining > 0
     ? `Playtest 2 starts on 4 December 2026, in ${formatRemaining(playtestRemaining)}.`
-    : 'Playtest 2 is live now.';
+    : now < PLAYTEST2_END_AT
+      ? `Playtest 2 is live now, until ${formatLocalDateTime(PLAYTEST2_END_AT)} (${formatRemaining(PLAYTEST2_END_AT - now)} left).`
+      : 'Playtest 2 has ended.';
   const again = recent
     .filter(entry => NAMES[entry] && entry !== ((typeof SITE !== 'undefined' && SITE.start) || 'New World Home'))
     .slice(0, 5);
