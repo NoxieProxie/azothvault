@@ -30,7 +30,7 @@
    being edited, see gear.js), LS (localStorage helper), CFG (site-config.json: worker address etc.).
    ===================================================================================================== */
 
-const BUILD_AT = '2026-12-07 19:00';
+const BUILD_AT = '2026-12-07 19:31';
 let DATA = {},
   META = {},
   NAMES = {},
@@ -4016,7 +4016,7 @@ function resolveBis(txt) {
     11. My loadouts + webhooks . viewMyLo, hookApi, postToMyDiscord
    Data: G = the loadout being edited (saved to localStorage as nw_gear), PERKS = gear_perks.json,
          POOLS = perk_pools.json, ITEMDB = items.json, TREES = trees.json.
-   Last edited: 2026/12/07 18:58 - a build taken off the site no longer shows in the builder's preset list (gear_presets.json copy skipped). Before that, 2026/12/07 18:32 - the builder's Clear button puts attributes back to 5 (it set them to 0, which showed -25 / 500). Before that, 2026/12/07 18:26 - attributes never go below 5 each and the points total never shows below 0 (attrPts / fixAttrPts; old saves with 0s are fixed when loaded). Before that, 2026/12/03 20:49 - Admin > Discord bot > 3. Home page announcements: working or why not, recent posts with Publish / Remove / Undo, an "Only posts I publish" / "Every post except removed" switch, and Check now (annStatusHTML, loadAnnStatus; helper Version 27). Before that, 2026/12/03 16:30 - Admin > Discord bot: pick the announcements channel for the home page (saved with the other bot channels). Before that, 2026/12/03 13:55 - gems: the gem box in a slot shows the stone, effect and what it does (gemLine); slot cards show the stone with hover text; the picker shows each gem's stone and runeglass; gem pictures show (they were filed under the long game names). Before that, 2026/12/02 21:52 - a shield artifact counts as an armour artifact (not a weapon one). Before that, 2026/12/02 13:32 - skill trees: passives also open from an ability or child ability in the row above. Before that, 2026/12/02 13:28 - a primary ability opens from any pick in the row above (a passive counts); its child abilities still only open from their own line. Before that, 2026/12/02 13:09 - floating passives also open from an ability line that reaches their row (or lower). Before that, 2026/12/02 13:05 - two kinds of node: abilities open from ability lines, passives from passives, line nodes need their whole line. Before that, 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 2026/12/01 11:30 - gem names without the extra word, so every item's full gem list shows (jewellery had only Calming and Lucky). Before that, 2026/12/01 11:05 - restored the 30 Nov changes lost in a test-copy send (any-item search, Drop / Crafted tags, skill tree lines, quick filter, popup fixes) and kept your attribute edits (start at 5). Before that, 2026/11/30 16:55 - item search lists every item for the slot (plain drops and crafted gear too, e.g. Gorgon's Rapier); closing the popup no longer runs an item change twice; Drop / Crafted tag on the gear-score buttons; skill tree lines join the nearest earlier node in the chain (treeLineFrom); a quick filter unselects the gear-score buttons; the slot popup and option lists stay open while the Site editor edits them. Before that, 29 Nov 2026 - quick filter buttons in the item popup and Admin > Site editor tab (siteedit.js); skill tree lines from the game data (nodeReq); attributes in steps of 1; jewellery gems without runeglass; any skill charm on armour and jewellery; World drop 2 or 3 fixed perks; word search in the picker; simpler builder (tabs, slot cards, a popup under each card, plain items by gear score, 1-3 fixed perks on plain drops); 5-slot rule, Season 10 vs pre-Nighthaven gear, no duplicate perks, per-item perk lists (perk_pools.json); tidied and commented.
+   Last edited: 2026/12/07 19:14 - "Suggest this as an update" in the builder (editors): writes the loadout back into the build note's Full loadout, Abilities, Skill trees and Attributes tables and opens the change form (noteWithLoadout, swapNoteTable; G.from remembers the build). Before that, 2026/12/07 18:58 - a build taken off the site no longer shows in the builder's preset list (gear_presets.json copy skipped). Before that, 2026/12/07 18:32 - the builder's Clear button puts attributes back to 5 (it set them to 0, which showed -25 / 500). Before that, 2026/12/07 18:26 - attributes never go below 5 each and the points total never shows below 0 (attrPts / fixAttrPts; old saves with 0s are fixed when loaded). Before that, 2026/12/03 20:49 - Admin > Discord bot > 3. Home page announcements: working or why not, recent posts with Publish / Remove / Undo, an "Only posts I publish" / "Every post except removed" switch, and Check now (annStatusHTML, loadAnnStatus; helper Version 27). Before that, 2026/12/03 16:30 - Admin > Discord bot: pick the announcements channel for the home page (saved with the other bot channels). Before that, 2026/12/03 13:55 - gems: the gem box in a slot shows the stone, effect and what it does (gemLine); slot cards show the stone with hover text; the picker shows each gem's stone and runeglass; gem pictures show (they were filed under the long game names). Before that, 2026/12/02 21:52 - a shield artifact counts as an armour artifact (not a weapon one). Before that, 2026/12/02 13:32 - skill trees: passives also open from an ability or child ability in the row above. Before that, 2026/12/02 13:28 - a primary ability opens from any pick in the row above (a passive counts); its child abilities still only open from their own line. Before that, 2026/12/02 13:09 - floating passives also open from an ability line that reaches their row (or lower). Before that, 2026/12/02 13:05 - two kinds of node: abilities open from ability lines, passives from passives, line nodes need their whole line. Before that, 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 2026/12/01 11:30 - gem names without the extra word, so every item's full gem list shows (jewellery had only Calming and Lucky). Before that, 2026/12/01 11:05 - restored the 30 Nov changes lost in a test-copy send (any-item search, Drop / Crafted tags, skill tree lines, quick filter, popup fixes) and kept your attribute edits (start at 5). Before that, 2026/11/30 16:55 - item search lists every item for the slot (plain drops and crafted gear too, e.g. Gorgon's Rapier); closing the popup no longer runs an item change twice; Drop / Crafted tag on the gear-score buttons; skill tree lines join the nearest earlier node in the chain (treeLineFrom); a quick filter unselects the gear-score buttons; the slot popup and option lists stay open while the Site editor edits them. Before that, 29 Nov 2026 - quick filter buttons in the item popup and Admin > Site editor tab (siteedit.js); skill tree lines from the game data (nodeReq); attributes in steps of 1; jewellery gems without runeglass; any skill charm on armour and jewellery; World drop 2 or 3 fixed perks; word search in the picker; simpler builder (tabs, slot cards, a popup under each card, plain items by gear score, 1-3 fixed perks on plain drops); 5-slot rule, Season 10 vs pre-Nighthaven gear, no duplicate perks, per-item perk lists (perk_pools.json); tidied and commented.
    ===================================================================================================== */
 
 /* ---------------- DATA KEYS (the game data uses one-letter keys to keep files small) ----------------
@@ -5308,6 +5308,156 @@ function parseLoadout(name) {
   }
   return { slots, abil: ab, attrs };
 }
+/* ---------- builder -> build note ----------
+   "Suggest this as an update" writes the builder's loadout back into the build note's tables: Full loadout,
+   Abilities, Skill trees and Attributes. Every other line of the note stays as it was, and so does any row the
+   builder can't show (e.g. a shield's gem and perks) when that slot wasn't changed. parseLoadout reads it back. */
+const mdCell = value => String(value == null || value === '' ? '–' : value).replace(/\|/g, '\\|').replace(/\n/g, ' ');
+const mdRow = cells => '| ' + cells.map(mdCell).join(' | ') + ' |';
+const mdTable = (head, rows) =>
+  [mdRow(head), '|' + head.map(() => '---').join('|') + '|', ...rows.map(row => (typeof row === 'string' ? row : mdRow(row)))].join('\n');
+// The builder's loadout, one entry per slot/table, as text that can be compared. Taken right after a build loads
+// (G.fromSnap) and again when suggesting an update: anything unchanged is written back exactly as the note had it.
+function loadoutSnap() {
+  const pick = (o, keys) => JSON.stringify(keys.map(key => o[key] || ''));
+  const gearKeys = ['item', 'wt', 'gem', 'p1', 'p2', 'p3', 'p4', 'ch', 'ch2', 'ch3', 'ch4'];
+  const snap = {};
+  [1, 2].forEach(n => {
+    snap['Weapon ' + n] = pick(G, ['', 'item', 'gem', 'p1', 'p2', 'p3', 'p4', 'perk', 'off', 'c3', 'c4'].map(key => 'w' + n + key));
+  });
+  snap.Shield = G.shield || '';
+  ARMOR_SLOTS.forEach(slot => (snap[slot] = pick(G.armor[slot], gearKeys)));
+  JEW_SLOTS.forEach(slot => (snap[slot] = pick(G.jew[slot], gearKeys)));
+  snap.Heartrune = (G.runev || '') + '|' + (G.rune || '');
+  snap.abil = JSON.stringify([G.w1, G.w2, G.abil]);
+  snap.trees = JSON.stringify([G.w1, G.w2, [...((G.trees || {})[1] || [])].sort(), [...((G.trees || {})[2] || [])].sort()]);
+  snap.attrs = JSON.stringify(['STR', 'DEX', 'INT', 'FOC', 'CON'].map(key => attrPts(G.attrs[key])));
+  return snap;
+}
+// One gear row: slot, item, type, gem, 3 perks, then extra perks and charms joined with " + ".
+function gearRow(slot, item, type, gem, perkList, charmList) {
+  const perks = perkList.filter(Boolean);
+  return [slot, item || 'Crafted gear (730 GS)', type, gem, perks[0], perks[1], perks[2], [...perks.slice(3), ...charmList].filter(Boolean).join(' + ')];
+}
+// The Full loadout table from the builder. origLines: the note's own rows by slot name, kept for slots left as they were.
+function loadoutTable(origLines, same) {
+  const rows = [];
+  const keepOr = (slot, row) => rows.push(same(slot) && origLines[slot] ? origLines[slot] : row); // unchanged slot: the note's own line
+  [1, 2].forEach(n => {
+    const k = 'w' + n;
+    if (!G[k] && !G[k + 'item']) return;
+    keepOr(
+      'Weapon ' + n,
+      gearRow('Weapon ' + n, G[k + 'item'], G[k], G[k + 'gem'], [G[k + 'p1'], G[k + 'p2'], G[k + 'p3'], G[k + 'p4']], [G[k + 'perk'], G[k + 'off'], G[k + 'c3'], G[k + 'c4']])
+    );
+  });
+  if (G.shield) {
+    const old = origLines.Shield;
+    rows.push(old && splitRow(old)[1].replace(/\*\*/g, '').trim() === G.shield ? old : ['Shield', G.shield, '–', '–', '–', '–', '–', '–']);
+  }
+  ARMOR_SLOTS.forEach(slot => {
+    const a = G.armor[slot];
+    keepOr(slot, gearRow(slot, a.item, a.wt, a.gem, [a.p1, a.p2, a.p3, a.p4], [a.ch, a.ch2, a.ch3, a.ch4]));
+  });
+  JEW_SLOTS.forEach(slot => {
+    const a = G.jew[slot];
+    keepOr(slot, gearRow(slot, a.item, '–', a.gem, [a.p1, a.p2, a.p3, a.p4], [a.ch, a.ch2, a.ch3, a.ch4]));
+  });
+  if (G.rune) {
+    const name = (G.runev ? G.runev + ' ' : '') + G.rune.replace(/^The /, '');
+    const old = origLines.Heartrune;
+    const oldName = old ? splitRow(old)[1].replace(/\*\*/g, '').trim() : '';
+    rows.push(old && (same('Heartrune') || oldName === name || oldName.replace(/^The /, '') === G.rune.replace(/^The /, '')) ? old : ['Heartrune', name, '–', '–', '–', '–', '–', '–']);
+  }
+  // keep the note's own row order (some notes list the shield or Weapon 2 elsewhere); new slots go last
+  const order = Object.keys(origLines);
+  const slotOf = row => (typeof row === 'string' ? splitRow(row)[0].replace(/\*\*/g, '').trim() : row[0]);
+  const rank = row => (order.includes(slotOf(row)) ? order.indexOf(slotOf(row)) : 1000);
+  rows.sort((a, b) => rank(a) - rank(b)); // stable: slots not in the note keep the builder's order
+  return mdTable(['Slot', 'Item', 'Type', 'Gem', 'Perk 1', 'Perk 2', 'Perk 3', 'Charm'], rows);
+}
+// Abilities, Skill trees and Attributes tables from the builder.
+function abilitiesTable() {
+  const rows = [1, 2]
+    .filter(n => G['w' + n])
+    .map(n => {
+      const a = (G.abil && G.abil[n]) || [];
+      return [G['w' + n], a[0], a[1], a[2]];
+    });
+  return mdTable(['Weapon', 'Ability 1', 'Ability 2', 'Ability 3'], rows);
+}
+function skillTreesTable() {
+  const rows = [];
+  [1, 2].forEach(n => {
+    const w = G['w' + n],
+      picks = (G.trees && G.trees[n]) || [];
+    if (!w || !TREES || !TREES[w]) return;
+    TREES[w].forEach(tree => {
+      const names = tree.nodes.filter(node => picks.includes(node.n)).map(node => node.n);
+      if (names.length) rows.push([w, tree.t, names.length, names.join(', ')]);
+    });
+  });
+  return mdTable(['Weapon', 'Tree', 'Points', 'Nodes'], rows);
+}
+function attributesTable() {
+  const keys = ['STR', 'DEX', 'INT', 'FOC', 'CON'];
+  return mdTable(
+    ['Strength', 'Dexterity', 'Intelligence', 'Focus', 'Constitution'],
+    [keys.map(key => (attrPts(G.attrs[key]) > 5 ? attrPts(G.attrs[key]) : '–'))]
+  );
+}
+// Replace the first table under a heading (up to the next heading of that level or higher; for "## Full loadout"
+// the main table ends at its first ### sub-heading). Adds a missing sub-heading at the end of the Full loadout section.
+function swapNoteTable(text, heading, table) {
+  const lines = text.split('\n');
+  const level = heading.match(/^#+/)[0].length;
+  let start = lines.findIndex(line => line.trim() === heading);
+  if (start < 0) {
+    const fl = lines.findIndex(line => line.trim() === '## Full loadout');
+    if (fl < 0) return text;
+    let end = lines.findIndex((line, i) => i > fl && /^## /.test(line));
+    if (end < 0) end = lines.length;
+    lines.splice(end, 0, heading, '', table, '');
+    return lines.join('\n');
+  }
+  let end = lines.findIndex((line, i) => i > start && /^#{2,6}\s/.test(line) && (level === 2 || line.match(/^#+/)[0].length <= level));
+  if (end < 0) end = lines.length;
+  const t0 = lines.findIndex((line, i) => i > start && i < end && /^\|/.test(line));
+  if (t0 < 0) {
+    lines.splice(start + 1, 0, '', table);
+    return lines.join('\n');
+  }
+  let t1 = t0;
+  while (t1 < end && /^\|/.test(lines[t1])) t1++;
+  lines.splice(t0, t1 - t0, table);
+  return lines.join('\n');
+}
+// The build note's text with the builder's loadout written into its tables (null if it has no Full loadout).
+function noteWithLoadout(name) {
+  const notePath = NAMES[name];
+  if (!notePath) return null;
+  const body = META[notePath].body;
+  if (!/\n## Full loadout/.test('\n' + body)) return null;
+  // the note's own gear rows by slot name, so rows the builder can't show stay as they were
+  const origLines = {};
+  let sec = body.slice(body.indexOf('## Full loadout'));
+  const cut = sec.slice(3).search(/\n## /);
+  if (cut >= 0) sec = sec.slice(0, cut + 3);
+  sec
+    .split('\n### ')[0]
+    .split('\n')
+    .filter(line => /^\|/.test(line) && !/^\|\s*:?-/.test(line))
+    .forEach(line => (origLines[splitRow(line)[0].replace(/\*\*/g, '').trim()] = line));
+  // compare with what the note gave when it was loaded; only changed slots and tables are rewritten
+  const now = loadoutSnap(),
+    was = G.from === name && G.fromSnap ? G.fromSnap : {};
+  const same = key => was[key] != null && was[key] === now[key];
+  let text = swapNoteTable(body, '## Full loadout', loadoutTable(origLines, same));
+  if (!same('abil')) text = swapNoteTable(text, '### Abilities', abilitiesTable());
+  if (!same('trees')) text = swapNoteTable(text, '### Skill trees', skillTreesTable());
+  if (!same('attrs')) text = swapNoteTable(text, '### Attributes', attributesTable());
+  return text;
+}
 // Put a slot's perks and charms where its item really has room: drop what the item already comes with, charms go
 // into sockets of their type, other perks into the fixed-perk lines (used when a build or shared loadout is loaded).
 function fitSlot(kind, id) {
@@ -5352,6 +5502,7 @@ function fitSlot(kind, id) {
 }
 // Fill the builder from a parsed build note.
 function applyLoadout(name, loadout) {
+  G.from = name; // the build note this came from (for "Suggest this as an update")
   const real = n => (!n || (/^crafted/i.test(n) && !genericGear(n)) ? '' : n); // plain-gear choices (Crafted gear (730 GS) ...) are kept
   const wlist = CALC ? Object.keys(CALC.abilities) : [];
   ['1', '2'].forEach(entry => {
@@ -5468,6 +5619,7 @@ function applyLoadout(name, loadout) {
     `Loaded “${name}” from its Full loadout table: every slot, gem, perk, charm, abilities and attributes. Named items: ${named.length ? named.join(', ') : 'none (all crafted)'}.` +
     (miss.length ? ` Not in the item list: ${miss.join(', ')}.` : '') +
     ' Edit the table in the note to change this preset.';
+  G.fromSnap = loadoutSnap(); // what the note gave, to spot which slots and tables you changed afterwards
 }
 /* ---------- simpler builder: tabs (Gear / Skill trees / Attributes), slot cards and a slot editor popup ----------
    Like NW Buddy's gear sets: every slot is a card showing the item and its lines; clicking it opens one popup with
@@ -5806,7 +5958,8 @@ function viewGear() {
         )
         .join('')}
 </select></label>
-    <div class="lbtns"><button class="mini go" id="loadpreset">Load</button><button class="mini" id="clearload">Empty everything</button></div></div>
+    <div class="lbtns"><button class="mini go" id="loadpreset">Load</button><button class="mini" id="clearload">Empty everything</button></div>
+    ${typeof edCanSuggestBuild === 'function' && edCanSuggestBuild(G.from) ? `<div class="lbtns"><button class="mini" id="sugbuild" title="Opens the change form with this loadout written into the build's tables. The owner approves it first.">&#9998; Suggest this as an update to “${esc(label(G.from))}”</button></div>` : ''}</div>
    <div class="slot lcard"><div class="sh">Save this loadout</div>
     <label class="lof"><span>Name</span><input id="loname" class="pk loname" placeholder="e.g. OPR point tank"></label>
     <label class="lof"><span>Made for</span>${loTagSelect('lomode')}</label>
@@ -6300,6 +6453,17 @@ function gearEvents() {
       openView('gear', false);
       toast('Loaded ' + preset.name);
     };
+  // editors: send what's in the builder as a suggested update to the build note it was loaded from
+  const sugBuild = document.getElementById('sugbuild');
+  if (sugBuild)
+    sugBuild.onclick = () => {
+      const text = noteWithLoadout(G.from);
+      if (!text) return toast('That build page has no Full loadout section to update');
+      EDV.mode = 'edit';
+      EDV.path = NAMES[G.from];
+      EDV.prefill = text;
+      edGo(true);
+    };
   const element3 = document.getElementById('clearload');
   if (element3)
     element3.onclick = () => {
@@ -6356,6 +6520,8 @@ function gearEvents() {
         note: '',
         abil: { 1: [], 2: [] },
         attrs: { STR: 5, DEX: 5, INT: 5, FOC: 5, CON: 5 }, // Clear puts attributes back to their starting 5, not 0
+        from: '', // no longer a copy of a build note
+        fromSnap: null,
         trees: { 1: [], 2: [] }
       });
       saveG();
@@ -9523,7 +9689,7 @@ addEventListener('resize', () => pickClose());
    custom.js - owner-only site customising: colours and logo (applySite), page edits and addenda,
    drafts that you publish in one go, and where those edits are stored (database mode or GitHub mode).
    Visitors only ever read; writing needs the owner login.
-   Last edited: 2026/12/07 18:58 - removed pages are listed in REMOVED_PAGES for the builder presets and favourites. Before that, 2026/12/07 18:55 - pages marked removed in custom.json (overrides/<page> with removed: true) are left out of the site (injectCustom). Before that, 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 29 Nov 2026 - tidied layout and added notes.
+   Last edited: 2026/12/07 19:11 - a renamed page (overrides/<old> with renamedTo) still opens from its old name (NAMES alias). Before that, 2026/12/07 18:58 - removed pages are listed in REMOVED_PAGES for the builder presets and favourites. Before that, 2026/12/07 18:55 - pages marked removed in custom.json (overrides/<page> with removed: true) are left out of the site (injectCustom). Before that, 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 29 Nov 2026 - tidied layout and added notes.
    ===================================================================================================== */
 
 let CDB = null,
@@ -9778,6 +9944,7 @@ var REMOVED_PAGES = new Set(); // var, not let: safe to check from any file at a
 // Put the owner's page edits into the site's page index.
 function injectCustom() {
   REMOVED_PAGES = new Set();
+  const renamed = []; // [old name, new name] for pages that were renamed
   Object.keys(META).forEach(key => {
     const note = META[key];
     if (note.custom) return;
@@ -9787,6 +9954,7 @@ function injectCustom() {
       delete META[key];
       if (NAMES[note.name] === key) delete NAMES[note.name];
       REMOVED_PAGES.add(note.name);
+      if (gone.renamedTo) renamed.push([note.name, gone.renamedTo]);
       return;
     }
     const o = overrideFor(note.name);
@@ -9840,6 +10008,10 @@ function injectCustom() {
       by: value.by || ''
     };
     NAMES[name] = path;
+  });
+  // a renamed page answers to its old name too, so links and bookmarks to the old name still open it
+  renamed.forEach(([from, to]) => {
+    if (NAMES[to] && !NAMES[from]) NAMES[from] = NAMES[to];
   });
 }
 // The owner's extra text added under a page, if any.
@@ -13163,7 +13335,7 @@ function viewChangelog() {
    editor.js - the in-site note editor for trusted editors. Edits are sent to the helper worker as
    proposals, checked (edCheck), shown as a diff (edDiff) and approved or rejected by the owner in Admin.
    Editor roles and which folders each role may edit are managed in edRolesHTML.
-   Last edited: 2026/12/07 18:55 - editors can ask to remove a page in their area (Ask to remove, with a reason); it waits on Admin like other updates, Approve and remove hides it, Restore the page puts it back (edPageRow, edKindLabel; needs helper Version 29). Before that, 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 29 Nov 2026 - tidied layout and added notes.
+   Last edited: 2026/12/07 19:22 - pages editors send can be up to 200,000 characters (was 60,000). Before that, 2026/12/07 19:18 - the safety check allows the site's own invisible guide watermark (GUIDE_WM), so the 102 guides that carry it can be edited. Before that, 2026/12/07 19:12 - Rename (new name waits for the owner; old name keeps working; Undo the rename), Suggest a change on pages editors added too, and the edit form can open with text from the loadout builder (EDV.prefill, edCanSuggestBuild). Before that, 2026/12/07 19:04 - Suggest a change and Ask to remove sit together on the right of each page row (.edbtns). Before that, 2026/12/07 18:55 - editors can ask to remove a page in their area (Ask to remove, with a reason); it waits on Admin like other updates, Approve and remove hides it, Restore the page puts it back (edPageRow, edKindLabel; needs helper Version 29). Before that, 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 29 Nov 2026 - tidied layout and added notes.
    ===================================================================================================== */
 
 const ED_AREAS_ALL = {
@@ -13248,7 +13420,13 @@ const edAreaOf = path => ED.roles.find(role => (ED.areas[role] || []).some(entry
 // Can the logged-in user edit this page?
 const edCanEdit = name => {
   const notePath = NAMES[name];
-  return !!(notePath && !META[notePath].custom && ED.roles.length && !edIsOwner() && edAreaOf(notePath));
+  // vault pages, and pages editors added (custom pages with an author); not the owner's own "My Pages"
+  return !!(notePath && (!META[notePath].custom || META[notePath].by) && ED.roles.length && !edIsOwner() && edAreaOf(notePath));
+};
+// Can the logged-in editor (or the owner) suggest the builder's loadout as an update to this build note?
+const edCanSuggestBuild = name => {
+  const notePath = name && NAMES[name];
+  return !!(notePath && (!META[notePath].custom || META[notePath].by) && ED.roles.length && edAreaOf(notePath));
 };
 
 /* the same safety check the helper runs, so problems show while you type */
@@ -13274,14 +13452,18 @@ const ED_SITES = [
   'pages.dev'
 ];
 // Safety checks on a proposed edit (links, secrets, size ...). Returns a list of problems.
+// The invisible watermark the site puts in every guide's text (zero-width characters, see find-marker.py).
+const GUIDE_WM = '\u2060' + '\u200b\u200c\u200c\u200b\u200b\u200b\u200b\u200b\u200b\u200c\u200b\u200c\u200c\u200c\u200b\u200c\u200c\u200c\u200c\u200c\u200c\u200b\u200b\u200c' + '\u2060';
 function edCheck(body, title, orig) {
   const bad = [],
     warn = [];
   if (!body.trim()) bad.push('The page is empty');
-  if (body.length > 60000) bad.push('The page is too long (over 60,000 characters)');
+  // longest page an editor can send (the helper checks the same number: PAGE_MAX in worker.js)
+  if (body.length > 200000) bad.push('The page is too long (over 200,000 characters)');
   if (title != null && !/^[A-Za-z0-9 '’&()+,.:!?-]{3,80}$/.test(title))
     bad.push('The title can only use letters, numbers, spaces and simple punctuation (3 to 80 characters)');
-  if (/[\u202A-\u202E\u2066-\u2069\u200B-\u200F\u2028\u2029\uFEFF]/.test(body + (title || '')))
+  // the site's own invisible guide watermark (see find-marker.py) is allowed; any other hidden character is not
+  if (/[\u202A-\u202E\u2066-\u2069\u200B-\u200F\u2028\u2029\uFEFF]/.test(body.split(GUIDE_WM).join('') + (title || '')))
     bad.push('It contains hidden or direction-changing characters');
   if (/(javascript|vbscript|livescript)\s*:|data\s*:\s*text\/html/i.test(body))
     bad.push('It contains a script link');
@@ -13468,7 +13650,7 @@ function viewEditor(embedded) {
   };
   return `${embedded ? `<p class="dimtx">This is exactly what your editors see on their Admin page. As the owner you have every role, so you can try it on any area. What you send here waits under Waiting updates like theirs.</p>` : edHead(`Signed in as <b>${esc(u.name)}</b>. Suggest changes to pages in your area: everything you send waits for the site owner, who approves it before anyone else sees it. Your role: ${roleTags}`)}
   <div class="lbtns"><button class="mini go" id="ednew">&#65291; New page</button></div>
-  <p class="dimtx tiny">To take a page off the site, press <b>Ask to remove</b> next to it below. Like every update, it waits for the owner.</p>
+  <p class="dimtx tiny">Next to each page below: <b>Suggest a change</b> edits it, <b>Rename</b> gives it a new name (links to the old name keep working) and <b>Ask to remove</b> takes it off the site. To change a build's gear, load it in the loadout builder and press <b>Suggest this as an update</b>. Every request waits for the owner.</p>
   <h2>Your updates</h2>
   ${
     EDV.mine === null
@@ -13476,7 +13658,7 @@ function viewEditor(embedded) {
       : EDV.mine.length
         ? `<div class="edmine">${EDV.mine
             .map(
-              entry => `<div class="locard"><div><b>${esc(edKindLabel(entry.kind))}${esc(entry.name)}</b>
+              entry => `<div class="locard"><div><b>${esc(edKindLabel(entry.kind))}${esc(edPropName(entry))}</b>
       <div class="dimtx tiny">${new Date(entry.at).toLocaleString()}${entry.summary ? ' &middot; ' + esc(entry.summary) : ''}</div>${entry.note ? `<div class="ednote">Owner: ${esc(entry.note)}</div>` : ''}</div>
       <div class="lobtns"><span class="edst ${st[entry.status][1]}">${st[entry.status][0]}</span>${entry.status === 'pending' ? `<button class="mini" data-edwd="${esc(entry.id)}">Withdraw</button>` : ''}</div></div>`
             )
@@ -13494,18 +13676,26 @@ function viewEditor(embedded) {
       .join('') || '<p class="empty">No pages match.</p>'
   }`;
 }
-// "New page: ", "Remove page: " or nothing, in front of an update's name.
-const edKindLabel = kind => (kind === 'new' ? 'New page: ' : kind === 'remove' ? 'Remove page: ' : '');
-// One page in "Pages you can update": Suggest a change (vault pages only) and Ask to remove.
+// "New page: ", "Remove page: ", "Rename: " or nothing, in front of an update's name.
+const edKindLabel = kind => (kind === 'new' ? 'New page: ' : kind === 'remove' ? 'Remove page: ' : kind === 'rename' ? 'Rename: ' : '');
+// An update's name for lists: a rename shows "Old name → New name".
+const edPropName = entry => entry.name + (entry.kind === 'rename' && entry.title ? ' → ' + entry.title : '');
+// One page in "Pages you can update": Suggest a change, Rename and Ask to remove (each waits for the owner).
+// Rename turns the row into a new-name box (EDV.rn); Ask to remove into a reason box (EDV.rm).
 // After Ask to remove, the row turns into a reason box with Send / Cancel (EDV.rm is the page being asked about).
 function edPageRow(path) {
   const m = META[path];
+  if (EDV.rn === path)
+    return `<div class="edrow edrmrow"><span>New name for <b>${esc(label(m.name))}</b>:</span>
+      <input class="pk" id="edrnto" maxlength="80" value="${esc(m.name)}" aria-label="New name">
+      <input class="pk" id="edrnwhy" maxlength="300" placeholder="Why? (the owner sees this)">
+      <button class="mini go" data-edrensend="${esc(path)}">Send rename request</button><button class="mini" data-edrenno="1">Cancel</button></div>`;
   if (EDV.rm === path)
     return `<div class="edrow edrmrow"><span>Remove <b>${esc(label(m.name))}</b> from the site?</span>
       <input class="pk" id="edrmwhy" maxlength="300" placeholder="Why? (the owner sees this)">
       <button class="mini go" data-edrmsend="${esc(path)}">Send removal request</button><button class="mini" data-edrmno="1">Cancel</button></div>`;
   return `<div class="edrow"><span>${esc(label(m.name))}${m.custom ? ' <span class="dimtx tiny">(added by an editor)</span>' : ''}</span>
-    ${m.custom ? '' : `<button class="mini" data-edgo="${esc(path)}">&#9998; Suggest a change</button>`}<button class="mini" data-edrm="${esc(path)}">&#128465; Ask to remove</button></div>`;
+    <span class="edbtns"><button class="mini" data-edgo="${esc(path)}">&#9998; Suggest a change</button><button class="mini" data-edren="${esc(path)}">&#9998; Rename</button><button class="mini" data-edrm="${esc(path)}">&#128465; Ask to remove</button></span></div>`;
 }
 // The edit form itself.
 function edEditorHTML(u) {
@@ -13529,7 +13719,8 @@ function edEditorHTML(u) {
     }
     <label class="lof"><span>What did you change? (for the owner)</span><input id="eds" class="pk" maxlength="300" placeholder="e.g. Updated the Season 10 perks on the chest piece"></label>
     <div class="edai"><button class="mini" id="edai">&#128203; Copy instructions for Claude</button><span class="dimtx tiny">Paste them into Claude or another assistant, describe your change where it says, then paste its answer back in the box below. It's checked the same way.</span></div>
-    <textarea id="edb" rows="24">${esc(isNew ? EDV.body || tpl : m.body)}</textarea>
+    ${!isNew && EDV.prefill != null ? `<div class="callout note mini-co"><span class="ci">&#8505;</span><div><p>The <b>Full loadout</b>, <b>Abilities</b>, <b>Skill trees</b> and <b>Attributes</b> tables below were written from the loadout builder. Check the Preview, say what you changed, then send it.</p></div></div>` : ''}
+    <textarea id="edb" rows="24">${esc(isNew ? EDV.body || tpl : EDV.prefill != null ? EDV.prefill : m.body)}</textarea>
     ${typeof MDHELP !== 'undefined' ? MDHELP : ''}
     <div id="edchk" class="edchk"></div>
     <div class="saverow"><button class="mini go" id="edsend">Send for review</button><button class="mini" id="edcancel">Cancel</button><span class="dimtx tiny">Sending as ${esc(u.name)}</span></div>
@@ -13568,11 +13759,54 @@ function editorEvents() {
           edGo(false);
         })
     );
+    // Rename: show the new-name box, send it, or cancel
+    document.querySelectorAll('[data-edren]').forEach(
+      button =>
+        (button.onclick = () => {
+          EDV.rn = button.dataset.edren;
+          EDV.rm = null;
+          edGo(false);
+          const to = document.getElementById('edrnto');
+          if (to) to.select();
+        })
+    );
+    document.querySelectorAll('[data-edrenno]').forEach(
+      button =>
+        (button.onclick = () => {
+          EDV.rn = null;
+          edGo(false);
+        })
+    );
+    document.querySelectorAll('[data-edrensend]').forEach(
+      button =>
+        (button.onclick = async () => {
+          const to = ((document.getElementById('edrnto') || {}).value || '').trim();
+          if (to && NAMES[to] && NAMES[to] !== button.dataset.edrensend) return toast("There's already a page called " + to);
+          button.disabled = true;
+          try {
+            await edApi({
+              op: 'submit',
+              kind: 'rename',
+              path: button.dataset.edrensend,
+              title: to,
+              summary: (document.getElementById('edrnwhy') || {}).value || ''
+            });
+            EDV.rn = null;
+            EDV.mine = null;
+            toast('Sent. The owner will review it');
+            edGo(false);
+          } catch (error) {
+            button.disabled = false;
+            toast(error.message);
+          }
+        })
+    );
     // Ask to remove: show the reason box, send it, or cancel
     document.querySelectorAll('[data-edrm]').forEach(
       button =>
         (button.onclick = () => {
           EDV.rm = button.dataset.edrm;
+          EDV.rn = null;
           edGo(false);
           const why = document.getElementById('edrmwhy');
           if (why) why.focus();
@@ -13655,6 +13889,7 @@ function editorEvents() {
   }
   run();
   const back = () => {
+    EDV.prefill = null; // the builder's text is only used once
     EDV.mode = 'home';
     EDV.mine = null;
     edGo(false);
@@ -13769,18 +14004,19 @@ function edAdminHTML() {
       .map(entry => {
         const D = entry.kind === 'edit' && entry.orig ? edDiffHTML(entry.orig, entry.body) : null;
         return `<div class="slot lcard edprop">
-      <div class="edph"><span class="edrole ${esc(entry.role)}">${esc(edRoleName(entry.role))}</span><b>${esc(edKindLabel(entry.kind))}${esc(entry.name)}</b>
+      <div class="edph"><span class="edrole ${esc(entry.role)}">${esc(edRoleName(entry.role))}</span><b>${esc(edKindLabel(entry.kind))}${esc(edPropName(entry))}</b>
         <span class="dimtx tiny">${esc(entry.path)}</span></div>
       <div class="dimtx tiny">From <b>${esc(entry.by.name)}</b> (@${esc(entry.by.user || '')}) &middot; ${new Date(entry.at).toLocaleString()}${D ? ` &middot; <span class="dadd">+${D.adds}</span> <span class="ddel">&minus;${D.dels}</span> lines` : ''}</div>
       ${entry.summary ? `<p class="edsum">${esc(entry.summary)}</p>` : ''}
       ${entry.warn && entry.warn.length ? entry.warn.map(innerEntry => `<div class="edwarn">&#9888; ${esc(innerEntry)}</div>`).join('') : '<div class="edgood">&#10004; Passed the safety check with nothing to flag</div>'}
-      ${entry.status === 'pending' ? (entry.kind === 'remove' ? `<p class="dimtx">Approving takes this page off the site for everyone (menus, search and the build browser). Nothing is deleted from your vault, and you can put it back here with <b>Restore</b>.</p>` : D ? D.html : `<details class="edsrc"><summary>Show the Markdown</summary><pre>${esc(entry.body)}</pre></details>`) : ''}
+      ${entry.status === 'pending' && entry.kind === 'rename' ? `<p class="dimtx">Approving gives this page the new name everywhere on the site. Links and bookmarks that use the old name still open it. Your vault note keeps its name, and <b>Undo the rename</b> puts it back.</p>` : ''}
+      ${entry.status === 'pending' && entry.kind !== 'rename' ? (entry.kind === 'remove' ? `<p class="dimtx">Approving takes this page off the site for everyone (menus, search and the build browser). Nothing is deleted from your vault, and you can put it back here with <b>Restore</b>.</p>` : D ? D.html : `<details class="edsrc"><summary>Show the Markdown</summary><pre>${esc(entry.body)}</pre></details>`) : ''}
       ${entry.note ? `<div class="ednote">Your note: ${esc(entry.note)}</div>` : ''}
       <div class="lbtns">${
         entry.status === 'pending'
-          ? `<button class="mini go" data-edok="${esc(entry.id)}">${entry.kind === 'remove' ? 'Approve and remove' : 'Approve and publish'}</button>${entry.kind === 'remove' ? '' : `<button class="mini" data-edpv="${esc(entry.id)}">Preview</button>`}
+          ? `<button class="mini go" data-edok="${esc(entry.id)}">${entry.kind === 'remove' ? 'Approve and remove' : entry.kind === 'rename' ? 'Approve the new name' : 'Approve and publish'}</button>${entry.kind === 'remove' || entry.kind === 'rename' ? '' : `<button class="mini" data-edpv="${esc(entry.id)}">Preview</button>`}
         <input class="pk edrej" data-edrn="${esc(entry.id)}" maxlength="300" placeholder="Reason if you say no (they'll see it)"><button class="mini" data-edno="${esc(entry.id)}">Not approved</button>`
-          : `<span class="edst ${entry.status === 'approved' ? 'ok' : 'no'}">${entry.status === 'approved' ? (entry.kind === 'remove' ? 'Removed from the site' : 'Approved') : entry.status === 'restored' ? 'Put back' : 'Not approved'}</span>${entry.kind === 'remove' && entry.status === 'approved' ? `<button class="mini" data-edrst="${esc(entry.id)}">&#8634; Restore the page</button>` : ''}<button class="mini" data-eddel="${esc(entry.id)}">Remove from list</button>`
+          : `<span class="edst ${entry.status === 'approved' ? 'ok' : 'no'}">${entry.status === 'approved' ? (entry.kind === 'remove' ? 'Removed from the site' : entry.kind === 'rename' ? 'Renamed' : 'Approved') : entry.status === 'restored' ? (entry.kind === 'rename' ? 'Rename undone' : 'Put back') : 'Not approved'}</span>${(entry.kind === 'remove' || entry.kind === 'rename') && entry.status === 'approved' ? `<button class="mini" data-edrst="${esc(entry.id)}">&#8634; ${entry.kind === 'rename' ? 'Undo the rename' : 'Restore the page'}</button>` : ''}<button class="mini" data-eddel="${esc(entry.id)}">Remove from list</button>`
       }</div></div>`;
       })
       .join('') || '<p class="empty">Nothing here.</p>'
