@@ -30,7 +30,7 @@
    being edited, see gear.js), LS (localStorage helper), CFG (site-config.json: worker address etc.).
    ===================================================================================================== */
 
-const BUILD_AT = '2026-12-07 18:37';
+const BUILD_AT = '2026-12-07 19:00';
 let DATA = {},
   META = {},
   NAMES = {},
@@ -4016,7 +4016,7 @@ function resolveBis(txt) {
     11. My loadouts + webhooks . viewMyLo, hookApi, postToMyDiscord
    Data: G = the loadout being edited (saved to localStorage as nw_gear), PERKS = gear_perks.json,
          POOLS = perk_pools.json, ITEMDB = items.json, TREES = trees.json.
-   Last edited: 2026/12/07 18:32 - the builder's Clear button puts attributes back to 5 (it set them to 0, which showed -25 / 500). Before that, 2026/12/07 18:26 - attributes never go below 5 each and the points total never shows below 0 (attrPts / fixAttrPts; old saves with 0s are fixed when loaded). Before that, 2026/12/03 20:49 - Admin > Discord bot > 3. Home page announcements: working or why not, recent posts with Publish / Remove / Undo, an "Only posts I publish" / "Every post except removed" switch, and Check now (annStatusHTML, loadAnnStatus; helper Version 27). Before that, 2026/12/03 16:30 - Admin > Discord bot: pick the announcements channel for the home page (saved with the other bot channels). Before that, 2026/12/03 13:55 - gems: the gem box in a slot shows the stone, effect and what it does (gemLine); slot cards show the stone with hover text; the picker shows each gem's stone and runeglass; gem pictures show (they were filed under the long game names). Before that, 2026/12/02 21:52 - a shield artifact counts as an armour artifact (not a weapon one). Before that, 2026/12/02 13:32 - skill trees: passives also open from an ability or child ability in the row above. Before that, 2026/12/02 13:28 - a primary ability opens from any pick in the row above (a passive counts); its child abilities still only open from their own line. Before that, 2026/12/02 13:09 - floating passives also open from an ability line that reaches their row (or lower). Before that, 2026/12/02 13:05 - two kinds of node: abilities open from ability lines, passives from passives, line nodes need their whole line. Before that, 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 2026/12/01 11:30 - gem names without the extra word, so every item's full gem list shows (jewellery had only Calming and Lucky). Before that, 2026/12/01 11:05 - restored the 30 Nov changes lost in a test-copy send (any-item search, Drop / Crafted tags, skill tree lines, quick filter, popup fixes) and kept your attribute edits (start at 5). Before that, 2026/11/30 16:55 - item search lists every item for the slot (plain drops and crafted gear too, e.g. Gorgon's Rapier); closing the popup no longer runs an item change twice; Drop / Crafted tag on the gear-score buttons; skill tree lines join the nearest earlier node in the chain (treeLineFrom); a quick filter unselects the gear-score buttons; the slot popup and option lists stay open while the Site editor edits them. Before that, 29 Nov 2026 - quick filter buttons in the item popup and Admin > Site editor tab (siteedit.js); skill tree lines from the game data (nodeReq); attributes in steps of 1; jewellery gems without runeglass; any skill charm on armour and jewellery; World drop 2 or 3 fixed perks; word search in the picker; simpler builder (tabs, slot cards, a popup under each card, plain items by gear score, 1-3 fixed perks on plain drops); 5-slot rule, Season 10 vs pre-Nighthaven gear, no duplicate perks, per-item perk lists (perk_pools.json); tidied and commented.
+   Last edited: 2026/12/07 18:58 - a build taken off the site no longer shows in the builder's preset list (gear_presets.json copy skipped). Before that, 2026/12/07 18:32 - the builder's Clear button puts attributes back to 5 (it set them to 0, which showed -25 / 500). Before that, 2026/12/07 18:26 - attributes never go below 5 each and the points total never shows below 0 (attrPts / fixAttrPts; old saves with 0s are fixed when loaded). Before that, 2026/12/03 20:49 - Admin > Discord bot > 3. Home page announcements: working or why not, recent posts with Publish / Remove / Undo, an "Only posts I publish" / "Every post except removed" switch, and Check now (annStatusHTML, loadAnnStatus; helper Version 27). Before that, 2026/12/03 16:30 - Admin > Discord bot: pick the announcements channel for the home page (saved with the other bot channels). Before that, 2026/12/03 13:55 - gems: the gem box in a slot shows the stone, effect and what it does (gemLine); slot cards show the stone with hover text; the picker shows each gem's stone and runeglass; gem pictures show (they were filed under the long game names). Before that, 2026/12/02 21:52 - a shield artifact counts as an armour artifact (not a weapon one). Before that, 2026/12/02 13:32 - skill trees: passives also open from an ability or child ability in the row above. Before that, 2026/12/02 13:28 - a primary ability opens from any pick in the row above (a passive counts); its child abilities still only open from their own line. Before that, 2026/12/02 13:09 - floating passives also open from an ability line that reaches their row (or lower). Before that, 2026/12/02 13:05 - two kinds of node: abilities open from ability lines, passives from passives, line nodes need their whole line. Before that, 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 2026/12/01 11:30 - gem names without the extra word, so every item's full gem list shows (jewellery had only Calming and Lucky). Before that, 2026/12/01 11:05 - restored the 30 Nov changes lost in a test-copy send (any-item search, Drop / Crafted tags, skill tree lines, quick filter, popup fixes) and kept your attribute edits (start at 5). Before that, 2026/11/30 16:55 - item search lists every item for the slot (plain drops and crafted gear too, e.g. Gorgon's Rapier); closing the popup no longer runs an item change twice; Drop / Crafted tag on the gear-score buttons; skill tree lines join the nearest earlier node in the chain (treeLineFrom); a quick filter unselects the gear-score buttons; the slot popup and option lists stay open while the Site editor edits them. Before that, 29 Nov 2026 - quick filter buttons in the item popup and Admin > Site editor tab (siteedit.js); skill tree lines from the game data (nodeReq); attributes in steps of 1; jewellery gems without runeglass; any skill charm on armour and jewellery; World drop 2 or 3 fixed perks; word search in the picker; simpler builder (tabs, slot cards, a popup under each card, plain items by gear score, 1-3 fixed perks on plain drops); 5-slot rule, Season 10 vs pre-Nighthaven gear, no duplicate perks, per-item perk lists (perk_pools.json); tidied and commented.
    ===================================================================================================== */
 
 /* ---------------- DATA KEYS (the game data uses one-letter keys to keep files small) ----------------
@@ -5231,6 +5231,7 @@ function notePresets() {
     out.push({ name: value.name, folder: label(sub), fromNote: true, modes: noteModes(value.body) });
   });
   (PRESETS || []).forEach(preset => {
+    if (typeof REMOVED_PAGES !== 'undefined' && REMOVED_PAGES.has(preset.name)) return; // that build was taken off the site
     if (!out.find(entry => entry.name === preset.name)) out.push(preset);
   });
   return out;
@@ -9522,7 +9523,7 @@ addEventListener('resize', () => pickClose());
    custom.js - owner-only site customising: colours and logo (applySite), page edits and addenda,
    drafts that you publish in one go, and where those edits are stored (database mode or GitHub mode).
    Visitors only ever read; writing needs the owner login.
-   Last edited: 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 29 Nov 2026 - tidied layout and added notes.
+   Last edited: 2026/12/07 18:58 - removed pages are listed in REMOVED_PAGES for the builder presets and favourites. Before that, 2026/12/07 18:55 - pages marked removed in custom.json (overrides/<page> with removed: true) are left out of the site (injectCustom). Before that, 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 29 Nov 2026 - tidied layout and added notes.
    ===================================================================================================== */
 
 let CDB = null,
@@ -9772,11 +9773,22 @@ function overrideFor(name) {
   const o = (CMODE === 'db' ? COVR : LOCAL.overrides)[slug(name)];
   return o && o.body != null ? o : null;
 }
+// Names of pages taken off the site (filled by injectCustom), so other lists (builder presets, favourites) can leave them out too.
+var REMOVED_PAGES = new Set(); // var, not let: safe to check from any file at any time
 // Put the owner's page edits into the site's page index.
 function injectCustom() {
+  REMOVED_PAGES = new Set();
   Object.keys(META).forEach(key => {
     const note = META[key];
     if (note.custom) return;
+    // a page taken off the site (an editor asked, the owner approved): gone from menus, search and the build browser
+    const gone = (CMODE === 'db' ? COVR : LOCAL.overrides)[slug(note.name)];
+    if (gone && gone.removed) {
+      delete META[key];
+      if (NAMES[note.name] === key) delete NAMES[note.name];
+      REMOVED_PAGES.add(note.name);
+      return;
+    }
     const o = overrideFor(note.name);
     if (o) {
       note.orig = note.body;
@@ -11555,7 +11567,7 @@ function trophyEvents() {
 /* =====================================================================================================
    favs.js - Favourites: folders of saved items, recipes, pages and builds, stored per Discord user on
    the helper worker (favApi). favBtn() draws the star button used on other pages.
-   Last edited: 2026/12/03 13:57 - gems listed on an item show their stone and what they do when you point at them (gemTip); their pictures now show. Before that, 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 29 Nov 2026 - tidied layout and added notes.
+   Last edited: 2026/12/07 18:58 - a saved page that was taken off the site says so. Before that, 2026/12/03 13:57 - gems listed on an item show their stone and what they do when you point at them (gemTip); their pictures now show. Before that, 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 29 Nov 2026 - tidied layout and added notes.
    ===================================================================================================== */
 
 let FAV = { folders: [] },
@@ -12066,7 +12078,9 @@ function favLookup(perk) {
     meta: notePath
       ? sectionOf(notePath) +
         (META[notePath].folder.includes('/') ? ' › ' + label(META[notePath].folder.split('/').slice(1).join(' / ')) : '')
-      : 'Page (not found)',
+      : typeof REMOVED_PAGES !== 'undefined' && REMOVED_PAGES.has(perk.id)
+        ? 'Page (removed from the site)'
+        : 'Page (not found)',
     open: () => {
       if (notePath) openNote(perk.id);
     }
@@ -13149,7 +13163,7 @@ function viewChangelog() {
    editor.js - the in-site note editor for trusted editors. Edits are sent to the helper worker as
    proposals, checked (edCheck), shown as a diff (edDiff) and approved or rejected by the owner in Admin.
    Editor roles and which folders each role may edit are managed in edRolesHTML.
-   Last edited: 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 29 Nov 2026 - tidied layout and added notes.
+   Last edited: 2026/12/07 18:55 - editors can ask to remove a page in their area (Ask to remove, with a reason); it waits on Admin like other updates, Approve and remove hides it, Restore the page puts it back (edPageRow, edKindLabel; needs helper Version 29). Before that, 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 29 Nov 2026 - tidied layout and added notes.
    ===================================================================================================== */
 
 const ED_AREAS_ALL = {
@@ -13438,7 +13452,8 @@ function viewEditor(embedded) {
   }
   const q = EDV.q.trim().toLowerCase();
   const pages = Object.keys(META)
-    .filter(key => !META[key].custom && edAreaOf(key) && (!q || META[key].name.toLowerCase().includes(q)))
+    // vault pages in your area, plus pages editors added there (those can only be removed, not edited here)
+    .filter(key => (!META[key].custom || META[key].by) && edAreaOf(key) && (!q || META[key].name.toLowerCase().includes(q)))
     .sort();
   const groups = {};
   pages.forEach(page => {
@@ -13448,10 +13463,12 @@ function viewEditor(embedded) {
   const st = {
     pending: ['Waiting for the owner', 'wait'],
     approved: ['Approved and live', 'ok'],
-    rejected: ['Not approved', 'no']
+    rejected: ['Not approved', 'no'],
+    restored: ['Put back by the owner', 'no']
   };
   return `${embedded ? `<p class="dimtx">This is exactly what your editors see on their Admin page. As the owner you have every role, so you can try it on any area. What you send here waits under Waiting updates like theirs.</p>` : edHead(`Signed in as <b>${esc(u.name)}</b>. Suggest changes to pages in your area: everything you send waits for the site owner, who approves it before anyone else sees it. Your role: ${roleTags}`)}
   <div class="lbtns"><button class="mini go" id="ednew">&#65291; New page</button></div>
+  <p class="dimtx tiny">To take a page off the site, press <b>Ask to remove</b> next to it below. Like every update, it waits for the owner.</p>
   <h2>Your updates</h2>
   ${
     EDV.mine === null
@@ -13459,7 +13476,7 @@ function viewEditor(embedded) {
       : EDV.mine.length
         ? `<div class="edmine">${EDV.mine
             .map(
-              entry => `<div class="locard"><div><b>${esc(entry.kind === 'new' ? 'New page: ' : '')}${esc(entry.name)}</b>
+              entry => `<div class="locard"><div><b>${esc(edKindLabel(entry.kind))}${esc(entry.name)}</b>
       <div class="dimtx tiny">${new Date(entry.at).toLocaleString()}${entry.summary ? ' &middot; ' + esc(entry.summary) : ''}</div>${entry.note ? `<div class="ednote">Owner: ${esc(entry.note)}</div>` : ''}</div>
       <div class="lobtns"><span class="edst ${st[entry.status][1]}">${st[entry.status][0]}</span>${entry.status === 'pending' ? `<button class="mini" data-edwd="${esc(entry.id)}">Withdraw</button>` : ''}</div></div>`
             )
@@ -13472,10 +13489,23 @@ function viewEditor(embedded) {
     Object.entries(groups)
       .map(
         ([key, value]) =>
-          `<div class="edgrp"><div class="sh">${esc(label(key))}</div>${value.map(entry => `<div class="edrow"><span>${esc(label(META[entry].name))}</span><button class="mini" data-edgo="${esc(entry)}">&#9998; Suggest a change</button></div>`).join('')}</div>`
+          `<div class="edgrp"><div class="sh">${esc(label(key))}</div>${value.map(entry => edPageRow(entry)).join('')}</div>`
       )
       .join('') || '<p class="empty">No pages match.</p>'
   }`;
+}
+// "New page: ", "Remove page: " or nothing, in front of an update's name.
+const edKindLabel = kind => (kind === 'new' ? 'New page: ' : kind === 'remove' ? 'Remove page: ' : '');
+// One page in "Pages you can update": Suggest a change (vault pages only) and Ask to remove.
+// After Ask to remove, the row turns into a reason box with Send / Cancel (EDV.rm is the page being asked about).
+function edPageRow(path) {
+  const m = META[path];
+  if (EDV.rm === path)
+    return `<div class="edrow edrmrow"><span>Remove <b>${esc(label(m.name))}</b> from the site?</span>
+      <input class="pk" id="edrmwhy" maxlength="300" placeholder="Why? (the owner sees this)">
+      <button class="mini go" data-edrmsend="${esc(path)}">Send removal request</button><button class="mini" data-edrmno="1">Cancel</button></div>`;
+  return `<div class="edrow"><span>${esc(label(m.name))}${m.custom ? ' <span class="dimtx tiny">(added by an editor)</span>' : ''}</span>
+    ${m.custom ? '' : `<button class="mini" data-edgo="${esc(path)}">&#9998; Suggest a change</button>`}<button class="mini" data-edrm="${esc(path)}">&#128465; Ask to remove</button></div>`;
 }
 // The edit form itself.
 function edEditorHTML(u) {
@@ -13536,6 +13566,44 @@ function editorEvents() {
           EDV.mode = 'edit';
           EDV.path = button.dataset.edgo;
           edGo(false);
+        })
+    );
+    // Ask to remove: show the reason box, send it, or cancel
+    document.querySelectorAll('[data-edrm]').forEach(
+      button =>
+        (button.onclick = () => {
+          EDV.rm = button.dataset.edrm;
+          edGo(false);
+          const why = document.getElementById('edrmwhy');
+          if (why) why.focus();
+        })
+    );
+    document.querySelectorAll('[data-edrmno]').forEach(
+      button =>
+        (button.onclick = () => {
+          EDV.rm = null;
+          edGo(false);
+        })
+    );
+    document.querySelectorAll('[data-edrmsend]').forEach(
+      button =>
+        (button.onclick = async () => {
+          button.disabled = true;
+          try {
+            await edApi({
+              op: 'submit',
+              kind: 'remove',
+              path: button.dataset.edrmsend,
+              summary: (document.getElementById('edrmwhy') || {}).value || ''
+            });
+            EDV.rm = null;
+            EDV.mine = null;
+            toast('Sent. The owner will review it');
+            edGo(false);
+          } catch (error) {
+            button.disabled = false;
+            toast(error.message);
+          }
         })
     );
     document.querySelectorAll('[data-edwd]').forEach(
@@ -13701,18 +13769,18 @@ function edAdminHTML() {
       .map(entry => {
         const D = entry.kind === 'edit' && entry.orig ? edDiffHTML(entry.orig, entry.body) : null;
         return `<div class="slot lcard edprop">
-      <div class="edph"><span class="edrole ${esc(entry.role)}">${esc(edRoleName(entry.role))}</span><b>${entry.kind === 'new' ? 'New page: ' : ''}${esc(entry.name)}</b>
+      <div class="edph"><span class="edrole ${esc(entry.role)}">${esc(edRoleName(entry.role))}</span><b>${esc(edKindLabel(entry.kind))}${esc(entry.name)}</b>
         <span class="dimtx tiny">${esc(entry.path)}</span></div>
       <div class="dimtx tiny">From <b>${esc(entry.by.name)}</b> (@${esc(entry.by.user || '')}) &middot; ${new Date(entry.at).toLocaleString()}${D ? ` &middot; <span class="dadd">+${D.adds}</span> <span class="ddel">&minus;${D.dels}</span> lines` : ''}</div>
       ${entry.summary ? `<p class="edsum">${esc(entry.summary)}</p>` : ''}
       ${entry.warn && entry.warn.length ? entry.warn.map(innerEntry => `<div class="edwarn">&#9888; ${esc(innerEntry)}</div>`).join('') : '<div class="edgood">&#10004; Passed the safety check with nothing to flag</div>'}
-      ${entry.status === 'pending' ? (D ? D.html : `<details class="edsrc"><summary>Show the Markdown</summary><pre>${esc(entry.body)}</pre></details>`) : ''}
+      ${entry.status === 'pending' ? (entry.kind === 'remove' ? `<p class="dimtx">Approving takes this page off the site for everyone (menus, search and the build browser). Nothing is deleted from your vault, and you can put it back here with <b>Restore</b>.</p>` : D ? D.html : `<details class="edsrc"><summary>Show the Markdown</summary><pre>${esc(entry.body)}</pre></details>`) : ''}
       ${entry.note ? `<div class="ednote">Your note: ${esc(entry.note)}</div>` : ''}
       <div class="lbtns">${
         entry.status === 'pending'
-          ? `<button class="mini go" data-edok="${esc(entry.id)}">Approve and publish</button><button class="mini" data-edpv="${esc(entry.id)}">Preview</button>
+          ? `<button class="mini go" data-edok="${esc(entry.id)}">${entry.kind === 'remove' ? 'Approve and remove' : 'Approve and publish'}</button>${entry.kind === 'remove' ? '' : `<button class="mini" data-edpv="${esc(entry.id)}">Preview</button>`}
         <input class="pk edrej" data-edrn="${esc(entry.id)}" maxlength="300" placeholder="Reason if you say no (they'll see it)"><button class="mini" data-edno="${esc(entry.id)}">Not approved</button>`
-          : `<span class="edst ${entry.status === 'approved' ? 'ok' : 'no'}">${entry.status === 'approved' ? 'Approved' : 'Not approved'}</span><button class="mini" data-eddel="${esc(entry.id)}">Remove from list</button>`
+          : `<span class="edst ${entry.status === 'approved' ? 'ok' : 'no'}">${entry.status === 'approved' ? (entry.kind === 'remove' ? 'Removed from the site' : 'Approved') : entry.status === 'restored' ? 'Put back' : 'Not approved'}</span>${entry.kind === 'remove' && entry.status === 'approved' ? `<button class="mini" data-edrst="${esc(entry.id)}">&#8634; Restore the page</button>` : ''}<button class="mini" data-eddel="${esc(entry.id)}">Remove from list</button>`
       }</div></div>`;
       })
       .join('') || '<p class="empty">Nothing here.</p>'
@@ -13830,6 +13898,13 @@ function edAdminEvents() {
             () => ownerApi('prop_approve', { id: button.dataset.edok }),
             'Approved. It goes live after the site rebuilds'
           ))
+    );
+  main
+    .querySelectorAll('[data-edrst]')
+    .forEach(
+      button =>
+        (button.onclick = () =>
+          busy(button, () => ownerApi('prop_restore', { id: button.dataset.edrst }), 'Restored. It comes back after the site rebuilds'))
     );
   main.querySelectorAll('[data-edno]').forEach(
     button =>
