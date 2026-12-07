@@ -30,7 +30,7 @@
    being edited, see gear.js), LS (localStorage helper), CFG (site-config.json: worker address etc.).
    ===================================================================================================== */
 
-const BUILD_AT = '2026-12-04 16:13';
+const BUILD_AT = '2026-12-07 18:37';
 let DATA = {},
   META = {},
   NAMES = {},
@@ -4016,7 +4016,7 @@ function resolveBis(txt) {
     11. My loadouts + webhooks . viewMyLo, hookApi, postToMyDiscord
    Data: G = the loadout being edited (saved to localStorage as nw_gear), PERKS = gear_perks.json,
          POOLS = perk_pools.json, ITEMDB = items.json, TREES = trees.json.
-   Last edited: 2026/12/03 20:49 - Admin > Discord bot > 3. Home page announcements: working or why not, recent posts with Publish / Remove / Undo, an "Only posts I publish" / "Every post except removed" switch, and Check now (annStatusHTML, loadAnnStatus; helper Version 27). Before that, 2026/12/03 16:30 - Admin > Discord bot: pick the announcements channel for the home page (saved with the other bot channels). Before that, 2026/12/03 13:55 - gems: the gem box in a slot shows the stone, effect and what it does (gemLine); slot cards show the stone with hover text; the picker shows each gem's stone and runeglass; gem pictures show (they were filed under the long game names). Before that, 2026/12/02 21:52 - a shield artifact counts as an armour artifact (not a weapon one). Before that, 2026/12/02 13:32 - skill trees: passives also open from an ability or child ability in the row above. Before that, 2026/12/02 13:28 - a primary ability opens from any pick in the row above (a passive counts); its child abilities still only open from their own line. Before that, 2026/12/02 13:09 - floating passives also open from an ability line that reaches their row (or lower). Before that, 2026/12/02 13:05 - two kinds of node: abilities open from ability lines, passives from passives, line nodes need their whole line. Before that, 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 2026/12/01 11:30 - gem names without the extra word, so every item's full gem list shows (jewellery had only Calming and Lucky). Before that, 2026/12/01 11:05 - restored the 30 Nov changes lost in a test-copy send (any-item search, Drop / Crafted tags, skill tree lines, quick filter, popup fixes) and kept your attribute edits (start at 5). Before that, 2026/11/30 16:55 - item search lists every item for the slot (plain drops and crafted gear too, e.g. Gorgon's Rapier); closing the popup no longer runs an item change twice; Drop / Crafted tag on the gear-score buttons; skill tree lines join the nearest earlier node in the chain (treeLineFrom); a quick filter unselects the gear-score buttons; the slot popup and option lists stay open while the Site editor edits them. Before that, 29 Nov 2026 - quick filter buttons in the item popup and Admin > Site editor tab (siteedit.js); skill tree lines from the game data (nodeReq); attributes in steps of 1; jewellery gems without runeglass; any skill charm on armour and jewellery; World drop 2 or 3 fixed perks; word search in the picker; simpler builder (tabs, slot cards, a popup under each card, plain items by gear score, 1-3 fixed perks on plain drops); 5-slot rule, Season 10 vs pre-Nighthaven gear, no duplicate perks, per-item perk lists (perk_pools.json); tidied and commented.
+   Last edited: 2026/12/07 18:32 - the builder's Clear button puts attributes back to 5 (it set them to 0, which showed -25 / 500). Before that, 2026/12/07 18:26 - attributes never go below 5 each and the points total never shows below 0 (attrPts / fixAttrPts; old saves with 0s are fixed when loaded). Before that, 2026/12/03 20:49 - Admin > Discord bot > 3. Home page announcements: working or why not, recent posts with Publish / Remove / Undo, an "Only posts I publish" / "Every post except removed" switch, and Check now (annStatusHTML, loadAnnStatus; helper Version 27). Before that, 2026/12/03 16:30 - Admin > Discord bot: pick the announcements channel for the home page (saved with the other bot channels). Before that, 2026/12/03 13:55 - gems: the gem box in a slot shows the stone, effect and what it does (gemLine); slot cards show the stone with hover text; the picker shows each gem's stone and runeglass; gem pictures show (they were filed under the long game names). Before that, 2026/12/02 21:52 - a shield artifact counts as an armour artifact (not a weapon one). Before that, 2026/12/02 13:32 - skill trees: passives also open from an ability or child ability in the row above. Before that, 2026/12/02 13:28 - a primary ability opens from any pick in the row above (a passive counts); its child abilities still only open from their own line. Before that, 2026/12/02 13:09 - floating passives also open from an ability line that reaches their row (or lower). Before that, 2026/12/02 13:05 - two kinds of node: abilities open from ability lines, passives from passives, line nodes need their whole line. Before that, 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 2026/12/01 11:30 - gem names without the extra word, so every item's full gem list shows (jewellery had only Calming and Lucky). Before that, 2026/12/01 11:05 - restored the 30 Nov changes lost in a test-copy send (any-item search, Drop / Crafted tags, skill tree lines, quick filter, popup fixes) and kept your attribute edits (start at 5). Before that, 2026/11/30 16:55 - item search lists every item for the slot (plain drops and crafted gear too, e.g. Gorgon's Rapier); closing the popup no longer runs an item change twice; Drop / Crafted tag on the gear-score buttons; skill tree lines join the nearest earlier node in the chain (treeLineFrom); a quick filter unselects the gear-score buttons; the slot popup and option lists stay open while the Site editor edits them. Before that, 29 Nov 2026 - quick filter buttons in the item popup and Admin > Site editor tab (siteedit.js); skill tree lines from the game data (nodeReq); attributes in steps of 1; jewellery gems without runeglass; any skill charm on armour and jewellery; World drop 2 or 3 fixed perks; word search in the picker; simpler builder (tabs, slot cards, a popup under each card, plain items by gear score, 1-3 fixed perks on plain drops); 5-slot rule, Season 10 vs pre-Nighthaven gear, no duplicate perks, per-item perk lists (perk_pools.json); tidied and commented.
    ===================================================================================================== */
 
 /* ---------------- DATA KEYS (the game data uses one-letter keys to keep files small) ----------------
@@ -4404,7 +4404,15 @@ const G = Object.assign(
 });
 if (!G.abil) G.abil = { 1: [], 2: [] };
 if (!G.trees) G.trees = { 1: [], 2: [] };
-if (!G.attrs) G.attrs = { STR: 5, DEX: 5, INT: 5, FOC: 5, CON: 5 }; // all attrs start at 5
+// One attribute value, kept between 5 (where every attribute starts) and 500. Blank, 0 or negative becomes 5.
+const attrPts = value => Math.min(500, Math.max(5, Math.round(+value) || 5));
+// Every attribute through attrPts, so an old save with 0s (or a typo) can't push the total below 0.
+const fixAttrPts = attrs => {
+  const out = {};
+  ['STR', 'DEX', 'INT', 'FOC', 'CON'].forEach(key => (out[key] = attrPts((attrs || {})[key])));
+  return out;
+};
+G.attrs = fixAttrPts(G.attrs); // all attrs start at 5
 // Save the loadout being edited.
 const saveG = () => LS.set('nw_gear', G);
 const RUNES = [
@@ -4438,7 +4446,7 @@ const ATTR_LIST = [
 ];
 // Points spent on attributes.
 const negativeattrtot = (-25);
-const attrTotal = () => Object.values(G.attrs).reduce((total, value) => total + (+value || 0), 0) + negativeattrtot; // nagativeattrtot is the negative points you start with to ensure it all starts at 0
+const attrTotal = () => Math.max(0, Object.values(G.attrs).reduce((total, value) => total + attrPts(value), 0) + negativeattrtot); // nagativeattrtot is the negative points you start with to ensure it all starts at 0
 // Breakpoints for an attribute (what you get at 50, 100, 150 ...).
 function attrBps(c) {
   const attrInfo = (CALC && CALC.attrs && CALC.attrs[c]) || {};
@@ -4476,7 +4484,7 @@ function attrListHTML(c, value) {
 // Draw all five attribute rows.
 function attrRowsHTML() {
   return ATTR_LIST.map(([key, l, c]) => {
-    const value = +G.attrs[key] || 5; //Attributes start at 5, not 0
+    const value = attrPts(G.attrs[key]); //Attributes start at 5, not 0
     const marks = attrBps(c)
       .map(entry => `<span style="left:${entry.n / 5}%" class="${value >= entry.n ? 'on' : ''}" title="${entry.n}"></span>`)
       .join('');
@@ -4493,7 +4501,7 @@ function attrEvents() {
     const key = element.dataset.gr,
       c = ATTR_LIST.find(entry => entry[0] === key)[2]; // the short name (Str, Dex ...) the breakpoint list looks up
     element.oninput = () => {
-      const others = attrTotal() - (+G.attrs[key] || 5);
+      const others = attrTotal() - attrPts(G.attrs[key]);
       let value = Math.min(Math.max(5, Math.round(+element.value) || 5), Math.max(5, 500 - others)); // steps of 1 point, 5 is the minimum value
       if (+element.value !== value) element.value = value; // keep the slider from showing more points than you have left
       G.attrs[key] = value;
@@ -5294,7 +5302,7 @@ function parseLoadout(name) {
     };
     at[0].forEach((entry, index2) => {
       const key = keys[entry.toLowerCase()];
-      if (key) attrs[key] = parseInt(at[1][index2]) || 0;
+      if (key) attrs[key] = attrPts(at[1][index2]);
     });
   }
   return { slots, abil: ab, attrs };
@@ -6180,7 +6188,7 @@ function gearEvents() {
   document.querySelectorAll('[data-gt]').forEach(
     innerElement =>
       (innerElement.onchange = () => {
-        G.attrs[innerElement.dataset.gt] = Math.max(0, parseInt(innerElement.value) || 0);
+        G.attrs[innerElement.dataset.gt] = attrPts(innerElement.value);
         saveG();
         openView('gear', false);
       })
@@ -6346,7 +6354,7 @@ function gearEvents() {
         w2c4: '',
         note: '',
         abil: { 1: [], 2: [] },
-        attrs: { STR: 0, DEX: 0, INT: 0, FOC: 0, CON: 0 },
+        attrs: { STR: 5, DEX: 5, INT: 5, FOC: 5, CON: 5 }, // Clear puts attributes back to their starting 5, not 0
         trees: { 1: [], 2: [] }
       });
       saveG();
@@ -6617,8 +6625,7 @@ function cleanLo(g) {
   out.trees = { 1: arr((g.trees || {})[1]), 2: arr((g.trees || {})[2]) };
   out.attrs = {};
   ['STR', 'DEX', 'INT', 'FOC', 'CON'].forEach(entry => {
-    const n = parseInt((g.attrs || {})[entry], 10);
-    out.attrs[entry] = isFinite(n) ? Math.max(0, Math.min(500, n)) : 0;
+    out.attrs[entry] = attrPts((g.attrs || {})[entry]); // 5 to 500, never below 5
   });
   return out;
 }
@@ -6637,7 +6644,7 @@ function applyLo(g, label) {
   });
   if (!G.abil) G.abil = { 1: [], 2: [] };
   if (!G.trees) G.trees = { 1: [], 2: [] };
-  if (!G.attrs) G.attrs = { STR: 0, DEX: 0, INT: 0, FOC: 0, CON: 0 };
+  G.attrs = fixAttrPts(G.attrs);
   G.note = `Loaded “${label}”.`;
   saveG();
 }
