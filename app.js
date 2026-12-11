@@ -1,7 +1,7 @@
 /* ============ Azoth Vault browser v2 ============
    Azoth Vault (https://azothvault.com) · © 2026 NoxieProxie. All rights reserved.
    Copying or re-hosting this code, design or the written guides is not allowed without permission. azv-2ue53jgfm6
-   Last edited: 2026/12/04 16:10 - Playtest ring: after the start it counts down to PLAYTEST2_END_AT ("Until Playtest Ends"), then shows "Over"; the line under the home title says when it ends. Before that, 2026/12/03 18:45 - countdown rings drawn on a 72 x 72 canvas so the circle is centred (it sat 1.5 px off and could touch the edge). Before that, 2026/12/03 18:41 - page titles written with their sort number ("# 1 Raids") show without it; search previews trim half-cut [[links]]. Before that, 2026/12/03 18:40 - page names show without their sort number ("1 Builds" -> "Builds") in note links, search results and Carry on reading (the menu, breadcrumbs and favourites already did). Before that, 2026/12/03 18:30 - announcements links are server invites (discord.gg), so people not in the servers can join. Before that, 2026/12/03 18:13 - announcements heading reads "From Project Azoth and NW Buddies", each a link to that server's announcements channel (ANNC_LINKS). Before that, 2026/12/03 18:10 - announcements: a "Project Azoth Discord" link next to the heading (ANNC_LINK). Before that, 2026/12/03 17:40 - announcements: newest post is a wide feature card, longer posts show more lines, tidier spacing, card top strip no longer picks up the site header styling. Before that, 2026/12/03 16:30 - home page: Announcements box with the latest posts from the Discord channel picked on Admin > Discord bot (loadAnnouncements, anncHTML; text escaped, only safe Discord formatting turned back on). Before that, 2026/12/03 14:17 - picture lookup ignores capital letters as a last try ("Path of" / "Path Of"). Before that, 2026/12/03 14:17 - a skill-charm variant without its own picture ("Leeching Path of Destiny") uses its ability's picture. Before that, 2026/12/03 14:15 - note tables: a name with a note in brackets ("Shirking Heals II (PvP)") gets its picture, and a name used twice in a row (perk and charm) gets it both times. Before that, 2026/12/03 14:14 - perk pictures: names with an apostrophe find their picture in notes (&#39; decoded), renamed Season 10 perks (Flame Harnessing II ...) use the game name's picture, Empowering / Fortifying Toast use the Toast picture. Before that, 2026/12/03 14:09 - tier II gems ("Opportunist II", "Physical Ward II" ...) show their picture: icoFor looks gems up by their full name before dropping "II". Before that, 2026/12/03 13:55 - gems: gemInfo / gemTip / gemLine / gemAugment (stone, cut, runeglass, effect and what it does for any gem name); every gem, runeglass included, gets its picture and hover text in notes; icoFor finds gem pictures by their short name. Before that, 2026/12/03 13:40 - Build browser step 2: rows show the main weapon and, if there is one, the secondary weapon (main first, in the order the note lists them); the preview labels each weapon's abilities Main / Secondary with its picture. Before that, 2026/12/03 12:59 - Build browser step 2: a filter bar (role chips, Mode / Weapon / Raid drop-downs), a list of builds and a preview of the picked one on the right (buildInfo, buildPreview); "Load in builder" and "See the gear" buttons. Before that, 2026/12/03 12:51 - Build browser in two steps: step 1 (viewBuildPick) has a search box, role tiles and activity tiles with build counts; picking one opens the list (step 2) with that filter on. buildMatches() is the shared filter test. Before that, 2026/12/02 21:56 - notes with Windows line endings (CRLF) are read properly (their tags were lost, hiding 16 builds); Mutations M3 mode. Before that, 2026/12/02 12:18 - menu: sub-folders get their own small heading (Builds > Raid > Isle of Night / Hive of Gorgons / Sandworm), guide first, then tanks, healers and damage. Before that, 2026/12/02 11:53 - Raids mode (builder and Build browser) and a Raid filter row (Isle of Night, Hive of Gorgons, Sandworm); raid build guides kept out of the build cards. Before that, 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 2026/11/30 17:00 - closeGModal: closing the slot popup no longer runs an item change twice. Before that, 29 Nov 2026 - Seasonal home banner (detailed scenes, own pictures, countdown ring, welcome fade), boss strips, build card role colours and weapon pictures; loads perk_pools.json; tidied and commented.
+   Last edited: 2026/12/11 20:24 - Tools > Map (map.js): menu entry, a wide Map tile on the home page, and the 'map' page in openView. Before that, 2026/12/11 20:08 - home banner rings and the lines under the title come from Admin > Timers (timers.js: timerRingsHTML, timerLines); the two rings written into the code (closeRing, closeRing1, PLAYTEST2_..., SERVER_OPEN_AT) are gone. Before that, 2026/12/11 17:35 - Load my vault folder skips folders that hold a .private file (kept off the site). Before that, 2026/12/11 16:30 - HEADER: seasonTag / seasonTagText (the event badge next to the name) and backButton (off: the browser's Back does the same). Before that, 2026/12/11 16:19 - HEADER settings (logo, title on/off, background picture and strength, subtitle = current season) and applyHeader; sizes are the --hdr-... values in style2.css. Before that, 2026/12/11 16:11 - fewer top tabs: Raids & Bosses (two folders), Crafting & Housing (Crafting + References/Housing + recipe, tradeskill and trophy tools), Gear Grind under References > Basics, Saved Loadouts (your loadouts + favourites), a Current season tab for the newest Season folder (curSeason) and a matching home tile; Tools keeps the 4 game-wide tools; Ideas & problems only under Data (NAV_RULES, navPageTabs). Before that, 2026/12/04 16:10 - Playtest ring: after the start it counts down to PLAYTEST2_END_AT ("Until Playtest Ends"), then shows "Over"; the line under the home title says when it ends. Before that, 2026/12/03 18:45 - countdown rings drawn on a 72 x 72 canvas so the circle is centred (it sat 1.5 px off and could touch the edge). Before that, 2026/12/03 18:41 - page titles written with their sort number ("# 1 Raids") show without it; search previews trim half-cut [[links]]. Before that, 2026/12/03 18:40 - page names show without their sort number ("1 Builds" -> "Builds") in note links, search results and Carry on reading (the menu, breadcrumbs and favourites already did). Before that, 2026/12/03 18:30 - announcements links are server invites (discord.gg), so people not in the servers can join. Before that, 2026/12/03 18:13 - announcements heading reads "From Project Azoth and NW Buddies", each a link to that server's announcements channel (ANNC_LINKS). Before that, 2026/12/03 18:10 - announcements: a "Project Azoth Discord" link next to the heading (ANNC_LINK). Before that, 2026/12/03 17:40 - announcements: newest post is a wide feature card, longer posts show more lines, tidier spacing, card top strip no longer picks up the site header styling. Before that, 2026/12/03 16:30 - home page: Announcements box with the latest posts from the Discord channel picked on Admin > Discord bot (loadAnnouncements, anncHTML; text escaped, only safe Discord formatting turned back on). Before that, 2026/12/03 14:17 - picture lookup ignores capital letters as a last try ("Path of" / "Path Of"). Before that, 2026/12/03 14:17 - a skill-charm variant without its own picture ("Leeching Path of Destiny") uses its ability's picture. Before that, 2026/12/03 14:15 - note tables: a name with a note in brackets ("Shirking Heals II (PvP)") gets its picture, and a name used twice in a row (perk and charm) gets it both times. Before that, 2026/12/03 14:14 - perk pictures: names with an apostrophe find their picture in notes (&#39; decoded), renamed Season 10 perks (Flame Harnessing II ...) use the game name's picture, Empowering / Fortifying Toast use the Toast picture. Before that, 2026/12/03 14:09 - tier II gems ("Opportunist II", "Physical Ward II" ...) show their picture: icoFor looks gems up by their full name before dropping "II". Before that, 2026/12/03 13:55 - gems: gemInfo / gemTip / gemLine / gemAugment (stone, cut, runeglass, effect and what it does for any gem name); every gem, runeglass included, gets its picture and hover text in notes; icoFor finds gem pictures by their short name. Before that, 2026/12/03 13:40 - Build browser step 2: rows show the main weapon and, if there is one, the secondary weapon (main first, in the order the note lists them); the preview labels each weapon's abilities Main / Secondary with its picture. Before that, 2026/12/03 12:59 - Build browser step 2: a filter bar (role chips, Mode / Weapon / Raid drop-downs), a list of builds and a preview of the picked one on the right (buildInfo, buildPreview); "Load in builder" and "See the gear" buttons. Before that, 2026/12/03 12:51 - Build browser in two steps: step 1 (viewBuildPick) has a search box, role tiles and activity tiles with build counts; picking one opens the list (step 2) with that filter on. buildMatches() is the shared filter test. Before that, 2026/12/02 21:56 - notes with Windows line endings (CRLF) are read properly (their tags were lost, hiding 16 builds); Mutations M3 mode. Before that, 2026/12/02 12:18 - menu: sub-folders get their own small heading (Builds > Raid > Isle of Night / Hive of Gorgons / Sandworm), guide first, then tanks, healers and damage. Before that, 2026/12/02 11:53 - Raids mode (builder and Build browser) and a Raid filter row (Isle of Night, Hive of Gorgons, Sandworm); raid build guides kept out of the build cards. Before that, 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 2026/11/30 17:00 - closeGModal: closing the slot popup no longer runs an item change twice. Before that, 29 Nov 2026 - Seasonal home banner (detailed scenes, own pictures, countdown ring, welcome fade), boss strips, build card role colours and weapon pictures; loads perk_pools.json; tidied and commented.
    ================================================== */
 
 /* ---------------- DATA KEYS (the game data uses one-letter keys to keep files small) ----------------
@@ -30,7 +30,7 @@
    being edited, see gear.js), LS (localStorage helper), CFG (site-config.json: worker address etc.).
    ===================================================================================================== */
 
-const BUILD_AT = '2026-12-07 19:31';
+const BUILD_AT = '2026-12-11 22:41';
 let DATA = {},
   META = {},
   NAMES = {},
@@ -814,6 +814,7 @@ function reindex() {
   ].sort();
   TOP_BUILDS = TOPS.find(entry => /build/i.test(entry)) || 'Builds';
   TOP_BOSSES = TOPS.find(entry => /boss/i.test(entry)) || 'Bosses';
+  if (typeof applyHeader === 'function') applyHeader(); // the subtitle follows the current season folder
 }
 // Top-level section a page belongs to.
 const sectionOf = notePath => (notePath.includes('/') ? label(notePath.split('/')[0]) : 'Home');
@@ -821,6 +822,123 @@ const sectionOf = notePath => (notePath.includes('/') ? label(notePath.split('/'
 const iconOf = title => ui((ICONS.find(([pattern]) => pattern.test(title)) || [, 'page'])[1]);
 
 /* ---------- top nav ---------- */
+/* ---------- HEADER SETTINGS: pictures in the header ----------
+   Sizes (how tall, how big the text is) are in style2.css, in the HEADER SETTINGS block at the end (--hdr-... values).
+   Pictures are set here. A picture can be a file in the site's ui folder ('ui/logo.webp') or a full https address.
+     logo               shown to the left of the site name ('' = no logo); its height is --hdr-logo in style2.css
+     logoAlt            what screen readers say for the logo
+     showTitle          false hides the words "Azoth Vault" (e.g. when the logo already has the name in it)
+     background         a picture behind the whole header ('' = none)
+     backgroundOpacity  0 (invisible) to 1 (full strength); the season colours show through when it's lower
+     subtitle           the line under the name: 'season' = the current season's name (Season 10 Nighthaven), or your own words
+     seasonTag          the event badge next to the name (e.g. "Winter Convergence"); true = show it while an event is on
+     seasonTagText      your own words for that badge ('' = the event's own name); its size is --hdr-tag-... in style2.css
+     backButton         the "Back" button by the search box; false hides it (the browser's Back button does the same job) */
+var HEADER = { // var (not const) so it can be read safely from any file at any moment
+  logo: '',
+  logoAlt: 'Azoth Vault',
+  showTitle: true,
+  background: '',
+  backgroundOpacity: 0.35,
+  subtitle: 'season',
+  seasonTag: true,
+  seasonTagText: '',
+  backButton: false
+};
+// Put the header pictures and subtitle in. Runs at start-up, after site settings change the name, and when the notes load.
+function applyHeader() {
+  if (!HEADER) return; // not set up yet (another file called this early)
+  const head = document.querySelector('header'),
+    brand = document.querySelector('header .brand');
+  if (!head || !brand) return;
+  const safe = url => (/^(https:\/\/|ui\/|img\/|\/)[^"'()<>\s]+$/.test(url || '') ? url : ''); // only plain picture addresses
+  // logo: one <img> at the front of the name
+  let logo = brand.querySelector('.hdrlogo');
+  if (safe(HEADER.logo)) {
+    if (!logo) {
+      logo = document.createElement('img');
+      logo.className = 'hdrlogo';
+      brand.prepend(logo);
+    }
+    logo.src = safe(HEADER.logo);
+    logo.alt = HEADER.logoAlt || '';
+  } else if (logo) logo.remove();
+  brand.classList.toggle('haslogo', !!safe(HEADER.logo));
+  brand.classList.toggle('notitle', HEADER.showTitle === false);
+  // the words "Azoth Vault" go in their own span so they can be hidden or sized on their own
+  if (!brand.querySelector('.hdrtitle')) {
+    const words = [...brand.childNodes].filter(node => node.nodeType === 3 && node.textContent.trim());
+    if (words.length) {
+      const span = document.createElement('span');
+      span.className = 'hdrtitle';
+      span.textContent = words.map(node => node.textContent).join('').trim();
+      words.forEach(node => node.remove());
+      brand.insertBefore(span, brand.querySelector('small, .sstag'));
+    }
+  }
+  // subtitle: the current season, unless you wrote your own
+  const small = brand.querySelector('small');
+  const sub = HEADER.subtitle === 'season' ? (typeof curSeason === 'function' && curSeason() ? curSeason().name : '') : HEADER.subtitle;
+  if (small && sub) small.textContent = sub;
+  // event badge ("Winter Convergence"): on or off, and your own words if you set some
+  brand.classList.toggle('notag', HEADER.seasonTag === false);
+  const tag = brand.querySelector('.sstag');
+  if (tag) tag.textContent = HEADER.seasonTagText || (window.NWSEASON ? NWSEASON.n : tag.textContent);
+  // Back button: the browser's own Back button moves through the site's pages, so this one is optional
+  document.body.classList.toggle('noback', HEADER.backButton === false);
+  // background picture: drawn by header::before in style2.css
+  head.style.setProperty('--hdr-bg-image', safe(HEADER.background) ? `url("${safe(HEADER.background)}")` : 'none');
+  head.style.setProperty('--hdr-bg-opacity', String(Math.max(0, Math.min(1, +HEADER.backgroundOpacity || 0))));
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', applyHeader);
+else applyHeader();
+/* ---------- which vault folders share a top-menu tab ----------
+   Notes stay in their Obsidian folders; only the menu groups them. Each page gets a tab and a place in it
+   (rel: "Heading/Sub-heading/Page.md"; a heading's number prefix is hidden). The first rule that matches wins;
+   pages no rule picks keep their own top folder's tab, as before. */
+const NAV_RULES = [
+  // the newest "Season NN ..." folder gets its own tab, so a new season only needs a new folder in your vault
+  { tab: 'Current season', test: path => !!curSeason() && path.startsWith(curSeason().path + '/'), rel: path => path.slice(curSeason().path.length + 1) },
+  { tab: 'Crafting & Housing', test: path => /^(\d+[\s._-]+)?Crafting\//i.test(path), rel: path => path },
+  { tab: 'Crafting & Housing', test: path => /^[^/]+\/Housing\//i.test(path), rel: path => path.split('/').slice(1).join('/') },
+  // raids and expeditions first, then their bosses (the number in front only sets the order; it isn't shown)
+  { tab: 'Raids & Bosses', test: path => /^(\d+[\s._-]+)?Raids/i.test(path), rel: path => '1 ' + label(path) },
+  { tab: 'Raids & Bosses', test: path => /^(\d+[\s._-]+)?Bosses/i.test(path), rel: path => '2 ' + label(path) },
+  { tab: 'References', test: path => /^(\d+[\s._-]+)?Gear Grind\//i.test(path), rel: path => 'Basics/Gear Grind/' + path.split('/').slice(1).join('/') }
+];
+// The newest season folder anywhere in the vault ("1 References/Season 10 Nighthaven"), or null.
+function curSeason() {
+  let best = null;
+  Object.keys(META).forEach(path => {
+    const folder = path.split('/').slice(0, -1).join('/');
+    const match = folder.match(/(?:^|\/)(Season (\d+)[^/]*)$/i);
+    if (match && (!best || +match[2] > best.num)) best = { path: folder, name: match[1], num: +match[2] };
+  });
+  if (best) {
+    const pages = Object.keys(META).filter(path => path.startsWith(best.path + '/'));
+    // the season's front page: its patch notes if there are some, otherwise its first page
+    const front = pages.find(path => /patch notes/i.test(path)) || pages.sort()[0];
+    best.front = front ? META[front].name : '';
+    best.count = pages.length;
+  }
+  return best;
+}
+// The page tabs in menu order: [tab name, [{path, rel}, ...]].
+function navPageTabs() {
+  const tabs = new Map();
+  if (curSeason()) tabs.set('Current season', []);
+  for (const topFolder of TOPS) {
+    for (const path of Object.keys(META).filter(key => key.startsWith(topFolder + '/'))) {
+      const rule = NAV_RULES.find(entry => entry.test(path));
+      // a rule naming an existing tab ("References") joins that folder's tab ("1 References")
+      const tab = rule ? TOPS.find(folder => label(folder) === rule.tab) || rule.tab : topFolder,
+        rel = rule ? rule.rel(path) : path.slice(topFolder.length + 1);
+      if (!tabs.has(tab)) tabs.set(tab, []);
+      tabs.get(tab).push({ path, rel });
+    }
+  }
+  return [...tabs].filter(([, pages]) => pages.length);
+}
 function navTabs() {
   const hid = (typeof SITE !== 'undefined' && SITE.hidden) || [];
   const list = [];
@@ -836,27 +954,18 @@ function navTabs() {
     ${tool('items', 'Items', 'Search every weapon, armour piece and perk', 'items')}
     ${tool('gear', 'Loadout builder', 'Plan gear, perks and attributes, then share it', 'gear')}
     ${tool('calc', 'Calculator', 'Real damage and health, against raid bosses too', 'calc')}
-    ${tool('craft', 'Recipe finder', 'Every recipe, with a shopping list', 'recipe')}
     ${tool('weight', 'Weight calculator', 'Equip load, and what light, medium and heavy give and cost', 'weight')}
-    ${tool('tslevel', 'Tradeskill levelling', 'Cheapest and fastest way to level any crafting or gathering skill', 'recipe')}
-    ${tool('trophyplanner', 'Trophy planner', 'Plan trophies for your houses, see the totals and what to craft', 'trophy')}
-    ${tool('builds', 'Build browser', 'Filter every build by role, mode and weapon', 'buildbrowser')}
-    ${tool('bosses', 'Boss browser', 'Filter bosses by expedition and weakness', 'bosses')}</div></div>`
+    ${tool('map', 'Map', 'Ores, named monsters, places and chests, with coordinates', 'map')}
+    <div class="mn">Recipe finder, tradeskill levelling and the trophy planner are under Crafting &amp; Housing; the build browser under Builds; the boss browser under Raids &amp; Bosses.</div></div></div>`
   });
-  if (typeof myLoMenu === 'function')
+  // Saved Loadouts: your saved loadouts and your favourites folders in one menu (they were two tabs).
+  // "Ideas & problems" is no longer a tab: it's under Data ("Send an idea or report a problem").
+  if (typeof myLoMenu === 'function' || typeof favMenu === 'function')
     list.push({
-      k: 'Your loadouts',
-      h: `<div class="drop"><button class="nb">${ui('loadouts')}Your loadouts <span class="car">&#9662;</span></button><div class="menu">${myLoMenu()}</div></div>`
-    });
-  if (typeof favMenu === 'function')
-    list.push({
-      k: 'Favourites',
-      h: `<div class="drop"><button class="nb">&#9733; Favourites <span id="favcount" class="favn"></span><span class="car">&#9662;</span></button><div class="menu" id="favmenu">${favMenu()}</div></div>`
-    });
-  if (typeof openFeedback === 'function')
-    list.push({
-      k: 'Ideas & problems',
-      h: `<button class="nb" data-fbopen="idea">Ideas &amp; problems</button>`
+      k: 'Saved Loadouts',
+      h: `<div class="drop"><button class="nb">${ui('loadouts')}Saved Loadouts <span id="favcount" class="favn"></span><span class="car">&#9662;</span></button><div class="menu">
+        ${typeof myLoMenu === 'function' ? `<div class="mh">Your loadouts</div>${myLoMenu()}` : ''}
+        ${typeof favMenu === 'function' ? `<div class="mh">&#9733; Favourites</div><div id="favmenu">${favMenu()}</div>` : ''}</div></div>`
     });
   if (typeof edEnsure === 'function') {
     edEnsure();
@@ -873,13 +982,13 @@ function navTabs() {
       k: 'My Pages',
       h: `<div class="drop"><button class="nb">${ui('mypages')}My Pages <span class="car">&#9662;</span></button><div class="menu"><a class="mi hi" data-newpage="1">&#65291; New page</a><div class="mn">Pages you write yourself show up here.</div></div></div>`
     });
-  for (const topFolder of TOPS) {
-    const paths = Object.keys(META)
-      .filter(key => key.startsWith(topFolder + '/'))
-      .sort();
+  for (const [topFolder, tabPages] of navPageTabs()) {
+    const relOf = {}; // where each page sits inside this tab ("Heading/Sub-heading/Page.md")
+    tabPages.forEach(entry => (relOf[entry.path] = entry.rel));
+    const paths = tabPages.map(entry => entry.path).sort((a, b) => relOf[a].localeCompare(relOf[b]));
     const groups = {};
     paths.forEach(path => {
-      const rel = path.slice(topFolder.length + 1);
+      const rel = relOf[path];
       const sub = rel.includes('/') ? rel.split('/')[0] : '';
       (groups[sub] = groups[sub] || []).push(path);
     });
@@ -888,7 +997,7 @@ function navTabs() {
       : /boss/i.test(topFolder)
         ? `<a class="mi hi" data-view="bosses">${ui('bosses')}Boss browser (filterable)</a>`
         : /craft/i.test(topFolder)
-          ? `<a class="mi hi" data-view="craft">${ui('recipe')}Recipe finder (every recipe, with shopping lists)</a><a class="mi hi" data-view="tslevel">${ui('recipe')}Tradeskill levelling planner</a>`
+          ? `<a class="mi hi" data-view="craft">${ui('recipe')}Recipe finder (every recipe, with shopping lists)</a><a class="mi hi" data-view="tslevel">${ui('recipe')}Tradeskill levelling planner</a><a class="mi hi" data-view="trophyplanner">${ui('trophy')}Trophy planner (houses)</a>`
           : /my pages/i.test(topFolder) && typeof canWrite === 'function' && canWrite()
             ? `<a class="mi hi" data-newpage="1">&#65291; New page</a>`
             : '';
@@ -908,7 +1017,7 @@ function navTabs() {
       const direct = [],
         subs = {};
       l.forEach(path => {
-        const parts = path.slice(topFolder.length + 1).split('/');
+        const parts = relOf[path].split('/');
         if (parts.length > 2) (subs[parts[1]] = subs[parts[1]] || []).push(path);
         else direct.push(path);
       });
@@ -934,14 +1043,28 @@ function navTabs() {
     }
     list.push({
       k: label(topFolder),
-      h: `<div class="drop"><button class="nb">${iconOf(topFolder)}${esc(label(topFolder))} <span class="car">&#9662;</span></button><div class="menu">${menu}</div></div>`
+      h: `<div class="drop"><button class="nb">${iconOf(topFolder)}${esc(label(topFolder))} <span class="car">&#9662;</span></button><div class="menu">${topFolder === 'Current season' && curSeason() ? `<div class="mn">${esc(curSeason().name)}</div>` : ''}${menu}</div></div>`
     });
   }
   const order = (typeof SITE !== 'undefined' && SITE.order) || [];
   const pos = key => {
     let position = order.indexOf(key);
     if (position < 0 && key === 'Tools') position = order.indexOf('Items');
-    const after = { Favourites: 0.5, 'Ideas & problems': 0.6, Editor: 0.7 };
+    // tabs that replaced older ones sit where the old tab was in your saved order
+    const was = {
+      'Raids & Bosses': ['Raids & Expeditions', 'Bosses'],
+      'Crafting & Housing': ['Crafting'],
+      'Saved Loadouts': ['Your loadouts', 'Favourites']
+    }[key];
+    if (position < 0 && was) {
+      const old = was.map(name => order.indexOf(name)).filter(i => i >= 0);
+      if (old.length) position = Math.min(...old);
+    }
+    if (position < 0 && key === 'Current season') {
+      const home = order.indexOf('Home');
+      return home >= 0 ? home + 0.5 : 0.5; // right after Home
+    }
+    const after = { Editor: 0.7 };
     if (position < 0 && after[key]) {
       const innerPosition = order.indexOf('Your loadouts');
       if (innerPosition >= 0) return innerPosition + after[key];
@@ -1093,6 +1216,11 @@ function pickFolder() {
       toast('No .md files in that folder');
       return;
     }
+    // folders holding a ".private" file stay off the site (your own notes, e.g. a private server plan)
+    const privateDirs = [...inp.files]
+      .filter(file => file.name === '.private')
+      .map(file => (file.webkitRelativePath || '').split('/').slice(1, -1).join('/'))
+      .filter(Boolean);
     const obj = {};
     for (const file of files) {
       let rel = file.webkitRelativePath || file.name;
@@ -1100,6 +1228,7 @@ function pickFolder() {
       if (bits.length > 1) bits.shift();
       rel = bits.join('/');
       if (/(^|\/)\./.test(rel)) continue;
+      if (privateDirs.some(dir => rel.startsWith(dir + '/'))) continue;
       obj[rel] = await file.text();
     }
     applyData(obj, 'folder', new Date().toLocaleString());
@@ -1726,7 +1855,7 @@ function seasonBanner() {
   if (next) chips += `<span class="bnchip dim">Next: ${esc(next.s.n)} in ${bannerDays(next.t)} days</span>`;
   // your own picture (nw-site/banners/<season>.webp, e.g. winter.webp or none.webp) goes over the drawn scene; if the file isn't there it quietly removes itself
   const pic = `<img class="bnimg" src="banners/${key}.webp" alt="" loading="lazy" onerror="this.remove()">`;
-  return `<div class="banner bn-${key}${bannerFirstVisit() ? ' bnwelcome' : ''}">${bannerScene(key)}${pic}${closeRing1()}${closeRing()}<div class="bntext">
+  return `<div class="banner bn-${key}${bannerFirstVisit() ? ' bnwelcome' : ''}${timerRingsHTML() ? ' hasrings' : ''}">${bannerScene(key)}${pic}${timerRingsHTML()}<div class="bntext">
     <span class="bnkick">${cur ? 'Seasonal look' : 'Season 10'}</span>
     <h2 class="bntitle">${esc(title)}</h2>
     <p class="bnline">${esc(line)}</p>
@@ -1734,20 +1863,13 @@ function seasonBanner() {
   </div></div>`;
 }
 
-//This is where the dates/times are edited for each countdown ring
+// Countdown rings: set them up in Admin > Timers (timers.js). These are shared time helpers.
 const DAY_MS = 864e5;
 const HOUR_MS = 60 * 60 * 1000;
-//const DAY_MS = 24 * HOUR_MS;
-const now = Date.now(); //CURRENT DATE
-const start = Date.UTC(2026, 11, 1); // from now
-const start1 = Date.UTC(2026, 11, 1); // from now
-const SERVER_OPEN_AT= Date.UTC(2027, 1, 1); //Azoth Servers Open
-const PLAYTEST2_AT = Date.UTC(2026, 11, 4, 14); // Playtest 2opening
-// Playtest 2 ending: after PLAYTEST2_AT the ring counts down to this instead ("Until Playtest Ends"), then shows "Over".
-// Date.UTC(year, month - 1, day, hour) in UTC (Irish winter time). 5 days after the start = 9 December, 14:00.
-const PLAYTEST2_END_AT = Date.UTC(2026, 11, 9, 14);
+const now = Date.now(); // when the page was opened
+const start = Date.UTC(2026, 11, 1);
 
-//This is for local time format
+// A date and time in the visitor's own time, e.g. "4 Dec 2026, 14:00 GMT"
 const formatLocalDateTime = timestamp =>
   new Intl.DateTimeFormat(undefined, {
     year: 'numeric',
@@ -1758,39 +1880,6 @@ const formatLocalDateTime = timestamp =>
     timeZoneName: 'short'
   }).format(new Date(timestamp));
 
-
-/* ---------- Azoth Server Opencountdown ring (top right of the home banner) ---------- */
-// Ring that empties from Nighthaven's release (13 Oct 2025) to the servers closing (31 Jan 2027).
-function closeRing() {
-  const remaining = Math.max(0, SERVER_OPEN_AT - now);
-  const days = Math.ceil(remaining / DAY_MS);
-  const hours = Math.floor((remaining % DAY_MS) / HOUR_MS);
-  const countdown = days > 0 ? `${days}d ${hours}h` : `${Math.ceil(remaining / HOUR_MS)}h`;
-  const frac = Math.min(1, Math.max(0, (SERVER_OPEN_AT - now) / (SERVER_OPEN_AT - start))
-  );
-  const r = 33;
-  const c = 2 * Math.PI * r;
-  return `<div class="closering" title="New World: Azoth Project - Servers Open 1 February 2027"><svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="${r}" class="cr-bg"/><circle cx="36" cy="36" r="${r}" class="cr-fg" stroke-dasharray="${(c * frac).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 36 36)"/></svg><div class="cr-txt"><b>${countdown}</b></div><div class="cr-cap">\n Until Azoth Servers<br>Go Live<br></div></div>`;
-}
-/* ---------- Azoth Playtest countdown ring (top right of the home banner) ---------- */
-// Ring that empties from Start of December to playtest start.
-function closeRing1() {
-  // which countdown: to the start, then to the end, then finished
-  const live = now >= PLAYTEST2_AT,
-    over = now >= PLAYTEST2_END_AT;
-  const target = live ? PLAYTEST2_END_AT : PLAYTEST2_AT, // the time being counted down to
-    from = live ? PLAYTEST2_AT : start1; // the ring is full at this time and empty at target
-  const caption = over ? 'Playtest 2<br>Has Ended' : live ? 'Until Playtest<br>Ends' : 'Until Playtest<br>Goes Live';
-  const remaining = Math.max(0, target - now);
-  const days = Math.floor(remaining / DAY_MS);
-  const hours = Math.floor((remaining % DAY_MS) / HOUR_MS);
-  const countdown = over ? 'Over' : days > 0 ? `${days}d ${hours}h` : `${Math.ceil(remaining / HOUR_MS)}h`;
-  const frac = Math.min(1, Math.max(0, (target - now) / (target - from))
-  );
-  const r1 = 33;
-  const c1 = 2 * Math.PI * r1;
-  return `<div class="closering1" title="Azoth Playtest 2: ${esc(formatLocalDateTime(PLAYTEST2_AT))} to ${esc(formatLocalDateTime(PLAYTEST2_END_AT))}"><svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="${r1}" class="cr1-bg"/><circle cx="36" cy="36" r="${r1}" class="cr1-fg" stroke-dasharray="${(c1 * frac).toFixed(1)} ${c1.toFixed(1)}" transform="rotate(-90 36 36)"/></svg><div class="cr1-txt"><b>${countdown}</b></div><div class="cr1-cap">${caption}</div></div>`;
-}
 // True only the first time the home page is shown in this browser tab, so the banner fades in once.
 function bannerFirstVisit() {
   try {
@@ -1842,28 +1931,6 @@ function weaponPic(tag) {
 }
 
 function homeHero() {
-   const now = Date.now();
-  const serverRemaining = Math.max(0, SERVER_OPEN_AT - now);
-  const playtestRemaining = Math.max(0, PLAYTEST2_AT - now);
-
-  const formatRemaining = remaining => {
-    if (remaining <= DAY_MS) {
-      const hours = Math.ceil(remaining / HOUR_MS);
-      return `${hours} hour${hours === 1 ? '' : 's'}`;
-    }
-    const days = Math.ceil(remaining / DAY_MS);
-    return `${days} day${days === 1 ? '' : 's'}`;
-  };
-
-  const end = serverRemaining > 0
-    ? `Servers open in ${formatRemaining(serverRemaining)}.`
-    : 'The servers are open.';
-
-  const playtest = playtestRemaining > 0
-    ? `Playtest 2 starts on 4 December 2026, in ${formatRemaining(playtestRemaining)}.`
-    : now < PLAYTEST2_END_AT
-      ? `Playtest 2 is live now, until ${formatLocalDateTime(PLAYTEST2_END_AT)} (${formatRemaining(PLAYTEST2_END_AT - now)} left).`
-      : 'Playtest 2 has ended.';
   const again = recent
     .filter(entry => NAMES[entry] && entry !== ((typeof SITE !== 'undefined' && SITE.start) || 'New World Home'))
     .slice(0, 5);
@@ -1871,13 +1938,14 @@ function homeHero() {
     ${seasonBanner()}
     <h1>Azoth Vault</h1>
     <p class="sub">Builds, bosses, raids and gear for Season 10, worked out from the game's own data.</p>
-    <p class="end">${end}</p>
-    <p class="end">${playtest}</p>
+    ${timerLines()}
     <div class="tools">
       <button class="tool" data-view="items">${ui('items', 'ti')}<b>Find an item</b><span>Search every weapon, armour piece and perk.</span></button>
       <button class="tool" data-view="gear">${ui('gear', 'ti')}<b>Build a loadout</b><span>Plan gear, perks and attributes, then share it.</span></button>
       <button class="tool" data-view="calc">${ui('calc', 'ti')}<b>Work out damage</b><span>Real hits and health for your build, against raid bosses too.</span></button>
       <button class="tool" data-view="craft">${ui('recipe', 'ti')}<b>Look up a recipe</b><span>Every recipe, with a shopping list.</span></button>
+      <button class="tool maptile" data-view="map"><b>Map of Aeternum</b><span>Where to find ores, named monsters, places and chests, with coordinates you can search.</span></button>
+      ${curSeason() && curSeason().front ? `<button class="tool seasontile" data-note="${esc(curSeason().front)}"><b>Current season: ${esc(curSeason().name)}</b><span>What changed this season: patch notes, sets, sockets and more (${curSeason().count} pages, also under Current season in the menu).</span></button>` : ''}
     </div>
     <section class="annc" id="annc" aria-label="Announcements from our Discord" hidden></section>
     ${again.length ? `<p class="again">Carry on reading: ${again.map(entry => `<a href="#" data-note="${esc(entry)}">${esc(label(entry))}</a>`).join('')}</p>` : ''}
@@ -2047,7 +2115,8 @@ function routeHash(text) {
       'feedback',
       'editor',
       'changelog',
-      'tslevel'
+      'tslevel',
+      'map'
     ].includes(text)
   ) {
     openView(text, false);
@@ -2247,6 +2316,8 @@ function openView(value, push = true) {
                               ? viewChangelog()
                               : value === 'tslevel'
                                 ? viewTS()
+                                : value === 'map'
+                                  ? viewMap()
                                 : viewBosses();
   if (value === 'items') itemsEvents();
   if (value === 'calc') calcEvents();
@@ -2260,6 +2331,7 @@ function openView(value, push = true) {
   if (value === 'feedback') feedbackEvents();
   if (value === 'editor') editorEvents();
   if (value === 'tslevel') tsEvents();
+  if (value === 'map') mapEvents();
   if (!same) window.scrollTo(0, 0);
   navWrite('#' + value, { kind: 'view', v: value }, push);
   const checkbox = document.getElementById('clearf');
@@ -4016,7 +4088,7 @@ function resolveBis(txt) {
     11. My loadouts + webhooks . viewMyLo, hookApi, postToMyDiscord
    Data: G = the loadout being edited (saved to localStorage as nw_gear), PERKS = gear_perks.json,
          POOLS = perk_pools.json, ITEMDB = items.json, TREES = trees.json.
-   Last edited: 2026/12/07 19:14 - "Suggest this as an update" in the builder (editors): writes the loadout back into the build note's Full loadout, Abilities, Skill trees and Attributes tables and opens the change form (noteWithLoadout, swapNoteTable; G.from remembers the build). Before that, 2026/12/07 18:58 - a build taken off the site no longer shows in the builder's preset list (gear_presets.json copy skipped). Before that, 2026/12/07 18:32 - the builder's Clear button puts attributes back to 5 (it set them to 0, which showed -25 / 500). Before that, 2026/12/07 18:26 - attributes never go below 5 each and the points total never shows below 0 (attrPts / fixAttrPts; old saves with 0s are fixed when loaded). Before that, 2026/12/03 20:49 - Admin > Discord bot > 3. Home page announcements: working or why not, recent posts with Publish / Remove / Undo, an "Only posts I publish" / "Every post except removed" switch, and Check now (annStatusHTML, loadAnnStatus; helper Version 27). Before that, 2026/12/03 16:30 - Admin > Discord bot: pick the announcements channel for the home page (saved with the other bot channels). Before that, 2026/12/03 13:55 - gems: the gem box in a slot shows the stone, effect and what it does (gemLine); slot cards show the stone with hover text; the picker shows each gem's stone and runeglass; gem pictures show (they were filed under the long game names). Before that, 2026/12/02 21:52 - a shield artifact counts as an armour artifact (not a weapon one). Before that, 2026/12/02 13:32 - skill trees: passives also open from an ability or child ability in the row above. Before that, 2026/12/02 13:28 - a primary ability opens from any pick in the row above (a passive counts); its child abilities still only open from their own line. Before that, 2026/12/02 13:09 - floating passives also open from an ability line that reaches their row (or lower). Before that, 2026/12/02 13:05 - two kinds of node: abilities open from ability lines, passives from passives, line nodes need their whole line. Before that, 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 2026/12/01 11:30 - gem names without the extra word, so every item's full gem list shows (jewellery had only Calming and Lucky). Before that, 2026/12/01 11:05 - restored the 30 Nov changes lost in a test-copy send (any-item search, Drop / Crafted tags, skill tree lines, quick filter, popup fixes) and kept your attribute edits (start at 5). Before that, 2026/11/30 16:55 - item search lists every item for the slot (plain drops and crafted gear too, e.g. Gorgon's Rapier); closing the popup no longer runs an item change twice; Drop / Crafted tag on the gear-score buttons; skill tree lines join the nearest earlier node in the chain (treeLineFrom); a quick filter unselects the gear-score buttons; the slot popup and option lists stay open while the Site editor edits them. Before that, 29 Nov 2026 - quick filter buttons in the item popup and Admin > Site editor tab (siteedit.js); skill tree lines from the game data (nodeReq); attributes in steps of 1; jewellery gems without runeglass; any skill charm on armour and jewellery; World drop 2 or 3 fixed perks; word search in the picker; simpler builder (tabs, slot cards, a popup under each card, plain items by gear score, 1-3 fixed perks on plain drops); 5-slot rule, Season 10 vs pre-Nighthaven gear, no duplicate perks, per-item perk lists (perk_pools.json); tidied and commented.
+   Last edited: 2026/12/11 20:24 - the map page opens from a link like the other tool pages. Before that, 2026/12/11 20:08 - Admin > Timers tab (timers.js): up to 4 countdown rings for the home page. Before that, 2026/12/11 18:44 - Admin > Map data tab (mapdata.js): the map's master list and your additions sheet. Before that, 2026/12/07 19:14 - "Suggest this as an update" in the builder (editors): writes the loadout back into the build note's Full loadout, Abilities, Skill trees and Attributes tables and opens the change form (noteWithLoadout, swapNoteTable; G.from remembers the build). Before that, 2026/12/07 18:58 - a build taken off the site no longer shows in the builder's preset list (gear_presets.json copy skipped). Before that, 2026/12/07 18:32 - the builder's Clear button puts attributes back to 5 (it set them to 0, which showed -25 / 500). Before that, 2026/12/07 18:26 - attributes never go below 5 each and the points total never shows below 0 (attrPts / fixAttrPts; old saves with 0s are fixed when loaded). Before that, 2026/12/03 20:49 - Admin > Discord bot > 3. Home page announcements: working or why not, recent posts with Publish / Remove / Undo, an "Only posts I publish" / "Every post except removed" switch, and Check now (annStatusHTML, loadAnnStatus; helper Version 27). Before that, 2026/12/03 16:30 - Admin > Discord bot: pick the announcements channel for the home page (saved with the other bot channels). Before that, 2026/12/03 13:55 - gems: the gem box in a slot shows the stone, effect and what it does (gemLine); slot cards show the stone with hover text; the picker shows each gem's stone and runeglass; gem pictures show (they were filed under the long game names). Before that, 2026/12/02 21:52 - a shield artifact counts as an armour artifact (not a weapon one). Before that, 2026/12/02 13:32 - skill trees: passives also open from an ability or child ability in the row above. Before that, 2026/12/02 13:28 - a primary ability opens from any pick in the row above (a passive counts); its child abilities still only open from their own line. Before that, 2026/12/02 13:09 - floating passives also open from an ability line that reaches their row (or lower). Before that, 2026/12/02 13:05 - two kinds of node: abilities open from ability lines, passives from passives, line nodes need their whole line. Before that, 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 2026/12/01 11:30 - gem names without the extra word, so every item's full gem list shows (jewellery had only Calming and Lucky). Before that, 2026/12/01 11:05 - restored the 30 Nov changes lost in a test-copy send (any-item search, Drop / Crafted tags, skill tree lines, quick filter, popup fixes) and kept your attribute edits (start at 5). Before that, 2026/11/30 16:55 - item search lists every item for the slot (plain drops and crafted gear too, e.g. Gorgon's Rapier); closing the popup no longer runs an item change twice; Drop / Crafted tag on the gear-score buttons; skill tree lines join the nearest earlier node in the chain (treeLineFrom); a quick filter unselects the gear-score buttons; the slot popup and option lists stay open while the Site editor edits them. Before that, 29 Nov 2026 - quick filter buttons in the item popup and Admin > Site editor tab (siteedit.js); skill tree lines from the game data (nodeReq); attributes in steps of 1; jewellery gems without runeglass; any skill charm on armour and jewellery; World drop 2 or 3 fixed perks; word search in the picker; simpler builder (tabs, slot cards, a popup under each card, plain items by gear score, 1-3 fixed perks on plain drops); 5-slot rule, Season 10 vs pre-Nighthaven gear, no duplicate perks, per-item perk lists (perk_pools.json); tidied and commented.
    ===================================================================================================== */
 
 /* ---------------- DATA KEYS (the game data uses one-letter keys to keep files small) ----------------
@@ -7396,7 +7468,8 @@ function handleAuthHash(text) {
         'trophyplanner',
         'favs',
         'feedback',
-        'editor'
+        'editor',
+        'map'
       ].includes(after)
     )
       openView(after, false);
@@ -8212,7 +8285,7 @@ let SUBS = null,
 /* ---- admin tab bar: grouped, and the owner can rearrange it (saved in this browser) ---- */
 const ADM_DEFAULT = [
   { name: 'Community', tabs: ['subs', 'published', 'comments', 'feedback'] },
-  { name: 'Site content', tabs: ['updates', 'suggest', 'editors', 'siteedit'] },
+  { name: 'Site content', tabs: ['updates', 'suggest', 'editors', 'siteedit', 'mapdata', 'timers'] },
   { name: 'Discord', tabs: ['bot', 'live', 'automod', 'advanced', 'roles'] },
   { name: 'Running the site', tabs: ['status', 'helper', 'security'] }
 ];
@@ -8489,6 +8562,8 @@ function viewReview() {
     );
   if (helper && typeof talkModHTML === 'function') tabs.push(['comments', '&#128488; Comments']);
   if (helper && typeof siteEditHTML === 'function') tabs.push(['siteedit', '&#128396; Site editor']);
+  if (helper && typeof mapDataHTML === 'function') tabs.push(['mapdata', '&#128506; Map data']);
+  if (helper && typeof timersHTML === 'function') tabs.push(['timers', '&#9201; Timers']);
   if (helper && typeof secHTML === 'function')
     tabs.push([
       'security',
@@ -8527,6 +8602,8 @@ function viewReview() {
   if (ADMTAB === 'status') body = statusView();
   if (ADMTAB === 'security') body = secHTML();
   if (ADMTAB === 'siteedit') body = siteEditHTML();
+  if (ADMTAB === 'mapdata') body = mapDataHTML();
+  if (ADMTAB === 'timers') body = timersHTML();
   if (ADMTAB === 'comments') body = talkModHTML();
   if (ADMTAB === 'automod') body = automodView();
   if (ADMTAB === 'advanced') body = advView();
@@ -8596,6 +8673,8 @@ function reviewEvents() {
   if (ADMTAB === 'feedback' && typeof fbAdminEvents === 'function') fbAdminEvents();
   if (ADMTAB === 'security' && typeof secEvents === 'function') secEvents();
   if (ADMTAB === 'siteedit' && typeof siteEditEvents === 'function') siteEditEvents();
+  if (ADMTAB === 'mapdata' && typeof mapDataEvents === 'function') mapDataEvents();
+  if (ADMTAB === 'timers' && typeof timersEvents === 'function') timersEvents();
   if (ADMTAB === 'comments' && typeof talkModEvents === 'function') talkModEvents();
   if ((ADMTAB === 'updates' || ADMTAB === 'editors') && typeof edAdminEvents === 'function') edAdminEvents();
   if (ADMTAB === 'suggest' && typeof editorEvents === 'function') editorEvents();
@@ -9689,7 +9768,7 @@ addEventListener('resize', () => pickClose());
    custom.js - owner-only site customising: colours and logo (applySite), page edits and addenda,
    drafts that you publish in one go, and where those edits are stored (database mode or GitHub mode).
    Visitors only ever read; writing needs the owner login.
-   Last edited: 2026/12/07 19:11 - a renamed page (overrides/<old> with renamedTo) still opens from its old name (NAMES alias). Before that, 2026/12/07 18:58 - removed pages are listed in REMOVED_PAGES for the builder presets and favourites. Before that, 2026/12/07 18:55 - pages marked removed in custom.json (overrides/<page> with removed: true) are left out of the site (injectCustom). Before that, 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 29 Nov 2026 - tidied layout and added notes.
+   Last edited: 2026/12/11 16:19 - applySite re-applies the header settings (logo, subtitle) after redrawing the site name. Before that, 2026/12/07 19:11 - a renamed page (overrides/<old> with renamedTo) still opens from its old name (NAMES alias). Before that, 2026/12/07 18:58 - removed pages are listed in REMOVED_PAGES for the builder presets and favourites. Before that, 2026/12/07 18:55 - pages marked removed in custom.json (overrides/<page> with removed: true) are left out of the site (injectCustom). Before that, 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 29 Nov 2026 - tidied layout and added notes.
    ===================================================================================================== */
 
 let CDB = null,
@@ -9911,6 +9990,7 @@ function applySite() {
       (t === DEFAULT_SITE.brand ? ' <small>Season 10 Nighthaven</small>' : '') +
       `<span class="sstag" id="sstag">${esc(window.NWSEASON ? NWSEASON.n : '')}</span>`;
   }
+  if (typeof applyHeader === 'function') applyHeader(); // put the header logo / subtitle back after redrawing the name
 }
 // Save the owner site settings.
 async function saveSite(next) {
@@ -11739,7 +11819,9 @@ function trophyEvents() {
 /* =====================================================================================================
    favs.js - Favourites: folders of saved items, recipes, pages and builds, stored per Discord user on
    the helper worker (favApi). favBtn() draws the star button used on other pages.
-   Last edited: 2026/12/07 18:58 - a saved page that was taken off the site says so. Before that, 2026/12/03 13:57 - gems listed on an item show their stone and what they do when you point at them (gemTip); their pictures now show. Before that, 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 29 Nov 2026 - tidied layout and added notes.
+   Last edited: 2026/12/11 22:55 - map routes in favourites (t:'route', with the stops n / pts / layers from mapRouteEntry):
+     a Map routes section, cards that draw the run on the map pictures (mapRouteThumb), Open on the map and Download picture.
+     Before that, 2026/12/07 18:58 - a saved page that was taken off the site says so. Before that, 2026/12/03 13:57 - gems listed on an item show their stone and what they do when you point at them (gemTip); their pictures now show. Before that, 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 29 Nov 2026 - tidied layout and added notes.
    ===================================================================================================== */
 
 let FAV = { folders: [] },
@@ -11771,9 +11853,10 @@ const FAV_UI = [
   'home',
   'page',
   'admin',
-  'mypages'
+  'mypages',
+  'map'
 ];
-const FAV_T = { item: 'Item', gear: 'Gear', abil: 'Abilities', recipe: 'Recipe', note: 'Page' };
+const FAV_T = { item: 'Item', gear: 'Gear', abil: 'Abilities', recipe: 'Recipe', note: 'Page', route: 'Map route' };
 /* gear goes in slots, one thing per slot (two for weapons); recipes and pages can hold as many as you like */
 const FAV_SLOTS = [
   'Weapon 1',
@@ -11804,6 +11887,7 @@ const FAV_SECT = [
   ['Abilities', x => x.t === 'abil'],
   ['Recipes', x => x.t === 'recipe'],
   ['Builds and pages', x => x.t === 'note'],
+  ['Map routes', x => x.t === 'route'],
   ['Other items', x => x.t === 'item' && !x.s]
 ];
 // Readable slot name.
@@ -12203,6 +12287,15 @@ function favLookup(perk) {
       }
     };
   }
+  if (perk.t === 'route') {
+    const r = perk.pts ? perk : { ...perk, ...(typeof mapRouteEntry === 'function' ? mapRouteEntry(perk.id) : {}) };
+    return {
+      name: r.n || 'Map route',
+      icon: size => favIcon('ui:map', size),
+      meta: r.pts ? `${r.pts.length} stops` + (typeof mrtLen === 'function' ? ' · ' + mrtLen(r.pts) : '') : '',
+      open: () => typeof mapOpenRoute === 'function' && mapOpenRoute(r)
+    };
+  }
   if (perk.t === 'abil')
     return {
       name: perk.w + ' abilities',
@@ -12419,7 +12512,7 @@ function favPick(type, id) {
     loadCrafting();
   const L = favLookup({ t: type, id });
   const isBuild = type === 'note' && favHasLoadout(id);
-  const main = () => ({ t: type, id, s: type === 'item' ? favItemSlot(id) : '' });
+  const main = () => ({ t: type, id, s: type === 'item' ? favItemSlot(id) : '', ...(type === 'route' && typeof mapRouteEntry === 'function' ? mapRouteEntry(id) : {}) });
   let withGear = isBuild;
   const entries = () => [main(), ...(withGear ? favBuildEntries(id) : [])];
   const list = () =>
@@ -12667,6 +12760,8 @@ function viewFavs() {
                   .join('')}</div>`
               : ''
           }${x.ch ? `<div class="dimtx tiny">Charm: ${esc(x.ch)}</div>` : ''}`
+        : x.t === 'route'
+          ? `<canvas class="favrt" width="320" height="180" data-favrt="${esc(key)}" aria-label="Picture of the route"></canvas><div class="lbtns"><button class="mini" data-favrtpic="${esc(key)}">Download picture</button></div>`
         : x.t === 'abil'
           ? `<div class="iperks">${x.a.map(entry => `<span>${typeof icoFor === 'function' && icoFor(entry, x.w) ? `<img class="ico" src="${icoFor(entry, x.w)}" alt="">` : ''}${esc(entry)}</span>`).join('')}</div>`
           : '';
@@ -12744,6 +12839,12 @@ function favsEvents() {
   const f = FAVSEL && favFolder(FAVSEL);
   if (!f) return;
   const find = key => f.items.find(item => item.t + '|' + item.id === key);
+  // map route cards: draw each run on the map pictures (maproute.js)
+  if (typeof mapRouteThumb === 'function')
+    main.querySelectorAll('[data-favrt]').forEach(cv => {
+      const x = find(cv.dataset.favrt);
+      if (x && x.pts) mapRouteThumb(cv, x.pts);
+    });
   const element2 = document.getElementById('faveditbox');
   document.getElementById('favedit').onclick = () => {
     element2.hidden = !element2.hidden;
@@ -12798,6 +12899,14 @@ function favsEvents() {
       if (!S || !S.craft) return;
       if (S.craft.id && CR && CR.byId[S.craft.id]) favOpenRecipe(S.craft.id);
       else craftItemByName(S.craft.name || '');
+      return;
+    }
+    const rtpic = event.target.closest('[data-favrtpic]');
+    if (rtpic) {
+      // a saved map route: open it on the map and download its picture
+      event.stopPropagation();
+      const x = find(rtpic.dataset.favrtpic);
+      if (x && typeof mapOpenRoute === 'function') mapOpenRoute(x, { picture: true });
       return;
     }
     const element5 = event.target.closest('[data-favfind]');
@@ -16033,6 +16142,1690 @@ function seQuickHTML(kind, id, path) {
   return `<div class="ipl">Quick filters</div><div class="qfbtns">${fs.map(entry => `<button type="button" class="chip ${open === entry.id ? 'on' : ''}" data-qf="${esc(entry.id)}">${esc(entry.label)}</button>`).join('')}</div>${list}`;
 }
 
+/* =====================================================================================================
+   mapdata.js - Admin > Map data (owner only): the map's master list and your additions sheet.
+   - Master list: every named monster, point of interest, glyph, lore page, ore and chest with its coordinates,
+     made from the game data by build-map-places.py (map/layers.json and map/layers/*.json, one file per marker group).
+     Read-only here: search, filter, download.
+   - Your additions: rows you add on top. Action "add" puts something new on the map (a quest-only named, an Azoth
+     change ...), "fix" changes an entry from the master list, "hide" leaves one off. Fix and hide match a Place key
+     (Game ID@x,y = one exact place) or a plain Game ID (every place with that ID, e.g. all spawns of one named).
+     Saved with the site's other owner edits (custom.json, key site/mapadd) through the helper's setdocs action,
+     which only the owner can call. Everything shown is escaped (esc), and rows are checked before saving.
+   Coordinates are metres: x = east, y = north, 0 to 14,336 (the game's own system).
+   Main names: MAPD (state), mapDataHTML / mapDataEvents (the tab), mapAddCheck (row checks), mapCSV (downloads).
+   Last edited: 2026/12/11 21:11 - the master list is read from the map's group files (map/layers.json + map/layers/*.json, about
+     223,000 places in 39 groups) instead of the old places.json; Type = the group name. Before that, 2026/12/11 18:44 - new.
+   ===================================================================================================== */
+const MAP_SIZE = 14336;
+const MAP_TYPES = ['Named monster', 'NPC', 'Point of interest', 'Lore page', 'Fishing spot', 'Glyph', 'Ore', 'Chest', 'Monster camp', 'Other'];
+const MAP_ACTIONS = { add: 'Add new', fix: 'Fix an entry', hide: 'Hide an entry' };
+const MAP_PAGE = 50;
+let MAPD = { rows: null, made: '', err: '', q: '', type: '', terr: '', page: 0, add: null, addErr: '', saving: false, dirty: false };
+
+// Load the master list (map/places.json) and your saved additions (owner only).
+async function mapDataLoad() {
+  MAPD.err = '';
+  try {
+    const index = await (await fetch('map/layers.json', { cache: 'no-cache' })).json();
+    const groups = await Promise.all(
+      index.layers.map(l =>
+        fetch('map/layers/' + l.k + '.json', { cache: 'no-cache' })
+          .then(r => r.json())
+          .then(d => d.rows.map(([name, details, territory, x, y, id]) => ({ type: l.n, name, details, territory, x, y, id, source: l.section, key: id + '@' + x + ',' + y })))
+      )
+    );
+    MAPD.rows = groups.flat();
+    MAPD.made = index.made || '';
+  } catch (error) {
+    MAPD.rows = [];
+    MAPD.err = "Couldn't load the map's group files (map/layers.json). Run build-map-places.py in the new-world-tools folder.";
+  }
+  try {
+    const docs = (await ownerApi('getcustom')).docs || {};
+    MAPD.add = ((docs['site/mapadd'] || {}).rows || []).map(r => ({ ...r }));
+  } catch (error) {
+    MAPD.add = [];
+    MAPD.addErr = "Couldn't load your additions: " + error.message;
+  }
+  if (current && current.v === 'admin' && ADMTAB === 'mapdata') openView('admin', false);
+}
+// Rows of the master list that match the search, type and territory.
+function mapFiltered() {
+  const q = MAPD.q.trim().toLowerCase();
+  return (MAPD.rows || []).filter(
+    r =>
+      (!MAPD.type || r.type === MAPD.type) &&
+      (!MAPD.terr || r.territory === MAPD.terr) &&
+      (!q || (r.name + ' ' + r.details + ' ' + r.id + ' ' + r.territory).toLowerCase().includes(q))
+  );
+}
+// Check one additions row. Returns a list of problems (empty = fine).
+function mapAddCheck(r, ids) {
+  const bad = [];
+  if (!MAP_ACTIONS[r.a]) bad.push('pick an action');
+  const num = v => v !== '' && v != null && isFinite(+v) && +v >= 0 && +v <= MAP_SIZE;
+  if (r.a === 'add') {
+    if (!MAP_TYPES.includes(r.type)) bad.push('pick a type');
+    if (!String(r.name || '').trim()) bad.push('needs a name');
+    if (!num(r.x) || !num(r.y)) bad.push('x and y must be numbers from 0 to ' + MAP_SIZE);
+  } else if (r.a === 'fix' || r.a === 'hide') {
+    if (!String(r.id || '').trim()) bad.push('needs a Place key or Game ID');
+    else if (ids && !ids.has(r.id)) bad.push('no place with that key or Game ID in the master list');
+    if (r.a === 'fix' && (r.x !== '' || r.y !== '') && (!num(r.x) || !num(r.y))) bad.push('x and y must be numbers from 0 to ' + MAP_SIZE);
+  }
+  if (String(r.name || '').length > 80 || String(r.details || '').length > 120 || String(r.note || '').length > 200) bad.push('text too long');
+  return bad;
+}
+// A CSV file the user can open in Excel (quotes doubled, every cell quoted).
+function mapCSV(head, rows, file) {
+  const cell = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+  const text = '﻿' + [head, ...rows].map(r => r.map(cell).join(',')).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
+  a.download = file;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => (URL.revokeObjectURL(a.href), a.remove()), 500);
+}
+// The tab.
+function mapDataHTML() {
+  if (MAPD.rows === null) {
+    mapDataLoad();
+    return '<p class="dimtx">Loading the map data&hellip;</p>';
+  }
+  const all = MAPD.rows,
+    list = mapFiltered(),
+    pages = Math.max(1, Math.ceil(list.length / MAP_PAGE));
+  MAPD.page = Math.min(MAPD.page, pages - 1);
+  const shown = list.slice(MAPD.page * MAP_PAGE, (MAPD.page + 1) * MAP_PAGE);
+  const counts = {};
+  all.forEach(r => (counts[r.type] = (counts[r.type] || 0) + 1));
+  const terrs = [...new Set(all.map(r => r.territory).filter(Boolean))].sort();
+  const chip = (v, l) => `<button class="chip ${MAPD.type === v ? 'on' : ''}" data-mdtype="${esc(v)}">${l}</button>`;
+  const ids = new Set(all.flatMap(r => [r.id, r.key])); // fix/hide may name one place (key) or every place with a Game ID
+  const add = MAPD.add || [];
+  const sum = { add: 0, fix: 0, hide: 0 };
+  add.forEach(r => sum[r.a] != null && sum[r.a]++);
+  const opt = (list2, v) => list2.map(([k, l]) => `<option value="${esc(k)}" ${k === v ? 'selected' : ''}>${esc(l)}</option>`).join('');
+  return `<p class="dimtx">The map's master list is made from the game data (${esc(MAPD.made || 'date unknown')}), so it's never edited here: anything you add, fix or hide goes in <b>Your additions</b> below, which is applied on top. Coordinates are metres, x = east and y = north, 0 to ${MAP_SIZE.toLocaleString('en')}.</p>
+  ${MAPD.err ? `<p class="bad">${esc(MAPD.err)}</p>` : ''}
+  <h2>Master list <span class="dimtx">${all.length.toLocaleString('en')} places</span></h2>
+  <div class="presetbar">${chip('', 'All')}${Object.keys(counts).sort().map(k => chip(k, esc(k) + ' <span class="dimtx">' + counts[k].toLocaleString('en') + '</span>')).join('')}</div>
+  <div class="mdbar"><input id="mdq" class="isearch" placeholder="Search names, details, Game IDs" value="${esc(MAPD.q)}" autocomplete="off">
+    <select id="mdterr" class="pk"><option value="">Every territory</option>${terrs.map(t => `<option ${t === MAPD.terr ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>
+    <button class="mini" id="mdcsv">&#11015; Download these ${list.length.toLocaleString('en')} as CSV</button></div>
+  <div class="tw"><table class="mdtable"><thead><tr><th>Type</th><th>Name</th><th>Details</th><th>Territory</th><th class="r">X</th><th class="r">Y</th><th>Game ID</th><th></th></tr></thead><tbody>
+  ${shown.map(r => `<tr><td>${esc(r.type)}</td><td>${esc(r.name)}</td><td class="dimtx">${esc(r.details)}</td><td>${esc(r.territory || '-')}</td><td class="r">${r.x}</td><td class="r">${r.y}</td><td class="dimtx tiny">${esc(r.id)}</td>
+    <td class="nowrap"><button class="mini" data-mdfix="${esc(r.key)}" title="Add a row below to change this entry">Fix</button><button class="mini" data-mdhide="${esc(r.key)}" title="Add a row below to leave this entry off the map">Hide</button></td></tr>`).join('') || '<tr><td colspan="8" class="dimtx">Nothing matches.</td></tr>'}
+  </tbody></table></div>
+  <div class="presetbar"><button class="mini" data-mdpage="-1" ${MAPD.page ? '' : 'disabled'}>&larr; Previous</button><span class="dimtx">Page ${MAPD.page + 1} of ${pages}</span><button class="mini" data-mdpage="1" ${MAPD.page + 1 < pages ? '' : 'disabled'}>Next &rarr;</button></div>
+  <h2>Your additions <span class="dimtx">${sum.add} new, ${sum.fix} fixed, ${sum.hide} hidden</span></h2>
+  <p class="dimtx">Add what the game data misses, fix an entry (fill in only what changes; blank keeps the game's value) or hide one. <b>Fix</b> and <b>Hide</b> in the list fill in that exact place's key; type a plain Game ID instead to change every place with that ID. Press <b>Save</b> to keep your changes; they're checked first.</p>
+  ${MAPD.addErr ? `<p class="bad">${esc(MAPD.addErr)}</p>` : ''}
+  <div class="tw"><table class="mdtable mdadd"><thead><tr><th>Action</th><th>Type</th><th>Name</th><th>Details</th><th>Territory</th><th>X</th><th>Y</th><th>Place key or Game ID</th><th>Note</th><th></th></tr></thead><tbody>
+  ${add.map((r, i) => {
+    const bad = mapAddCheck(r, ids);
+    return `<tr class="${bad.length ? 'mdbad' : ''}"><td><select class="pk" data-mdf="a" data-mdi="${i}">${opt(Object.entries(MAP_ACTIONS), r.a)}</select></td>
+      <td><select class="pk" data-mdf="type" data-mdi="${i}"><option value=""></option>${opt(MAP_TYPES.map(t => [t, t]), r.type)}</select></td>
+      ${['name', 'details', 'territory'].map(f => `<td><input class="pk" data-mdf="${f}" data-mdi="${i}" value="${esc(r[f] || '')}" maxlength="${f === 'details' ? 120 : 80}"></td>`).join('')}
+      ${['x', 'y'].map(f => `<td><input class="pk mdnum" data-mdf="${f}" data-mdi="${i}" value="${esc(r[f] == null ? '' : r[f])}" inputmode="decimal"></td>`).join('')}
+      <td><input class="pk" data-mdf="id" data-mdi="${i}" value="${esc(r.id || '')}" maxlength="120"></td>
+      <td><input class="pk" data-mdf="note" data-mdi="${i}" value="${esc(r.note || '')}" maxlength="200" placeholder="Why"></td>
+      <td><button class="mini" data-mddel="${i}" title="Remove this row">&times;</button></td></tr>
+      ${bad.length ? `<tr class="mdbadmsg"><td colspan="10">&#9888; Row ${i + 1}: ${esc(bad.join('; '))}</td></tr>` : ''}`;
+  }).join('') || '<tr><td colspan="10" class="dimtx">No additions yet.</td></tr>'}
+  </tbody></table></div>
+  <div class="lbtns"><button class="mini" id="mdnew">&#65291; Add a row</button><button class="mini go" id="mdsave" ${MAPD.saving ? 'disabled' : ''}>${MAPD.saving ? 'Saving&hellip;' : MAPD.dirty ? 'Save (unsaved changes)' : 'Save'}</button><button class="mini" id="mdaddcsv">&#11015; Download additions as CSV</button></div>`;
+}
+// Wire up the tab.
+function mapDataEvents() {
+  const main = document.getElementById('main');
+  const redraw = () => openView('admin', false);
+  main.querySelectorAll('[data-mdtype]').forEach(b => (b.onclick = () => ((MAPD.type = b.dataset.mdtype), (MAPD.page = 0), redraw())));
+  main.querySelectorAll('[data-mdpage]').forEach(b => (b.onclick = () => ((MAPD.page += +b.dataset.mdpage), redraw())));
+  const q = document.getElementById('mdq');
+  if (q) {
+    let timer;
+    q.oninput = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        MAPD.q = q.value;
+        MAPD.page = 0;
+        redraw();
+        const again = document.getElementById('mdq');
+        again.focus();
+        again.setSelectionRange(again.value.length, again.value.length);
+      }, 250);
+    };
+  }
+  const terr = document.getElementById('mdterr');
+  if (terr) terr.onchange = () => ((MAPD.terr = terr.value), (MAPD.page = 0), redraw());
+  const csv = document.getElementById('mdcsv');
+  if (csv)
+    csv.onclick = () =>
+      mapCSV(['Type', 'Name', 'Details', 'Territory', 'X', 'Y', 'Game ID', 'Source', 'Place key'], mapFiltered().map(r => [r.type, r.name, r.details, r.territory, r.x, r.y, r.id, r.source, r.key]), 'azoth-map-places.csv');
+  // Fix / Hide from the master list: a new additions row with the entry's details filled in
+  const fromMaster = (id, a) => {
+    const r = (MAPD.rows || []).find(entry => entry.key === id);
+    if (!r) return;
+    MAPD.add.push(a === 'hide' ? { a, type: r.type, name: r.name, details: '', territory: '', x: '', y: '', id, note: '' } : { a, type: r.type, name: r.name, details: r.details, territory: r.territory, x: r.x, y: r.y, id, note: '' });
+    MAPD.dirty = true;
+    redraw();
+    toast(a === 'hide' ? 'Added a Hide row at the bottom. Save to keep it.' : 'Added a Fix row at the bottom: change what you need, then Save.');
+  };
+  main.querySelectorAll('[data-mdfix]').forEach(b => (b.onclick = () => fromMaster(b.dataset.mdfix, 'fix')));
+  main.querySelectorAll('[data-mdhide]').forEach(b => (b.onclick = () => fromMaster(b.dataset.mdhide, 'hide')));
+  // editing the additions: keep typing smooth (no redraw per key); redraw when a dropdown changes
+  main.querySelectorAll('[data-mdf]').forEach(el => {
+    const set = () => {
+      const r = MAPD.add[+el.dataset.mdi];
+      if (!r) return;
+      r[el.dataset.mdf] = el.value;
+      MAPD.dirty = true;
+    };
+    el.oninput = set;
+    el.onchange = () => (set(), el.tagName === 'SELECT' && redraw());
+  });
+  main.querySelectorAll('[data-mddel]').forEach(b => (b.onclick = () => (MAPD.add.splice(+b.dataset.mddel, 1), (MAPD.dirty = true), redraw())));
+  const nw = document.getElementById('mdnew');
+  if (nw) nw.onclick = () => (MAPD.add.push({ a: 'add', type: '', name: '', details: '', territory: '', x: '', y: '', id: '', note: '' }), (MAPD.dirty = true), redraw());
+  const ac = document.getElementById('mdaddcsv');
+  if (ac)
+    ac.onclick = () =>
+      mapCSV(['Action', 'Type', 'Name', 'Details', 'Territory', 'X', 'Y', 'Place key or Game ID', 'Note'], MAPD.add.map(r => [r.a, r.type, r.name, r.details, r.territory, r.x, r.y, r.id, r.note]), 'azoth-map-additions.csv');
+  const sv = document.getElementById('mdsave');
+  if (sv)
+    sv.onclick = async () => {
+      const ids = new Set((MAPD.rows || []).flatMap(r => [r.id, r.key]));
+      const wrong = MAPD.add.map((r, i) => [i, mapAddCheck(r, ids)]).filter(([, bad]) => bad.length);
+      if (wrong.length) {
+        redraw();
+        return toast('Not saved: ' + wrong.length + ' row' + (wrong.length > 1 ? 's need' : ' needs') + ' fixing (shown in red)');
+      }
+      if (MAPD.add.length > 2000) return toast('Not saved: keep it under 2,000 rows');
+      const clean = MAPD.add.map(r => ({
+        a: r.a,
+        type: r.type || '',
+        name: String(r.name || '').trim().slice(0, 80),
+        details: String(r.details || '').trim().slice(0, 120),
+        territory: String(r.territory || '').trim().slice(0, 80),
+        x: r.x === '' || r.x == null ? '' : Math.round(+r.x),
+        y: r.y === '' || r.y == null ? '' : Math.round(+r.y),
+        id: String(r.id || '').trim().slice(0, 120),
+        note: String(r.note || '').trim().slice(0, 200)
+      }));
+      MAPD.saving = true;
+      redraw();
+      try {
+        await ownerApi('setdocs', { ops: [{ path: 'site/mapadd', data: { rows: clean, updated: new Date().toISOString() } }] });
+        MAPD.add = clean;
+        MAPD.dirty = false;
+        toast('Saved ' + clean.length + ' row' + (clean.length === 1 ? '' : 's'));
+      } catch (error) {
+        toast('Not saved: ' + error.message);
+      }
+      MAPD.saving = false;
+      redraw();
+    };
+}
+
+/* =====================================================================================================
+   timers.js - countdown rings on the home banner, set up in Admin > Timers (owner only). No code edits needed.
+   - Up to 4 timer slots. Each one has a start, an end (or a length: start + length = end), and the words under it.
+   - Before the start: the ring counts down to the start ("Until Playtest 3 / Goes Live").
+     While it's on:    the ring counts down to the end ("Until Playtest 3 / Ends").
+     After the end:    the ring is gone from the site by itself.
+   - One size setting for every ring (the circles' width in pixels on a big screen; laptops and phones get smaller).
+   - Saved with the site's other owner edits (custom.json, key site/timers) through the helper's setdocs action,
+     which only the owner can call. Visitors read it from custom.json. Words are escaped (esc) before showing.
+   - The rings update themselves every 20 seconds, so a timer that starts or ends switches over without a reload.
+   Times: the Admin boxes are in your own computer's time; they're saved as exact moments (milliseconds, UTC),
+   so every visitor sees the same countdown, with dates written in their own time.
+   Main names: TIMERS (saved settings), timerRingsHTML (the rings), timerLines (the lines under the home title),
+   timersHTML / timersEvents (the Admin tab), timerCheck (checks before saving).
+   Last edited: 2026/12/11 20:13 - each timer has its own colours (before it starts / while it's on), and turns red in its last 24 hours (tick box, on by default). Before that, 2026/12/11 20:08 - new: replaces the two rings that were written into app2.js (Playtest 2, Azoth Servers).
+   ===================================================================================================== */
+const TIMER_SLOTS = 4;
+const TIMER_MIN_SIZE = 60, TIMER_MAX_SIZE = 180;
+const MIN_MS = 60 * 1000;
+const TIMER_GOLD = '#d8b25a', TIMER_GREEN = '#6fd3a6', TIMER_RED = '#e5484d'; // starting colours, and the last-24-hours red
+const timerColour = (c, fallback) => (/^#[0-9a-f]{6}$/i.test(String(c || '')) ? c : fallback);
+
+// Until you save something in Admin > Timers, the site uses these (the two rings the code used to have).
+const TIMERS_DEFAULT = {
+  size: 112,
+  slots: [
+    { on: true, name: 'Playtest 2', start: Date.UTC(2026, 11, 4, 14), end: Date.UTC(2026, 11, 9, 14), from: Date.UTC(2026, 11, 1), before: 'Until Playtest\nGoes Live', during: 'Until Playtest\nEnds', line: true, colour: TIMER_GOLD, colourLive: TIMER_GREEN, red24: true },
+    { on: true, name: 'Azoth Servers', start: Date.UTC(2027, 1, 1), end: Date.UTC(2027, 1, 8), from: Date.UTC(2026, 11, 1), before: 'Until Azoth Servers\nGo Live', during: 'Azoth Servers\nAre Live', line: true, colour: TIMER_GOLD, colourLive: TIMER_GREEN, red24: true }
+  ]
+};
+let TIMERS = null; // the saved settings, once loaded (null = not loaded yet, the defaults are used)
+let TIMERS_EDIT = null; // Admin > Timers: the copy being edited
+let TIMERS_SAVING = false, TIMERS_DIRTY = false;
+
+// A blank slot.
+const timerBlank = () => ({ on: false, name: '', start: null, end: null, from: null, before: 'Until {name}\nStarts', during: 'Until {name}\nEnds', line: true, colour: TIMER_GOLD, colourLive: TIMER_GREEN, red24: true });
+// The settings in use, always with 4 slots.
+function timerSettings() {
+  const t = TIMERS || TIMERS_DEFAULT;
+  const slots = (t.slots || []).slice(0, TIMER_SLOTS);
+  while (slots.length < TIMER_SLOTS) slots.push(timerBlank());
+  return { size: Math.min(TIMER_MAX_SIZE, Math.max(TIMER_MIN_SIZE, +t.size || 112)), slots };
+}
+
+// Load the saved timers (everyone reads custom.json; the newest copy, not the browser's old one).
+async function loadTimers() {
+  try {
+    const response = await fetch('custom.json', { cache: 'no-cache' });
+    if (!response.ok) return;
+    const saved = ((await response.json()).docs || {})['site/timers'];
+    if (saved && Array.isArray(saved.slots)) TIMERS = saved;
+  } catch (error) {}
+  timerRefresh();
+}
+
+// Where a timer is right now: 'off', 'soon' (before the start), 'live' (between start and end) or 'over'.
+function timerState(slot, time = Date.now()) {
+  if (!slot || !slot.on || !slot.start || !slot.end || slot.end <= slot.start) return 'off';
+  if (time >= slot.end) return 'over';
+  return time >= slot.start ? 'live' : 'soon';
+}
+// "52d 4h", "7h 12m" or "12m" left.
+function timerLeft(ms) {
+  ms = Math.max(0, ms);
+  const days = Math.floor(ms / DAY_MS), hours = Math.floor((ms % DAY_MS) / HOUR_MS), mins = Math.floor((ms % HOUR_MS) / MIN_MS);
+  if (days > 0) return `${days}d ${hours}h`;
+  if (hours > 0) return `${hours}h ${mins}m`;
+  return `${Math.max(1, mins)}m`;
+}
+// "3 days" / "5 hours" / "20 minutes", for the lines under the home title.
+function timerWords(ms) {
+  if (ms > DAY_MS) { const d = Math.ceil(ms / DAY_MS); return `${d} day${d === 1 ? '' : 's'}`; }
+  if (ms > HOUR_MS) { const h = Math.ceil(ms / HOUR_MS); return `${h} hour${h === 1 ? '' : 's'}`; }
+  const m = Math.max(1, Math.ceil(ms / MIN_MS)); return `${m} minute${m === 1 ? '' : 's'}`;
+}
+// The words under a ring: {name} becomes the timer's name, a new line stays a new line. Escaped first.
+const timerCaption = (text, name) => esc(String(text || '').replace(/\{name\}/g, name || '')).replace(/\n/g, '<br>');
+
+// One ring. The ring is full at its "from" moment and empty at the moment it counts down to.
+function timerRing(slot, index, time) {
+  const state = timerState(slot, time);
+  if (state === 'off' || state === 'over') return '';
+  const target = state === 'live' ? slot.end : slot.start;
+  // before the start the ring empties from the "from" moment (when the timer was set up); during, from the start
+  const from = state === 'live' ? slot.start : Math.min(slot.from || slot.start - 7 * DAY_MS, slot.start - MIN_MS);
+  const frac = Math.min(1, Math.max(0, (target - time) / (target - from)));
+  const r = 33, c = 2 * Math.PI * r;
+  const title = `${slot.name || 'Event'}: ${formatLocalDateTime(slot.start)} to ${formatLocalDateTime(slot.end)}`;
+  // its own colour (one before the start, one while it's on); red in the last 24 hours of either countdown
+  const urgent = slot.red24 !== false && target - time < DAY_MS;
+  const colour = urgent ? TIMER_RED : state === 'live' ? timerColour(slot.colourLive, TIMER_GREEN) : timerColour(slot.colour, TIMER_GOLD);
+  return `<div class="evring ev-${state}${urgent ? ' ev-urgent' : ''}" data-timer="${index}" title="${esc(title)}" style="--ev-c:${colour}"><svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="${r}" class="ev-bg"/><circle cx="36" cy="36" r="${r}" class="ev-fg" stroke-dasharray="${(c * frac).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 36 36)"/></svg><div class="ev-txt"><b>${timerLeft(target - time)}</b></div><div class="ev-cap">${timerCaption(state === 'live' ? slot.during : slot.before, slot.name)}</div></div>`;
+}
+// Every ring that's showing right now, side by side (slot 1 on the left). Empty when none are.
+function timerRingsHTML() {
+  const t = timerSettings(), time = Date.now();
+  const rings = t.slots.map((slot, i) => timerRing(slot, i, time)).join('');
+  return rings ? `<div class="evrings" style="--ring-base:${t.size}px">${rings}</div>` : '';
+}
+// The lines under the home title, one per showing timer that has "line" ticked.
+function timerLines() {
+  const time = Date.now();
+  return timerSettings()
+    .slots.filter(slot => slot.line)
+    .map(slot => {
+      const state = timerState(slot, time), name = esc(slot.name || 'The event');
+      if (state === 'soon') return `<p class="end">${name} starts ${esc(formatLocalDateTime(slot.start))}, in ${timerWords(slot.start - time)}.</p>`;
+      if (state === 'live') return `<p class="end">${name} is on now, until ${esc(formatLocalDateTime(slot.end))} (${timerWords(slot.end - time)} left).</p>`;
+      return '';
+    })
+    .join('');
+}
+// Redraw the rings in place (home page only): called every 20 s and after loading or saving.
+function timerRefresh() {
+  const banner = document.querySelector('.banner');
+  if (!banner) return;
+  const old = banner.querySelector('.evrings');
+  const html = timerRingsHTML();
+  if (old) {
+    if (html) old.outerHTML = html;
+    else old.remove();
+  } else if (html) banner.insertAdjacentHTML('afterbegin', html);
+  banner.classList.toggle('hasrings', !!html);
+}
+setInterval(timerRefresh, 20000);
+
+/* ---------- Admin > Timers ---------- */
+// <input type="datetime-local"> wants "2026-12-04T14:00" in your own time; empty when not set.
+function timerLocal(ms) {
+  if (!ms) return '';
+  const d = new Date(ms), pad = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+const timerFromLocal = text => (text ? new Date(text).getTime() || null : null);
+// Problems with one slot (empty list = fine). A slot that's switched off isn't checked.
+function timerCheck(slot) {
+  if (!slot.on) return [];
+  const bad = [];
+  if (!String(slot.name || '').trim()) bad.push('needs a name');
+  if (!slot.start) bad.push('needs a start');
+  if (!slot.end) bad.push('needs an end or a length');
+  if (slot.start && slot.end && slot.end <= slot.start) bad.push('the end must be after the start');
+  return bad;
+}
+// The tab.
+let TIMERS_ADMIN_LOADED = false;
+function timersHTML() {
+  if (!TIMERS_ADMIN_LOADED) {
+    TIMERS_ADMIN_LOADED = true;
+    timersAdminLoad();
+  }
+  if (!TIMERS_EDIT) {
+    const t = timerSettings();
+    TIMERS_EDIT = { size: t.size, slots: t.slots.map(slot => ({ ...slot })) };
+  }
+  const t = TIMERS_EDIT, time = Date.now();
+  const stateText = { off: 'Off', soon: 'Counting down to the start', live: 'On now: counting down to the end', over: 'Finished: not shown' };
+  const slotHTML = (slot, i) => {
+    const len = slot.start && slot.end && slot.end > slot.start ? slot.end - slot.start : 0;
+    const days = Math.floor(len / DAY_MS), hours = Math.floor((len % DAY_MS) / HOUR_MS), mins = Math.round((len % HOUR_MS) / MIN_MS);
+    const bad = timerCheck(slot), state = timerState(slot, time);
+    return `<div class="tmslot ${bad.length ? 'tmbad' : ''}">
+      <div class="tmhead"><label class="tmon"><input type="checkbox" data-tmf="on" data-tmi="${i}" ${slot.on ? 'checked' : ''}> <b>Timer ${i + 1}</b></label><span class="tmstate tm-${state}">${stateText[state]}</span></div>
+      <label>Name <input class="pk" data-tmf="name" data-tmi="${i}" value="${esc(slot.name || '')}" maxlength="40" placeholder="e.g. Playtest 3"></label>
+      <div class="tmrow">
+        <label>Starts <input type="datetime-local" class="pk" data-tmf="start" data-tmi="${i}" value="${timerLocal(slot.start)}"></label>
+        <label>Lasts <span class="tmlen"><input type="number" min="0" max="999" class="pk tmnum" data-tmlen="d" data-tmi="${i}" value="${len ? days : ''}"> days <input type="number" min="0" max="23" class="pk tmnum" data-tmlen="h" data-tmi="${i}" value="${len ? hours : ''}"> h <input type="number" min="0" max="59" class="pk tmnum" data-tmlen="m" data-tmi="${i}" value="${len ? mins : ''}"> min</span></label>
+        <label>Ends <input type="datetime-local" class="pk" data-tmf="end" data-tmi="${i}" value="${timerLocal(slot.end)}"></label>
+      </div>
+      <div class="tmrow">
+        <label>Words before it starts <textarea class="pk" rows="2" data-tmf="before" data-tmi="${i}" maxlength="60">${esc(slot.before || '')}</textarea></label>
+        <label>Words while it's on <textarea class="pk" rows="2" data-tmf="during" data-tmi="${i}" maxlength="60">${esc(slot.during || '')}</textarea></label>
+      </div>
+      <div class="tmrow tmcols">
+        <label class="tmon">Colour before it starts <input type="color" data-tmf="colour" data-tmi="${i}" value="${timerColour(slot.colour, TIMER_GOLD)}"></label>
+        <label class="tmon">Colour while it's on <input type="color" data-tmf="colourLive" data-tmi="${i}" value="${timerColour(slot.colourLive, TIMER_GREEN)}"></label>
+        <button class="mini" data-tmcolreset="${i}" title="Back to gold and green">Reset colours</button>
+      </div>
+      <label class="tmon"><input type="checkbox" data-tmf="red24" data-tmi="${i}" ${slot.red24 !== false ? 'checked' : ''}> Turn red in the last 24 hours (before it starts, and before it ends)</label>
+      <label class="tmon"><input type="checkbox" data-tmf="line" data-tmi="${i}" ${slot.line ? 'checked' : ''}> Also a line under the home page title ("${esc(slot.name || 'Name')} starts &hellip; in 3 days")</label>
+      <div class="tmprev">${slot.start && slot.end && slot.end > slot.start
+        ? [['Before', slot.start - 3 * DAY_MS], ['On', slot.start + 1], ['Last 24 h', slot.end - 5 * HOUR_MS]]
+            .map(([what, at]) => `<div class="tmpv"><span class="dimtx small">${what}</span>${timerRing({ ...slot, on: true, from: Math.min(slot.from || at - DAY_MS, at - DAY_MS) }, i, at)}</div>`)
+            .join('')
+        : '<span class="dimtx">The preview shows once it has a start and an end.</span>'}</div>
+      ${bad.length ? `<p class="bad">&#9888; ${esc(bad.join('; '))}</p>` : state === 'over' ? '<p class="dimtx small">This one has finished, so it isn\'t on the site. Clear it or give it new dates to use the slot again.</p>' : ''}
+      <button class="mini" data-tmclear="${i}">Clear this timer</button>
+    </div>`;
+  };
+  return `<h2>Timers <span class="dimtx">countdown rings on the home page</span></h2>
+  <p class="dimtx">Up to ${TIMER_SLOTS} rings, side by side, Timer 1 on the left. Each counts down to its start, then to its end, then disappears by itself. Set a start and either a length or an end: change one and the other follows. Times are in your computer's time (${esc(Intl.DateTimeFormat().resolvedOptions().timeZone || 'local')}); visitors see dates in theirs. In the words, a new line is a new line and <b>{name}</b> becomes the timer's name.</p>
+  <div class="tmsize"><label>Ring size <input type="range" min="${TIMER_MIN_SIZE}" max="${TIMER_MAX_SIZE}" step="2" data-tmsize value="${t.size}"> <b id="tmsizev">${t.size} px</b></label><span class="dimtx">on a big screen; laptops get 85% of this and phones 70%.</span></div>
+  <div class="tmgrid" style="--ring-base:${t.size}px">${t.slots.map(slotHTML).join('')}</div>
+  <div class="lbtns"><button class="mini go" id="tmsave" ${TIMERS_SAVING ? 'disabled' : ''}>${TIMERS_SAVING ? 'Saving&hellip;' : TIMERS_DIRTY ? 'Save (unsaved changes)' : 'Save'}</button><button class="mini" id="tmundo" ${TIMERS_DIRTY ? '' : 'disabled'}>Undo my changes</button></div>
+  <p class="dimtx small">Saving puts it on the live site within a minute or two (the site file is rebuilt). No Send or Publish needed.</p>`;
+}
+// Wire up the tab.
+function timersEvents() {
+  const main = document.getElementById('main');
+  const redraw = () => {
+    const y = window.scrollY;
+    openView('admin', false);
+    window.scrollTo(0, y);
+  };
+  const changed = () => (TIMERS_DIRTY = true);
+  // name, words, ticks: no redraw while typing; dates and ticks redraw (the length, preview and checks follow)
+  main.querySelectorAll('[data-tmf]').forEach(el => {
+    const slot = TIMERS_EDIT.slots[+el.dataset.tmi], field = el.dataset.tmf;
+    const set = () => {
+      if (el.type === 'checkbox') slot[field] = el.checked;
+      else if (field === 'start' || field === 'end') {
+        const len = slot.start && slot.end ? slot.end - slot.start : 0;
+        slot[field] = timerFromLocal(el.value);
+        // moving the start keeps the length the same (the end moves with it)
+        if (field === 'start' && slot.start && len > 0) slot.end = slot.start + len;
+        if (!slot.from || slot.from >= (slot.start || Infinity)) slot.from = Math.min(Date.now(), (slot.start || Date.now()) - MIN_MS);
+      } else slot[field] = el.value;
+      changed();
+    };
+    el.oninput = () => el.type !== 'datetime-local' && el.type !== 'checkbox' && set();
+    el.onchange = () => (set(), (el.type === 'checkbox' || el.type === 'datetime-local' || el.type === 'color') && redraw());
+  });
+  // the length boxes: start + length = end
+  main.querySelectorAll('[data-tmlen]').forEach(el => {
+    el.onchange = () => {
+      const i = +el.dataset.tmi, slot = TIMERS_EDIT.slots[i];
+      const val = k => Math.max(0, +(main.querySelector(`[data-tmlen="${k}"][data-tmi="${i}"]`) || {}).value || 0);
+      const len = val('d') * DAY_MS + val('h') * HOUR_MS + val('m') * MIN_MS;
+      if (!slot.start) return toast('Set the start first, then the length');
+      slot.end = len > 0 ? slot.start + len : null;
+      changed();
+      redraw();
+    };
+  });
+  main.querySelectorAll('[data-tmcolreset]').forEach(
+    b => (b.onclick = () => {
+      const slot = TIMERS_EDIT.slots[+b.dataset.tmcolreset];
+      slot.colour = TIMER_GOLD;
+      slot.colourLive = TIMER_GREEN;
+      changed();
+      redraw();
+    })
+  );
+  main.querySelectorAll('[data-tmclear]').forEach(b => (b.onclick = () => ((TIMERS_EDIT.slots[+b.dataset.tmclear] = timerBlank()), changed(), redraw())));
+  const size = main.querySelector('[data-tmsize]');
+  if (size) {
+    size.oninput = () => {
+      TIMERS_EDIT.size = +size.value;
+      document.getElementById('tmsizev').textContent = size.value + ' px';
+      main.querySelector('.tmgrid').style.setProperty('--ring-base', size.value + 'px');
+      changed();
+    };
+    size.onchange = redraw;
+  }
+  const undo = document.getElementById('tmundo');
+  if (undo) undo.onclick = () => ((TIMERS_EDIT = null), (TIMERS_DIRTY = false), redraw());
+  const save = document.getElementById('tmsave');
+  if (save)
+    save.onclick = async () => {
+      const wrong = TIMERS_EDIT.slots.filter(slot => timerCheck(slot).length);
+      if (wrong.length) {
+        redraw();
+        return toast('Not saved: ' + wrong.length + ' timer' + (wrong.length > 1 ? 's need' : ' needs') + ' fixing (shown in red)');
+      }
+      const num = v => (v && isFinite(+v) ? Math.round(+v) : null);
+      const clean = {
+        size: Math.min(TIMER_MAX_SIZE, Math.max(TIMER_MIN_SIZE, Math.round(+TIMERS_EDIT.size) || 112)),
+        slots: TIMERS_EDIT.slots.map(slot => ({
+          on: !!slot.on,
+          name: String(slot.name || '').trim().slice(0, 40),
+          start: num(slot.start),
+          end: num(slot.end),
+          from: num(slot.from),
+          before: String(slot.before || '').slice(0, 60),
+          during: String(slot.during || '').slice(0, 60),
+          line: !!slot.line,
+          colour: timerColour(slot.colour, TIMER_GOLD),
+          colourLive: timerColour(slot.colourLive, TIMER_GREEN),
+          red24: slot.red24 !== false
+        })),
+        updated: new Date().toISOString()
+      };
+      TIMERS_SAVING = true;
+      redraw();
+      try {
+        await ownerApi('setdocs', { ops: [{ path: 'site/timers', data: clean }] });
+        TIMERS = clean;
+        TIMERS_EDIT = null;
+        TIMERS_DIRTY = false;
+        toast('Timers saved');
+      } catch (error) {
+        toast('Not saved: ' + error.message);
+      }
+      TIMERS_SAVING = false;
+      redraw();
+    };
+}
+// When the Admin tab opens, start from the owner's newest saved copy (not a cached custom.json).
+async function timersAdminLoad() {
+  try {
+    const saved = ((await ownerApi('getcustom')).docs || {})['site/timers'];
+    if (saved && Array.isArray(saved.slots) && !TIMERS_DIRTY) {
+      TIMERS = saved;
+      TIMERS_EDIT = null;
+      if (current && current.v === 'admin' && ADMTAB === 'timers') openView('admin', false);
+    }
+  } catch (error) {}
+}
+loadTimers();
+
+/* =====================================================================================================
+   map.js - Tools > Map: the game's own world map with every resource node, chest, creature and place, a search
+   that finds any name and lists its spots with coordinates, and territory borders.
+   - Pictures: map/tiles/{level}/{x}_{y}.webp, made from the game's map tiles by build-map-tiles.py. Level 1 is the
+     most detailed (256 m per tile), each level up covers twice as far; the page picks the level that fits the zoom
+     and keeps level 5 (the whole world, 12 tiles) underneath so there's never a blank gap while tiles load.
+   - Places: map/layers.json lists the marker groups (39, in sections: Creatures, Places, Chests, Mining, Logging,
+     Harvesting, Fishing); each group is its own file, map/layers/<key>.json, downloaded only when it's ticked.
+     map/search.json has every name with its group and count, so the search covers groups that aren't loaded.
+     All of these are made by build-map-places.py from the game data.
+   - The owner's additions from Admin > Map data (custom.json, site/mapadd) are applied on top: "hide" and "fix"
+     when the group they belong to loads, "add" rows in their own group, "Added by the site".
+   - Coordinates are the game's own: metres, x = east, y = north, 0 to 14,336. On screen north is up.
+   - Markers are drawn on one canvas in batches (one path per group), so 100,000 dots stay smooth.
+   - Mouse: drag to move, wheel to zoom (at the pointer), double-click to zoom in. Touch: drag, pinch. Keys: arrows, + -.
+   Everything shown from the data is escaped (esc) before it goes into the page.
+   Main names: MAPV (state), viewMap / mapEvents (the page), mapDraw (redraw), mapLayerLoad (download a group),
+   mapShowName (show every spot of one name), mapFocus (centre on one place).
+   Last edited: 2026/12/11 22:55 - the game's own icons on the markers and in the panel (map/icons.webp + icons.json from
+     build-map-icons.py: boss skull, expedition and trial badges, each animal, POI kinds, item icons for resources), drawn
+     on a small round backing in the group's colour; dots still used for big groups seen from far away. Hooks for the
+     route tool (maproute.js): a "Draw a route" button, clicks add stops while drawing, the route drawn over the markers.
+     Before that, 2026/12/11 21:39 - Fishing section (broad, rare and secret hotspots from the level files). Before that, 2026/12/11 21:15 - rebuilt for 39 marker groups and 223,000 places: groups download when ticked,
+     sections with All / None, search across every name (click = every spot, with coordinates, and the map zooms to
+     fit them), batched drawing, small dots on big groups. Before that, 2026/12/11 20:30 - new.
+   ===================================================================================================== */
+const MAP_WORLD = 14336;
+const MAP_MAX_SCALE = 4; // most zoomed in: 4 screen pixels per metre
+const MAP_SECTIONS = ['Creatures', 'Places', 'Chests', 'Mining', 'Logging', 'Harvesting', 'Fishing'];
+// marker shapes by section: squares for creatures, diamonds for places, rounded for the rest
+const MAP_SHAPE = { Creatures: 'square', Places: 'diamond' };
+let MAPV = {
+  ready: false, err: '', layers: [], byKey: {}, rows: {}, loading: {}, search: [], adds: [], terr: [], tiles: null,
+  s: 0, cx: 7168, cy: 6000, // zoom (screen px per metre) and the world point in the middle of the map
+  on: null, q: '', sel: null, only: null, borders: true, names: true, open: null,
+  drawn: [], // markers on screen last draw: [screenX, screenY, row, radius], for hover and click
+  icons: null // the icon sheet: {size, cols, keys, badge:Set, img, ready}
+};
+
+// Load the picture list, marker groups, search list, borders and the owner's additions (once).
+async function mapLoad() {
+  try {
+    const get = u => fetch(u, { cache: 'no-cache' }).then(r => (r.ok ? r.json() : Promise.reject(new Error(u + ' ' + r.status))));
+    const [tiles, layers, search, terr] = await Promise.all([get('map/tiles.json'), get('map/layers.json'), get('map/search.json'), get('map/territories.json')]);
+    MAPV.tiles = tiles;
+    MAPV.tiles.set = {};
+    Object.entries(tiles.have).forEach(([level, list]) => (MAPV.tiles.set[level] = new Set(list)));
+    MAPV.layers = layers.layers;
+    MAPV.cols = layers.cols;
+    MAPV.made = layers.made;
+    MAPV.search = search;
+    MAPV.terr = terr;
+    // the game's icons for the markers (optional: without them the map uses coloured shapes)
+    try {
+      const icons = await get('map/icons.json');
+      icons.badge = new Set(icons.badge || []);
+      icons.img = new Image();
+      icons.img.onload = () => ((icons.ready = true), mapDraw());
+      icons.img.src = 'map/icons.webp';
+      MAPV.icons = icons;
+    } catch (error) {}
+    // the owner's additions sheet (Admin > Map data)
+    try {
+      const custom = await (await fetch('custom.json', { cache: 'no-cache' })).json();
+      MAPV.adds = ((custom.docs || {})['site/mapadd'] || {}).rows || [];
+    } catch (error) {}
+    const added = MAPV.adds.filter(a => a.a === 'add' && a.name);
+    if (added.length) {
+      MAPV.layers.push({ k: 'added', n: 'Added by the site', section: 'Places', type: 'Place', c: '#ffffff', on: true, count: added.length });
+      MAPV.rows.added = added.map(a => mapRow({ k: 'added', type: 'Place' }, [a.name, [a.type, a.details].filter(Boolean).join(' - '), a.territory || '', +a.x, +a.y, 'added'], true));
+      added.forEach(a => MAPV.search.push([a.name, 'added', 1]));
+    }
+    MAPV.byKey = Object.fromEntries(MAPV.layers.map(l => [l.k, l]));
+    MAPV.ready = true;
+    // download the groups that are ticked
+    Object.entries(mapLayerOn()).forEach(([k, on]) => on && mapLayerLoad(k));
+  } catch (error) {
+    MAPV.err = "The map couldn't load (" + error.message + ').';
+  }
+  if (current && current.v === 'map') openView('map', false);
+}
+// One place as the page uses it.
+function mapRow(layer, r, added = false) {
+  const [name, details, territory, x, y, id] = r;
+  return { layer: layer.k, type: layer.type, name, label: name, details: details || '', territory: territory || '', x, y, id, key: id + '@' + x + ',' + y, added, ic: mapIconFor(layer.k, name) };
+}
+// Which picture in the icon sheet a place uses: its own (an animal, a POI kind, a resource), else its group's, else -1.
+function mapIconFor(k, name) {
+  const keys = MAPV.icons && MAPV.icons.keys;
+  if (!keys) return -1;
+  const n = keys['N:' + k + ':' + name];
+  return n != null ? n : keys['L:' + k] != null ? keys['L:' + k] : -1;
+}
+// A picture from the icon sheet as a small inline element (for the side panel and lists).
+function mapIconHTML(idx, size, fallback) {
+  const ic = MAPV.icons;
+  if (!ic || idx < 0) return fallback;
+  const scale = size / ic.size;
+  return `<i class="mpic" style="width:${size}px;height:${size}px;background-image:url(map/icons.webp);background-size:${ic.cols * size}px auto;background-position:-${(idx % ic.cols) * size}px -${Math.floor(idx / ic.cols) * size}px" aria-hidden="true"></i>`;
+}
+const mapLayerIcon = (l, size = 18) => mapIconHTML(MAPV.icons && MAPV.icons.keys['L:' + l.k] != null ? MAPV.icons.keys['L:' + l.k] : -1, size, `<i style="background:${l.c}" class="sh-${MAP_SHAPE[l.section] || 'dot'}"></i>`);
+// Download one group (once) and apply the owner's hide / fix rows to it.
+async function mapLayerLoad(k) {
+  if (MAPV.rows[k] || MAPV.loading[k] || !MAPV.byKey[k]) return MAPV.loading[k];
+  MAPV.loading[k] = (async () => {
+    try {
+      const d = await (await fetch('map/layers/' + k + '.json', { cache: 'no-cache' })).json(); // newest copy after a rebuild (unchanged = not re-downloaded)
+      let rows = d.rows.map(r => mapRow(MAPV.byKey[k], r));
+      const match = (r, id) => r.key === id || r.id === id;
+      MAPV.adds.forEach(a => {
+        if (a.a === 'hide') rows = rows.filter(r => !match(r, a.id));
+        else if (a.a === 'fix')
+          rows.forEach(r => {
+            if (!match(r, a.id)) return;
+            if (a.name) r.name = r.label = a.name;
+            if (a.details) r.details = a.details;
+            if (a.territory) r.territory = a.territory;
+            if (a.x !== '' && a.x != null) r.x = +a.x;
+            if (a.y !== '' && a.y != null) r.y = +a.y;
+            r.fixed = true;
+          });
+      });
+      MAPV.rows[k] = rows;
+    } catch (error) {
+      toast("Couldn't load " + (MAPV.byKey[k] || {}).n);
+    }
+    delete MAPV.loading[k];
+    mapPanelCounts();
+    mapDraw();
+  })();
+  return MAPV.loading[k];
+}
+// Which groups are ticked (remembered in this browser).
+function mapLayerOn() {
+  if (!MAPV.on) {
+    let saved = null;
+    try {
+      saved = JSON.parse(localStorage.getItem('nw_maplayers2') || 'null');
+    } catch (error) {}
+    MAPV.on = Object.fromEntries(MAPV.layers.map(l => [l.k, saved && l.k in saved ? !!saved[l.k] : !!l.on]));
+  }
+  return MAPV.on;
+}
+function mapSaveLayers() {
+  try {
+    localStorage.setItem('nw_maplayers2', JSON.stringify(MAPV.on));
+  } catch (error) {}
+}
+function mapSetLayer(k, on) {
+  MAPV.on[k] = on;
+  if (on) mapLayerLoad(k);
+  mapSaveLayers();
+}
+const mapCoords = r => `${Math.round(r.x).toLocaleString('en')}, ${Math.round(r.y).toLocaleString('en')}`;
+const mapNum = n => n.toLocaleString('en');
+
+// The page.
+function viewMap() {
+  if (!MAPV.ready && !MAPV.err) {
+    if (!MAPV.started) {
+      MAPV.started = true;
+      mapLoad();
+    }
+    return `<h1>Map</h1><p class="dimtx">Loading the map&hellip;</p>`;
+  }
+  if (MAPV.err) return `<h1>Map</h1><p class="bad">${esc(MAPV.err)}</p>`;
+  const on = mapLayerOn();
+  if (!MAPV.open) MAPV.open = Object.fromEntries(MAP_SECTIONS.map(s => [s, s === 'Creatures' || s === 'Places' || MAPV.layers.some(l => l.section === s && on[l.k])]));
+  const section = s => {
+    const list = MAPV.layers.filter(l => l.section === s);
+    if (!list.length) return '';
+    const ticked = list.filter(l => on[l.k]).length;
+    return `<details class="mpsec" data-mpsec="${s}" ${MAPV.open[s] ? 'open' : ''}><summary><b>${s}</b><span class="dimtx small">${ticked ? ticked + ' of ' + list.length + ' on' : list.length + ' groups'}</span><button class="mini" data-mpall="${s}" data-on="1">All</button><button class="mini" data-mpall="${s}" data-on="0">None</button></summary>
+      ${list.map(l => `<label class="mplayer"><input type="checkbox" data-mpl="${l.k}" ${on[l.k] ? 'checked' : ''}>${mapLayerIcon(l)}${esc(l.n)}<span class="dimtx" data-mpcount="${l.k}">${MAPV.loading[l.k] ? 'loading&hellip;' : mapNum(l.count)}</span></label>`).join('')}
+    </details>`;
+  };
+  return `<div class="mpwrap">
+    <aside class="mpside">
+      <h1>Map</h1>
+      <input id="mpq" class="isearch" placeholder="Search: Earthspine, Iron, a named, a town&hellip;" value="${esc(MAPV.q)}" autocomplete="off">
+      <div id="mpres"></div>
+      <div id="mproutes"></div>
+      ${MAP_SECTIONS.map(section).join('')}
+      <div class="mpgroup"><label class="mplayer"><input type="checkbox" id="mpborders" ${MAPV.borders ? 'checked' : ''}>Territory borders</label><label class="mplayer"><input type="checkbox" id="mpnames" ${MAPV.names ? 'checked' : ''}>Names when zoomed in</label></div>
+      <p class="dimtx small">${mapNum(MAPV.layers.reduce((a, l) => a + l.count, 0))} places from the game's own data${MAPV.made ? ' (' + esc(MAPV.made) + ')' : ''}. Coordinates are metres, x east and y north, as the game writes them.</p>
+    </aside>
+    <div class="mpbox" id="mpbox" tabindex="0" aria-label="World map. Drag to move, scroll or pinch to zoom.">
+      <div id="mptiles"></div>
+      <canvas id="mpcv"></canvas>
+      <div class="mptip" id="mptip" hidden></div>
+      <div class="mpcard" id="mpcard" hidden></div>
+      <div class="mpzoom"><button class="mini" data-mpz="1" title="Zoom in">+</button><button class="mini" data-mpz="-1" title="Zoom out">&minus;</button><button class="mini" data-mpz="0" title="Whole map">&#8634;</button></div>
+      <div class="mpxy" id="mpxy"></div>
+      <div class="mponly" id="mponly" hidden></div>
+      <div class="mptools"><button class="mini" id="mprtgo" title="Draw your own route, stop by stop">&#9998; Draw a route</button></div>
+      <div class="mprtbar" id="mprtbar" hidden></div>
+    </div>
+  </div>`;
+}
+// Update the counts in the panel without redrawing it (after a group finishes loading).
+function mapPanelCounts() {
+  document.querySelectorAll('[data-mpcount]').forEach(el => {
+    const k = el.dataset.mpcount;
+    el.innerHTML = MAPV.loading[k] ? 'loading&hellip;' : mapNum(MAPV.rows[k] ? MAPV.rows[k].length : MAPV.byKey[k].count);
+  });
+  document.querySelectorAll('[data-mpsec]').forEach(sec => {
+    const list = MAPV.layers.filter(l => l.section === sec.dataset.mpsec), ticked = list.filter(l => MAPV.on[l.k]).length;
+    sec.querySelector('summary .dimtx').textContent = ticked ? ticked + ' of ' + list.length + ' on' : list.length + ' groups';
+  });
+}
+
+/* ---------- drawing ---------- */
+function mapBox() {
+  const box = document.getElementById('mpbox');
+  return box ? { box, w: box.clientWidth, h: box.clientHeight } : null;
+}
+// Whole map in view (the land, not the empty sea around it).
+function mapFit() {
+  const b = mapBox();
+  if (!b) return;
+  MAPV.s = Math.min(b.w / 13000, b.h / 11000);
+  MAPV.cx = 8000;
+  MAPV.cy = 5600;
+}
+const mapMinScale = () => {
+  const b = mapBox();
+  return b ? Math.min(b.w, b.h) / MAP_WORLD / 1.4 : 0.02;
+};
+// screen <-> world
+const mapToScreen = (x, y, b) => [(x - MAPV.cx) * MAPV.s + b.w / 2, (MAPV.cy - y) * MAPV.s + b.h / 2];
+const mapToWorld = (sx, sy, b) => [MAPV.cx + (sx - b.w / 2) / MAPV.s, MAPV.cy - (sy - b.h / 2) / MAPV.s];
+
+let MAP_RAF = 0;
+const mapDraw = () => MAP_RAF || (MAP_RAF = requestAnimationFrame(() => ((MAP_RAF = 0), mapDrawNow())));
+function mapDrawNow() {
+  const b = mapBox();
+  if (!b || !MAPV.ready) return;
+  mapTiles(b);
+  mapCanvas(b);
+}
+// Tiles: level 5 underneath, plus the level that fits this zoom on top.
+function mapTiles(b) {
+  const holder = document.getElementById('mptiles');
+  const dpr = window.devicePixelRatio || 1;
+  // a level-L picture has 2^(2-L) pixels per metre (L1: 2, L2: 1 ... L5: 1/8): use the coarsest one that's sharp enough
+  const need = MAPV.s * dpr * 0.9;
+  let level = 1;
+  for (let L = 5; L >= 1; L--)
+    if (2 ** (2 - L) >= need) {
+      level = L;
+      break;
+    }
+  const want = new Map();
+  const [left, top] = mapToWorld(0, 0, b), [right, bottom] = mapToWorld(b.w, b.h, b);
+  for (const L of level === 5 ? [5] : [5, level]) {
+    const T = 256 * 2 ** (L - 1);
+    const have = MAPV.tiles.set[L];
+    for (let x = Math.max(0, Math.floor(left / T)); x <= Math.floor(right / T); x++)
+      for (let y = Math.max(0, Math.floor(bottom / T)); y <= Math.floor(top / T); y++) {
+        if (!have.has(x + '_' + y)) continue;
+        const [sx, sy] = mapToScreen(x * T, (y + 1) * T, b);
+        want.set(`${L}/${x}_${y}`, [sx, sy, T * MAPV.s, L]);
+      }
+  }
+  // reuse the <img>s already there, add new ones, drop the rest
+  const old = new Map([...holder.children].map(img => [img.dataset.k, img]));
+  want.forEach(([sx, sy, size, L], k) => {
+    let img = old.get(k);
+    if (!img) {
+      img = new Image();
+      img.dataset.k = k;
+      img.alt = '';
+      img.decoding = 'async';
+      img.draggable = false;
+      img.className = 'mpt l' + L;
+      img.src = 'map/tiles/' + k + '.webp';
+      holder.appendChild(img);
+    }
+    old.delete(k);
+    // +1 px overlap hides hairline seams between tiles
+    img.style.cssText = `left:${Math.floor(sx)}px;top:${Math.floor(sy)}px;width:${Math.ceil(size) + 1}px;height:${Math.ceil(size) + 1}px`;
+  });
+  old.forEach(img => img.remove());
+}
+// Borders, names and markers.
+function mapCanvas(b) {
+  const cv = document.getElementById('mpcv');
+  const dpr = window.devicePixelRatio || 1;
+  if (cv.width !== Math.round(b.w * dpr) || cv.height !== Math.round(b.h * dpr)) {
+    cv.width = Math.round(b.w * dpr);
+    cv.height = Math.round(b.h * dpr);
+    cv.style.width = b.w + 'px';
+    cv.style.height = b.h + 'px';
+  }
+  const g = cv.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, b.w, b.h);
+  // territory borders and names
+  if (MAPV.borders) {
+    g.lineWidth = 1.5;
+    g.strokeStyle = 'rgba(255,240,210,0.45)';
+    g.setLineDash([6, 4]);
+    g.beginPath();
+    MAPV.terr.forEach(t =>
+      t.rings.forEach(ring => {
+        ring.forEach(([x, y], i) => {
+          const [sx, sy] = mapToScreen(x, y, b);
+          i ? g.lineTo(sx, sy) : g.moveTo(sx, sy);
+        });
+        g.closePath();
+      })
+    );
+    g.stroke();
+    g.setLineDash([]);
+    if (MAPV.s < 0.35) {
+      g.font = `600 ${Math.max(11, Math.min(18, MAPV.s * 60))}px Georgia, serif`;
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.lineWidth = 3;
+      MAPV.terr.forEach(t => {
+        const [sx, sy] = mapToScreen(t.label[0], t.label[1], b);
+        g.strokeStyle = 'rgba(0,0,0,0.7)';
+        g.strokeText(t.name, sx, sy);
+        g.fillStyle = '#f6ecd2';
+        g.fillText(t.name, sx, sy);
+      });
+    }
+  }
+  // markers: only those on screen. "only" = one name picked in the search: just its spots, drawn bigger.
+  const on = mapLayerOn(), only = MAPV.only;
+  const drawn = [];
+  const layers = only ? [MAPV.byKey[only.k]].filter(Boolean) : MAPV.layers.filter(l => on[l.k] && MAPV.rows[l.k]);
+  const ic = MAPV.icons && MAPV.icons.ready ? MAPV.icons : null;
+  layers.forEach(l => {
+    const rows = (MAPV.rows[l.k] || []).filter(r => !only || r.name === only.name);
+    // big groups seen from far away: small plain dots (fast and readable); otherwise the game's icon (or a shape)
+    const dense = !only && rows.length > 3000 && MAPV.s < 0.25;
+    if (!dense && ic) return mapDrawIcons(g, b, l, rows, drawn, only);
+    const r0 = only ? 6 : dense ? 1.6 : Math.max(2.4, Math.min(6, 2.2 + MAPV.s * 2.2));
+    const shape = dense ? 'dot' : MAP_SHAPE[l.section] || 'dot';
+    g.beginPath();
+    for (const row of rows) {
+      const [sx, sy] = mapToScreen(row.x, row.y, b);
+      if (sx < -10 || sy < -10 || sx > b.w + 10 || sy > b.h + 10) continue;
+      if (shape === 'square') g.rect(sx - r0, sy - r0, r0 * 2, r0 * 2);
+      else if (shape === 'diamond') (g.moveTo(sx, sy - r0 * 1.3), g.lineTo(sx + r0 * 1.1, sy), g.lineTo(sx, sy + r0 * 1.3), g.lineTo(sx - r0 * 1.1, sy), g.closePath());
+      else if (dense) g.rect(sx - r0, sy - r0, r0 * 2, r0 * 2);
+      else (g.moveTo(sx + r0, sy), g.arc(sx, sy, r0, 0, Math.PI * 2));
+      drawn.push([sx, sy, row, r0 + 3]);
+    }
+    g.fillStyle = l.c;
+    g.fill();
+    if (!dense) {
+      g.strokeStyle = 'rgba(0,0,0,0.75)';
+      g.lineWidth = only ? 2 : 1.1;
+      g.stroke();
+    }
+  });
+  // names next to named monsters and places (or the searched name) when zoomed in close
+  if (MAPV.names && (MAPV.s >= 0.9 || (only && MAPV.s >= 0.3))) {
+    g.font = '600 12px system-ui, sans-serif';
+    g.textAlign = 'left';
+    g.textBaseline = 'middle';
+    g.lineWidth = 3;
+    drawn.forEach(([sx, sy, row, rad]) => {
+      if (!only && row.layer !== 'named' && row.layer !== 'poi' && row.layer !== 'added' && row.layer !== 'expedition' && row.layer !== 'npc') return;
+      g.strokeStyle = 'rgba(0,0,0,0.75)';
+      g.strokeText(row.label, sx + (rad || 9) + 2, sy);
+      g.fillStyle = '#fff';
+      g.fillText(row.label, sx + (rad || 9) + 2, sy);
+    });
+  }
+  // the picked place: a ring around it
+  const sel = MAPV.sel;
+  if (sel) {
+    const [sx, sy] = mapToScreen(sel.x, sel.y, b);
+    g.lineWidth = 3;
+    g.strokeStyle = '#fff';
+    g.beginPath();
+    g.arc(sx, sy, 11, 0, Math.PI * 2);
+    g.stroke();
+    g.strokeStyle = '#e5484d';
+    g.lineWidth = 2;
+    g.beginPath();
+    g.arc(sx, sy, 15, 0, Math.PI * 2);
+    g.stroke();
+  }
+  // your route, if you're drawing one or showing a saved one (maproute.js)
+  if (typeof mapRouteDraw === 'function') mapRouteDraw(g, b);
+  MAPV.drawn = drawn;
+  mapCard();
+}
+// One group with the game's icons: a round backing in the group's colour (one path for the whole group), then the
+// pictures. Game map badges (boss skull, expedition, trial) have their own frame and are drawn without a backing.
+function mapDrawIcons(g, b, l, rows, drawn, only) {
+  const ic = MAPV.icons;
+  const size = only ? 30 : Math.max(18, Math.min(32, 14 + MAPV.s * 14));
+  const half = size / 2;
+  const list = [];
+  for (const row of rows) {
+    const [sx, sy] = mapToScreen(row.x, row.y, b);
+    if (sx < -half || sy < -half || sx > b.w + half || sy > b.h + half) continue;
+    list.push([sx, sy, row]);
+  }
+  g.beginPath();
+  for (const [sx, sy, row] of list) if (row.ic < 0 || !ic.badge.has(row.ic)) (g.moveTo(sx + half, sy), g.arc(sx, sy, half, 0, Math.PI * 2));
+  g.fillStyle = 'rgba(12,18,26,0.82)';
+  g.fill();
+  g.strokeStyle = l.c;
+  g.lineWidth = only ? 2.5 : 1.8;
+  g.stroke();
+  for (const [sx, sy, row] of list) {
+    if (row.ic >= 0) {
+      const badge = ic.badge.has(row.ic), d = badge ? size * 1.25 : size * 0.78;
+      g.drawImage(ic.img, (row.ic % ic.cols) * ic.size, Math.floor(row.ic / ic.cols) * ic.size, ic.size, ic.size, sx - d / 2, sy - d / 2, d, d);
+    } else {
+      g.fillStyle = l.c;
+      g.fillRect(sx - 3, sy - 3, 6, 6);
+    }
+    drawn.push([sx, sy, row, half]);
+  }
+}
+// The card for the picked place, next to it.
+function mapCard() {
+  const card = document.getElementById('mpcard'), b = mapBox();
+  if (!card || !b) return;
+  const r = MAPV.sel;
+  if (!r) return (card.hidden = true);
+  const [sx, sy] = mapToScreen(r.x, r.y, b);
+  if (card.dataset.k !== r.key) {
+    const layer = MAPV.byKey[r.layer] || {};
+    card.innerHTML = `<button class="mpx" id="mpclose" title="Close">&times;</button><b>${esc(r.label)}</b>
+      <div class="dimtx small mpcardt">${mapIconHTML(r.ic, 20, `<i class="mpdot" style="background:${layer.c}"></i>`)}${esc(layer.n || r.type)}${r.details ? ' &middot; ' + esc(r.details) : ''}</div>
+      ${r.territory ? `<div class="small">${esc(r.territory)}</div>` : ''}
+      <div class="mpcoord">${mapCoords(r)} <button class="mini" id="mpcopy" title="Copy the coordinates">Copy</button></div>
+      ${r.added ? '<div class="dimtx small">Added by the site</div>' : r.fixed ? '<div class="dimtx small">Corrected by the site</div>' : ''}
+      ${!MAPV.only || MAPV.only.name !== r.name ? `<button class="mini" id="mpall" title="Show only this, everywhere">Show every ${esc(r.name)}</button>` : ''}`;
+    card.dataset.k = r.key;
+    document.getElementById('mpclose').onclick = () => ((MAPV.sel = null), mapDraw());
+    document.getElementById('mpcopy').onclick = () => {
+      try {
+        navigator.clipboard.writeText(`${Math.round(r.x)}, ${Math.round(r.y)}`);
+        toast('Copied ' + mapCoords(r));
+      } catch (error) {}
+    };
+    const all = document.getElementById('mpall');
+    if (all) all.onclick = () => mapShowName(r.layer, r.name);
+  }
+  card.hidden = sx < -20 || sy < -20 || sx > b.w + 20 || sy > b.h + 20;
+  const left = Math.min(b.w - card.offsetWidth - 8, Math.max(8, sx + 18));
+  const top = Math.min(b.h - card.offsetHeight - 8, Math.max(8, sy - card.offsetHeight / 2));
+  card.style.left = left + 'px';
+  card.style.top = top + 'px';
+}
+// Centre on a place and pick it.
+function mapFocus(r, zoom = 1.2) {
+  MAPV.sel = r;
+  MAPV.s = Math.max(MAPV.s, zoom);
+  MAPV.cx = r.x;
+  MAPV.cy = r.y;
+  mapDraw();
+}
+// Show every spot of one name (e.g. all Earthspine): only those on the map, listed with coordinates, zoomed to fit.
+async function mapShowName(k, name) {
+  await mapLayerLoad(k);
+  const rows = (MAPV.rows[k] || []).filter(r => r.name === name);
+  if (!rows.length) return toast('Nothing to show');
+  MAPV.only = { k, name };
+  MAPV.sel = rows.length === 1 ? rows[0] : null;
+  const b = mapBox();
+  const xs = rows.map(r => r.x), ys = rows.map(r => r.y);
+  const w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys);
+  MAPV.cx = (Math.max(...xs) + Math.min(...xs)) / 2;
+  MAPV.cy = (Math.max(...ys) + Math.min(...ys)) / 2;
+  MAPV.s = Math.min(1.2, Math.max(mapMinScale(), Math.min(b.w / (w * 1.25 + 300), b.h / (h * 1.25 + 300))));
+  const bar = document.getElementById('mponly');
+  const layer = MAPV.byKey[k];
+  bar.innerHTML = `${mapIconHTML(mapIconFor(k, name), 20, `<i class="mpdot" style="background:${layer.c}"></i>`)}<b>${esc(name)}</b> <span>${mapNum(rows.length)} place${rows.length === 1 ? '' : 's'}</span><button class="mini" id="mponlyx">Show everything again</button>`;
+  bar.hidden = false;
+  document.getElementById('mponlyx').onclick = mapClearOnly;
+  mapOnlyList(rows);
+  mapDraw();
+}
+function mapClearOnly() {
+  MAPV.only = null;
+  document.getElementById('mponly').hidden = true;
+  mapResults();
+  mapDraw();
+}
+// The list of spots for the picked name, in the side panel.
+function mapOnlyList(rows) {
+  const out = document.getElementById('mpres');
+  if (!out) return;
+  // by territory, places outside the named territories last
+  const list = rows.slice().sort((a, c) => !a.territory - !c.territory || a.territory.localeCompare(c.territory) || a.x - c.x).slice(0, 300);
+  MAPV.onlyRows = list;
+  out.innerHTML = `<div class="mpresh"><button class="mini" id="mpback">&larr; Back to results</button><span class="dimtx small">${mapNum(rows.length)} place${rows.length === 1 ? '' : 's'}${rows.length > 300 ? ', first 300 listed' : ''}</span></div>
+    <div class="mplist">${list.map((r, i) => `<button class="mphit" data-mpo="${i}"><span><b>${esc(r.territory || 'Outside the territories')}</b><small>${esc(r.details || (MAPV.byKey[r.layer] || {}).n || '')}</small></span><code>${mapCoords(r)}</code></button>`).join('')}</div>`;
+  out.querySelectorAll('[data-mpo]').forEach(btn => (btn.onclick = () => mapFocus(MAPV.onlyRows[+btn.dataset.mpo], 0.8)));
+  document.getElementById('mpback').onclick = mapClearOnly;
+}
+// Zoom by a factor, keeping the world point under (sx, sy) where it is.
+function mapZoomAt(factor, sx, sy) {
+  const b = mapBox();
+  if (!b) return;
+  const [wx, wy] = mapToWorld(sx, sy, b);
+  MAPV.s = Math.min(MAP_MAX_SCALE, Math.max(mapMinScale(), MAPV.s * factor));
+  MAPV.cx = wx - (sx - b.w / 2) / MAPV.s;
+  MAPV.cy = wy + (sy - b.h / 2) / MAPV.s;
+  mapDraw();
+}
+// The nearest marker within 9 px of a screen point.
+function mapHit(sx, sy) {
+  let best = null, bestD = Infinity;
+  for (const [x, y, row, rad] of MAPV.drawn) {
+    const d = (x - sx) ** 2 + (y - sy) ** 2;
+    if (d < Math.max(81, (rad || 0) ** 2) && d < bestD) (bestD = d), (best = row);
+  }
+  return best;
+}
+// Search: names in every group (map/search.json), plus whole groups by their name ("iron", "herbs").
+function mapResults() {
+  const out = document.getElementById('mpres');
+  if (!out || MAPV.only) return;
+  const q = MAPV.q.trim().toLowerCase();
+  if (q.length < 2) return (out.innerHTML = '');
+  const words = q.split(/\s+/);
+  const has = text => words.every(w => text.includes(w));
+  const groups = MAPV.layers.filter(l => has((l.n + ' ' + l.section).toLowerCase()));
+  const hits = MAPV.search.filter(([name, k]) => MAPV.byKey[k] && has(name.toLowerCase()));
+  // single places (named monsters, towns) and closer matches first
+  const rank = ([name, k, n]) => (name.toLowerCase().startsWith(q) ? 0 : 2) + (k === 'named' || k === 'poi' ? 0 : 1);
+  hits.sort((a, c) => rank(a) - rank(c) || a[0].localeCompare(c[0]));
+  MAPV.hits = hits.slice(0, 80);
+  out.innerHTML =
+    (groups.length
+      ? `<div class="mpgroups">${groups.map(l => `<button class="mini" data-mpg="${l.k}"><i class="mpdot" style="background:${l.c}"></i>${MAPV.on[l.k] ? 'Hide' : 'Show'} all ${esc(l.n)} (${mapNum(l.count)})</button>`).join('')}</div>`
+      : '') +
+    (hits.length
+      ? `<div class="dimtx small">${mapNum(hits.length)} name${hits.length === 1 ? '' : 's'} found${hits.length > 80 ? ', first 80 shown' : ''}</div><div class="mplist">${MAPV.hits
+          .map(([name, k, n], i) => `<button class="mphit" data-mph="${i}">${mapIconHTML(mapIconFor(k, name), 22, `<i class="mpdot" style="background:${MAPV.byKey[k].c}"></i>`)}<span><b>${esc(name)}</b><small>${esc(MAPV.byKey[k].n)}</small></span><code>${n === 1 ? '1 place' : mapNum(n) + ' places'}</code></button>`)
+          .join('')}</div>`
+      : groups.length ? '' : '<div class="dimtx small">Nothing found.</div>');
+  out.querySelectorAll('[data-mph]').forEach(btn => (btn.onclick = () => mapShowName(MAPV.hits[+btn.dataset.mph][1], MAPV.hits[+btn.dataset.mph][0])));
+  out.querySelectorAll('[data-mpg]').forEach(
+    btn =>
+      (btn.onclick = () => {
+        const k = btn.dataset.mpg;
+        mapSetLayer(k, !MAPV.on[k]);
+        const box = document.querySelector(`[data-mpl="${k}"]`);
+        if (box) box.checked = MAPV.on[k];
+        mapPanelCounts();
+        mapResults();
+        mapDraw();
+      })
+  );
+}
+
+/* ---------- events ---------- */
+function mapEvents() {
+  const b = mapBox();
+  if (!b) return;
+  const { box } = b;
+  if (!MAPV.s) mapFit();
+  mapDraw();
+  if (MAPV.only) {
+    const k = MAPV.only.k, name = MAPV.only.name;
+    MAPV.only = null;
+    mapShowName(k, name);
+  } else mapResults();
+  const tip = document.getElementById('mptip'), xy = document.getElementById('mpxy');
+  const local = e => {
+    const rect = box.getBoundingClientRect();
+    return [e.clientX - rect.left, e.clientY - rect.top];
+  };
+  // dragging (mouse and touch) and pinching
+  const pts = new Map();
+  let moved = false, pinch = 0;
+  box.onpointerdown = e => {
+    if (e.target.closest('.mpcard,.mpzoom,.mponly,.mptools,.mprtbar')) return;
+    box.setPointerCapture(e.pointerId);
+    pts.set(e.pointerId, local(e));
+    moved = false;
+    if (pts.size === 2) {
+      const [a, c] = [...pts.values()];
+      pinch = Math.hypot(a[0] - c[0], a[1] - c[1]);
+    }
+  };
+  box.onpointermove = e => {
+    const [sx, sy] = local(e);
+    const [wx, wy] = mapToWorld(sx, sy, mapBox());
+    xy.textContent = wx >= 0 && wy >= 0 && wx <= MAP_WORLD && wy <= MAP_WORLD ? `${Math.round(wx).toLocaleString('en')}, ${Math.round(wy).toLocaleString('en')}` : '';
+    if (pts.has(e.pointerId)) {
+      const [px, py] = pts.get(e.pointerId);
+      pts.set(e.pointerId, [sx, sy]);
+      if (pts.size === 2) {
+        const [a, c] = [...pts.values()];
+        const d = Math.hypot(a[0] - c[0], a[1] - c[1]);
+        if (pinch) mapZoomAt(d / pinch, (a[0] + c[0]) / 2, (a[1] + c[1]) / 2);
+        pinch = d;
+        moved = true;
+      } else {
+        if (Math.abs(sx - px) + Math.abs(sy - py) > 2) moved = true;
+        MAPV.cx -= (sx - px) / MAPV.s;
+        MAPV.cy += (sy - py) / MAPV.s;
+        mapDraw();
+      }
+      tip.hidden = true;
+      return;
+    }
+    // hover: the name under the pointer
+    const hit = mapHit(sx, sy);
+    box.style.cursor = hit ? 'pointer' : 'grab';
+    if (hit) {
+      tip.innerHTML = `<b>${esc(hit.label)}</b>${hit.details ? ' <span class="dimtx">' + esc(hit.details) + '</span>' : ''} <span class="dimtx">${mapCoords(hit)}</span>`;
+      tip.style.left = Math.min(sx + 14, box.clientWidth - 240) + 'px';
+      tip.style.top = sy + 14 + 'px';
+      tip.hidden = false;
+    } else tip.hidden = true;
+  };
+  const up = e => {
+    if (!pts.has(e.pointerId)) return;
+    pts.delete(e.pointerId);
+    pinch = 0;
+    if (!moved && e.type === 'pointerup') {
+      const [sx, sy] = local(e);
+      // drawing a route: a click adds a stop (on the marker under it, if there is one)
+      if (typeof MRT !== 'undefined' && MRT.drawing) return mapRouteClick(sx, sy);
+      MAPV.sel = mapHit(sx, sy) || null;
+      mapDraw();
+    }
+  };
+  box.onpointerup = up;
+  box.onpointercancel = up;
+  box.onpointerleave = () => (tip.hidden = true);
+  box.onwheel = e => {
+    e.preventDefault();
+    const [sx, sy] = local(e);
+    mapZoomAt(Math.pow(1.0018, -e.deltaY), sx, sy);
+  };
+  box.ondblclick = e => {
+    const [sx, sy] = local(e);
+    mapZoomAt(2, sx, sy);
+  };
+  // keyboard: arrows move, + and - zoom
+  box.onkeydown = e => {
+    const step = 120 / MAPV.s, k = e.key;
+    if (k === 'ArrowLeft') MAPV.cx -= step;
+    else if (k === 'ArrowRight') MAPV.cx += step;
+    else if (k === 'ArrowUp') MAPV.cy += step;
+    else if (k === 'ArrowDown') MAPV.cy -= step;
+    else if (k === '+' || k === '=') return mapZoomAt(1.5, box.clientWidth / 2, box.clientHeight / 2);
+    else if (k === '-') return mapZoomAt(1 / 1.5, box.clientWidth / 2, box.clientHeight / 2);
+    else return;
+    e.preventDefault();
+    mapDraw();
+  };
+  document.querySelectorAll('[data-mpz]').forEach(btn => (btn.onclick = () => (+btn.dataset.mpz ? mapZoomAt(+btn.dataset.mpz > 0 ? 1.6 : 1 / 1.6, box.clientWidth / 2, box.clientHeight / 2) : (mapFit(), mapDraw()))));
+  // side panel: group ticks, All / None per section, remember which sections are open
+  document.querySelectorAll('[data-mpl]').forEach(c => (c.onchange = () => (mapSetLayer(c.dataset.mpl, c.checked), mapPanelCounts(), mapDraw())));
+  document.querySelectorAll('[data-mpall]').forEach(
+    btn =>
+      (btn.onclick = e => {
+        e.preventDefault(); // (the buttons sit in the section heading: don't open / close it)
+        const on = btn.dataset.on === '1';
+        MAPV.layers.filter(l => l.section === btn.dataset.mpall).forEach(l => mapSetLayer(l.k, on));
+        document.querySelectorAll('[data-mpl]').forEach(c => (c.checked = !!MAPV.on[c.dataset.mpl]));
+        mapPanelCounts();
+        mapDraw();
+      })
+  );
+  document.querySelectorAll('[data-mpsec]').forEach(d => (d.ontoggle = () => (MAPV.open[d.dataset.mpsec] = d.open)));
+  const borders = document.getElementById('mpborders'), names = document.getElementById('mpnames');
+  borders.onchange = () => ((MAPV.borders = borders.checked), mapDraw());
+  names.onchange = () => ((MAPV.names = names.checked), mapDraw());
+  const q = document.getElementById('mpq');
+  let timer;
+  q.oninput = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      MAPV.q = q.value;
+      if (MAPV.only) mapClearOnly();
+      else mapResults();
+    }, 180);
+  };
+  q.onkeydown = e => e.key === 'Enter' && MAPV.hits && MAPV.hits[0] && mapShowName(MAPV.hits[0][1], MAPV.hits[0][0]);
+  if (!MAPV.resizeHooked) {
+    MAPV.resizeHooked = true;
+    window.addEventListener('resize', () => current && current.v === 'map' && mapDraw());
+  }
+  // the route tool (maproute.js)
+  if (typeof mapRouteEvents === 'function') mapRouteEvents();
+}
+
+/* =====================================================================================================
+   maproute.js - Tools > Map: draw your own route stop by stop (a mining run, a herb loop ...), save it, put it in your
+   favourites and download a picture of it.
+   - "Draw a route" (top left of the map): each click adds a stop. A click on a marker uses that marker's exact spot, so
+     a run snaps to the real ore veins. Dragging still moves the map. Undo (or Backspace) takes the last stop back.
+   - Done: name it and Save. Saved routes are kept in this browser (localStorage 'nw_maproutes', up to 50 routes of up to
+     400 stops) and listed under "Your routes" in the side panel. A route remembers which marker groups were on, so
+     opening it later shows the same nodes.
+   - Save to favourites: the normal favourites folder picker (needs a Discord login). The favourite holds the stops, not
+     a picture (favourites have a 200 KB limit); its card draws the run on the map pictures when it's shown.
+   - Download picture: the map zooms to fit the route, waits for the map pictures, then saves a PNG of the map, markers
+     and route with the route's name and length along the bottom.
+   Distances are straight lines between stops, in the game's metres.
+   Main names: MRT (state), mapRouteDraw (draws the route on the map canvas), mapRouteClick (adds a stop),
+   mapRouteEvents (side panel and bar), mapOpenRoute (show a saved or favourite route), mapRouteThumb (small picture
+   for a favourites card), mapRoutePicture (the PNG), mapRouteEntry (the favourite's data).
+   Last edited: 2026/12/11 22:55 - new.
+   ===================================================================================================== */
+const MRT_MAX_STOPS = 400, MRT_MAX_ROUTES = 50;
+let MRT = { drawing: false, pts: [], cur: null, routes: null, naming: false, fitNext: false };
+
+// Saved routes (this browser).
+function mrtRoutes() {
+  if (!MRT.routes) {
+    try {
+      MRT.routes = JSON.parse(localStorage.getItem('nw_maproutes') || '[]');
+    } catch (error) {
+      MRT.routes = [];
+    }
+  }
+  return MRT.routes;
+}
+function mrtSaveAll() {
+  try {
+    localStorage.setItem('nw_maproutes', JSON.stringify(mrtRoutes()));
+  } catch (error) {
+    toast("Couldn't save in this browser (storage full?)");
+  }
+}
+const mrtId = () => 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+// Length of a route in metres (straight lines between stops).
+function mrtLength(pts) {
+  let m = 0;
+  for (let i = 1; i < pts.length; i++) m += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+  return m;
+}
+const mrtLen = pts => {
+  const m = mrtLength(pts);
+  return m >= 1000 ? (m / 1000).toFixed(m >= 10000 ? 0 : 1) + ' km' : Math.round(m) + ' m';
+};
+const mrtStops = pts => pts.length + ' stop' + (pts.length === 1 ? '' : 's');
+// The route on screen: the one being drawn, else the one opened.
+const mrtShown = () => (MRT.drawing || MRT.naming ? { pts: MRT.pts, n: '' } : MRT.cur);
+
+/* ---------- drawing on the map canvas (called by mapCanvas in map.js) ---------- */
+function mapRouteDraw(g, b, scaleTo, route) {
+  const r = route || mrtShown();
+  if (!r || !r.pts.length) return;
+  const at = scaleTo || (p => mapToScreen(p[0], p[1], b));
+  const pts = r.pts.map(at);
+  // the line: dark outline, then gold
+  if (pts.length > 1) {
+    g.lineJoin = g.lineCap = 'round';
+    for (const [w, c] of [[7, 'rgba(0,0,0,0.65)'], [3.5, '#ffd34d']]) {
+      g.beginPath();
+      pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+      g.lineWidth = w;
+      g.strokeStyle = c;
+      g.stroke();
+    }
+    // a small arrow halfway along each longer leg, pointing the way the route goes
+    g.fillStyle = '#ffd34d';
+    g.strokeStyle = 'rgba(0,0,0,0.65)';
+    g.lineWidth = 1.5;
+    for (let i = 1; i < pts.length; i++) {
+      const [x1, y1] = pts[i - 1], [x2, y2] = pts[i];
+      if (Math.hypot(x2 - x1, y2 - y1) < 46) continue;
+      const a = Math.atan2(y2 - y1, x2 - x1), mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+      g.beginPath();
+      g.moveTo(mx + Math.cos(a) * 7, my + Math.sin(a) * 7);
+      g.lineTo(mx + Math.cos(a + 2.5) * 7, my + Math.sin(a + 2.5) * 7);
+      g.lineTo(mx + Math.cos(a - 2.5) * 7, my + Math.sin(a - 2.5) * 7);
+      g.closePath();
+      g.fill();
+      g.stroke();
+    }
+  }
+  // the stops: numbered while there aren't too many; first green, last red
+  const many = pts.length > 60;
+  g.font = '700 10px system-ui, sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  pts.forEach(([x, y], i) => {
+    const first = i === 0, last = i === pts.length - 1 && pts.length > 1;
+    const rad = many && !first && !last ? 3.5 : 8;
+    g.beginPath();
+    g.arc(x, y, rad, 0, Math.PI * 2);
+    g.fillStyle = first ? '#4ade80' : last ? '#f87171' : '#ffd34d';
+    g.fill();
+    g.lineWidth = 2;
+    g.strokeStyle = 'rgba(0,0,0,0.8)';
+    g.stroke();
+    if (rad > 4) {
+      g.fillStyle = '#111';
+      g.fillText(String(i + 1), x, y + 0.5);
+    }
+  });
+}
+
+/* ---------- drawing a route ---------- */
+// A click while drawing: a stop on the marker under the pointer, or right where you clicked.
+function mapRouteClick(sx, sy) {
+  if (MRT.pts.length >= MRT_MAX_STOPS) return toast('A route can have up to ' + MRT_MAX_STOPS + ' stops');
+  const hit = mapHit(sx, sy);
+  const [wx, wy] = hit ? [hit.x, hit.y] : mapToWorld(sx, sy, mapBox());
+  if (wx < 0 || wy < 0 || wx > MAP_WORLD || wy > MAP_WORLD) return;
+  MRT.pts.push([Math.round(wx), Math.round(wy)]);
+  mrtBar();
+  mapDraw();
+}
+function mrtStart() {
+  MRT.drawing = true;
+  MRT.naming = false;
+  MRT.cur = null;
+  MRT.pts = [];
+  MAPV.sel = null;
+  mrtBar();
+  mrtPanel();
+  mapDraw();
+  const box = document.getElementById('mpbox');
+  if (box) box.focus();
+}
+function mrtUndo() {
+  MRT.pts.pop();
+  mrtBar();
+  mapDraw();
+}
+function mrtStop() {
+  MRT.drawing = false;
+  MRT.naming = false;
+  MRT.pts = [];
+  mrtBar();
+  mrtPanel();
+  mapDraw();
+}
+// Fit the map to a set of stops.
+function mrtFit(pts) {
+  const b = mapBox();
+  if (!b || !pts.length) return;
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  const w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys);
+  MAPV.cx = (Math.max(...xs) + Math.min(...xs)) / 2;
+  MAPV.cy = (Math.max(...ys) + Math.min(...ys)) / 2;
+  MAPV.s = Math.min(1.5, Math.max(mapMinScale(), Math.min(b.w / (w * 1.25 + 160), (b.h - 60) / (h * 1.25 + 160))));
+}
+
+/* ---------- the bar over the map ---------- */
+function mrtBar() {
+  const bar = document.getElementById('mprtbar'), go = document.getElementById('mprtgo');
+  if (!bar) return;
+  if (go) go.hidden = MRT.drawing || MRT.naming;
+  if (MRT.drawing) {
+    bar.innerHTML = `<b>Drawing a route</b><span>${mrtStops(MRT.pts)}${MRT.pts.length > 1 ? ' &middot; ' + mrtLen(MRT.pts) : ''}</span>
+      <button class="mini" id="mrtundo" ${MRT.pts.length ? '' : 'disabled'} title="Take back the last stop (Backspace)">Undo</button>
+      <button class="mini" id="mrtclear" ${MRT.pts.length ? '' : 'disabled'}>Clear</button>
+      <button class="mini go" id="mrtdone" ${MRT.pts.length > 1 ? '' : 'disabled'}>Done</button>
+      <button class="mini" id="mrtcancel">Cancel</button>
+      <small>Click the map to add stops; a click on a marker uses its exact spot. Drag to move the map.</small>`;
+  } else if (MRT.cur) {
+    bar.innerHTML = `<b>${esc(MRT.cur.n || 'Route')}</b><span>${mrtStops(MRT.cur.pts)} &middot; ${mrtLen(MRT.cur.pts)}</span>
+      <button class="mini" id="mrtpic">Download picture</button><button class="mini" id="mrtclose">Close</button>`;
+  } else if (MRT.naming) {
+    bar.innerHTML = `<b>New route</b><span>${mrtStops(MRT.pts)} &middot; ${mrtLen(MRT.pts)}</span><small>Name it in the panel on the left.</small>`;
+  }
+  bar.hidden = !(MRT.drawing || MRT.cur || MRT.naming);
+  const on = (id, fn) => {
+    const el = document.getElementById(id);
+    if (el) el.onclick = fn;
+  };
+  on('mrtundo', mrtUndo);
+  on('mrtclear', () => ((MRT.pts = []), mrtBar(), mapDraw()));
+  on('mrtcancel', mrtStop);
+  on('mrtdone', () => {
+    MRT.drawing = false;
+    MRT.naming = true;
+    mrtBar();
+    mrtPanel();
+    const name = document.getElementById('mrtname');
+    if (name) name.focus();
+  });
+  on('mrtpic', () => mapRoutePicture(MRT.cur));
+  on('mrtclose', () => ((MRT.cur = null), mrtBar(), mrtPanel(), mapDraw()));
+}
+
+/* ---------- the side panel: naming a new route, and your saved routes ---------- */
+function mrtPanel() {
+  const out = document.getElementById('mproutes');
+  if (!out) return;
+  const routes = mrtRoutes();
+  const naming = MRT.naming
+    ? `<div class="mrtnew"><b>Save this route</b><input id="mrtname" class="pk" maxlength="60" placeholder="Name, e.g. Orichalcum run, Reekwater" value="${esc(MRT.newName || '')}">
+        <div class="lbtns"><button class="mini go" id="mrtsave">Save</button><button class="mini" id="mrtsavefav">Save to favourites</button><button class="mini" id="mrtnewpic">Download picture</button><button class="mini" id="mrtback">Keep drawing</button><button class="mini" id="mrtdiscard">Discard</button></div>
+        <small class="dimtx">Saved routes stay in this browser. Favourites follow your Discord login to any device.</small></div>`
+    : '';
+  const list = routes.length
+    ? `<details class="mpsec mrtlist" ${MRT.listOpen ? 'open' : ''}><summary><b>Your routes</b><span class="dimtx small">${routes.length}</span></summary>
+        ${routes
+          .map(
+            (r, i) => `<div class="mrtrow"><button class="mphit" data-mrtshow="${i}"><span><b>${esc(r.n)}</b><small>${mrtStops(r.pts)} &middot; ${mrtLen(r.pts)}</small></span></button>
+            <button class="mini" data-mrtfav="${i}" title="Save to favourites">&#9733;</button><button class="mini" data-mrtpic="${i}" title="Download a picture">&#128247;</button><button class="mini" data-mrtdel="${i}" title="Delete">&times;</button></div>`
+          )
+          .join('')}
+      </details>`
+    : '';
+  out.innerHTML = naming + list;
+  const name = document.getElementById('mrtname');
+  if (name) name.oninput = () => (MRT.newName = name.value);
+  const newRoute = () => {
+    const n = (name ? name.value : '').trim() || 'Route ' + (routes.length + 1);
+    return { id: mrtId(), n: n.slice(0, 60), pts: MRT.pts.slice(), layers: Object.keys(MAPV.on || {}).filter(k => MAPV.on[k]), at: Date.now() };
+  };
+  const keep = r => {
+    if (routes.length >= MRT_MAX_ROUTES) {
+      toast('You have ' + MRT_MAX_ROUTES + ' saved routes: delete one first');
+      return false;
+    }
+    routes.unshift(r);
+    mrtSaveAll();
+    MRT.naming = false;
+    MRT.newName = '';
+    MRT.pts = [];
+    MRT.cur = r;
+    MRT.listOpen = true;
+    mrtBar();
+    mrtPanel();
+    mapDraw();
+    return true;
+  };
+  const on = (id, fn) => {
+    const el = document.getElementById(id);
+    if (el) el.onclick = fn;
+  };
+  on('mrtsave', () => keep(newRoute()) && toast('Route saved'));
+  on('mrtsavefav', () => {
+    const r = newRoute();
+    if (keep(r)) mrtToFavs(r);
+  });
+  on('mrtnewpic', () => mapRoutePicture({ n: (name ? name.value : '').trim() || 'My route', pts: MRT.pts.slice() }));
+  on('mrtback', () => ((MRT.naming = false), (MRT.drawing = true), mrtBar(), mrtPanel(), mapDraw()));
+  on('mrtdiscard', () => {
+    if (MRT.pts.length > 2 && !confirmInline()) return;
+    mrtStop();
+  });
+  out.querySelectorAll('[data-mrtshow]').forEach(btn => (btn.onclick = () => mapOpenRoute(routes[+btn.dataset.mrtshow])));
+  out.querySelectorAll('[data-mrtfav]').forEach(btn => (btn.onclick = () => mrtToFavs(routes[+btn.dataset.mrtfav])));
+  out.querySelectorAll('[data-mrtpic]').forEach(btn => (btn.onclick = () => mapRoutePicture(routes[+btn.dataset.mrtpic])));
+  out.querySelectorAll('[data-mrtdel]').forEach(
+    btn =>
+      (btn.onclick = () => {
+        const i = +btn.dataset.mrtdel;
+        if (btn.dataset.sure !== '1') {
+          btn.dataset.sure = '1';
+          btn.textContent = 'Delete?';
+          return;
+        }
+        const r = routes.splice(i, 1)[0];
+        if (MRT.cur && r && MRT.cur.id === r.id) MRT.cur = null;
+        mrtSaveAll();
+        mrtBar();
+        mrtPanel();
+        mapDraw();
+      })
+  );
+  const det = out.querySelector('.mrtlist');
+  if (det) det.ontoggle = () => (MRT.listOpen = det.open);
+}
+// (discarding a longer unsaved route asks once: the Discard button turns into "Discard? click again")
+function confirmInline() {
+  const btn = document.getElementById('mrtdiscard');
+  if (btn && btn.dataset.sure === '1') return true;
+  if (btn) {
+    btn.dataset.sure = '1';
+    btn.textContent = 'Discard? Click again';
+  }
+  return false;
+}
+
+/* ---------- opening a route (from the panel or from favourites) ---------- */
+function mapOpenRoute(r, opts = {}) {
+  if (!r || !Array.isArray(r.pts) || !r.pts.length) return toast('This route has no stops');
+  MRT.drawing = MRT.naming = false;
+  MRT.cur = { id: r.id, n: r.n, pts: r.pts, layers: r.layers || [] };
+  MRT.fitNext = true;
+  MRT.picNext = !!opts.picture;
+  // show the same marker groups it was drawn with
+  if (MAPV.ready && Array.isArray(r.layers)) r.layers.forEach(k => MAPV.byKey[k] && !MAPV.on[k] && mapSetLayer(k, true));
+  else MRT.layersNext = r.layers || [];
+  if (current && current.v === 'map') {
+    mrtApplyPending();
+    openView('map', false);
+  } else openView('map');
+}
+function mrtApplyPending() {
+  if (!MAPV.ready) return;
+  if (MRT.layersNext) {
+    mapLayerOn();
+    MRT.layersNext.forEach(k => MAPV.byKey[k] && !MAPV.on[k] && mapSetLayer(k, true));
+    MRT.layersNext = null;
+  }
+}
+// The favourite's data for a route (favs.js stores whatever this returns with the entry).
+function mapRouteEntry(id) {
+  const r = mrtRoutes().find(route => route.id === id);
+  return r ? { n: r.n, pts: r.pts, layers: r.layers } : {};
+}
+function mrtToFavs(r) {
+  if (typeof favPick !== 'function') return toast('Favourites are not available here');
+  favPick('route', r.id);
+}
+
+/* ---------- pictures ---------- */
+// Wait until the map pictures on screen have loaded (or 6 seconds, whichever is first).
+function mrtTilesLoaded() {
+  const imgs = [...document.querySelectorAll('#mptiles img')];
+  return Promise.race([
+    Promise.all(imgs.map(img => (img.complete ? null : new Promise(res => ((img.onload = res), (img.onerror = res)))))),
+    new Promise(res => setTimeout(res, 6000))
+  ]);
+}
+// Download a PNG of the map, markers and route, zoomed to fit the route, with its name and length at the bottom.
+async function mapRoutePicture(r) {
+  if (!r || !r.pts || !r.pts.length) return;
+  const box = document.getElementById('mpbox');
+  if (!box) return mapOpenRoute(r, { picture: true });
+  const shownBefore = MRT.cur;
+  if (!MRT.drawing && !MRT.naming) MRT.cur = { ...r };
+  mrtFit(r.pts);
+  mapDrawNow();
+  toast('Making the picture…');
+  await mrtTilesLoaded();
+  mapDrawNow();
+  const b = mapBox(), dpr = Math.min(2, window.devicePixelRatio || 1), foot = 34;
+  const cv = document.createElement('canvas');
+  cv.width = Math.round(b.w * dpr);
+  cv.height = Math.round((b.h + foot) * dpr);
+  const g = cv.getContext('2d');
+  g.scale(dpr, dpr);
+  g.fillStyle = '#132838';
+  g.fillRect(0, 0, b.w, b.h);
+  // the map pictures, where they sit on screen, then the markers and route canvas
+  document.querySelectorAll('#mptiles img').forEach(img => {
+    if (!img.complete || !img.naturalWidth) return;
+    g.drawImage(img, parseFloat(img.style.left), parseFloat(img.style.top), parseFloat(img.style.width), parseFloat(img.style.height));
+  });
+  g.drawImage(document.getElementById('mpcv'), 0, 0, b.w, b.h);
+  // the strip along the bottom
+  g.fillStyle = '#0c1219';
+  g.fillRect(0, b.h, b.w, foot);
+  g.fillStyle = '#f4efe2';
+  g.font = '600 15px Georgia, serif';
+  g.textBaseline = 'middle';
+  g.textAlign = 'left';
+  g.fillText(`${r.n || 'Route'}  ·  ${mrtStops(r.pts)}  ·  ${mrtLen(r.pts)}`, 12, b.h + foot / 2);
+  g.textAlign = 'right';
+  g.font = '13px system-ui, sans-serif';
+  g.fillStyle = 'rgba(244,239,226,0.7)';
+  g.fillText('azothvault.com', b.w - 12, b.h + foot / 2);
+  cv.toBlob(blob => {
+    if (!blob) return toast("Couldn't make the picture");
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'azoth-route-' + String(r.n || 'route').replace(/[^\w-]+/g, '-').replace(/^-|-$/g, '').toLowerCase() + '.png';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => (URL.revokeObjectURL(a.href), a.remove()), 1000);
+    toast('Picture saved to your downloads');
+  }, 'image/png');
+  if (shownBefore !== MRT.cur && !MRT.drawing && !MRT.naming) {
+    MRT.cur = shownBefore || MRT.cur;
+    mrtBar();
+  }
+}
+// A small picture of a route for a favourites card: the map pictures around it and the line, drawn on the given canvas.
+const MRT_TILE_CACHE = {};
+let MRT_TILES = null;
+async function mapRouteThumb(cv, pts) {
+  if (!cv || !pts || !pts.length) return;
+  const g = cv.getContext('2d'), W = cv.width, H = cv.height;
+  g.fillStyle = '#132838';
+  g.fillRect(0, 0, W, H);
+  try {
+    if (!MRT_TILES) MRT_TILES = MAPV.tiles || (await (await fetch('map/tiles.json')).json());
+  } catch (error) {
+    MRT_TILES = { have: {} };
+  }
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  const pad = 120, x0 = Math.min(...xs) - pad, x1 = Math.max(...xs) + pad, y0 = Math.min(...ys) - pad, y1 = Math.max(...ys) + pad;
+  const s = Math.min(W / (x1 - x0), H / (y1 - y0)); // canvas px per metre
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  const at = p => [(p[0] - cx) * s + W / 2, (cy - p[1]) * s + H / 2];
+  let level = 1;
+  for (let L = 5; L >= 1; L--)
+    if (2 ** (2 - L) >= s * 1.2) {
+      level = L;
+      break;
+    }
+  const T = 256 * 2 ** (level - 1), have = new Set((MRT_TILES.have || {})[level] || []);
+  const left = cx - W / 2 / s, right = cx + W / 2 / s, bottom = cy - H / 2 / s, top = cy + H / 2 / s;
+  const jobs = [];
+  for (let x = Math.max(0, Math.floor(left / T)); x <= Math.floor(right / T); x++)
+    for (let y = Math.max(0, Math.floor(bottom / T)); y <= Math.floor(top / T); y++) {
+      if (!have.has(x + '_' + y)) continue;
+      const k = `${level}/${x}_${y}`;
+      if (!MRT_TILE_CACHE[k])
+        MRT_TILE_CACHE[k] = new Promise(res => {
+          const img = new Image();
+          img.onload = () => res(img);
+          img.onerror = () => res(null);
+          img.src = 'map/tiles/' + k + '.webp';
+        });
+      jobs.push(MRT_TILE_CACHE[k].then(img => img && g.drawImage(img, ...at([x * T, (y + 1) * T]), T * s + 1, T * s + 1)));
+    }
+  await Promise.all(jobs);
+  mapRouteDraw(g, null, at, { pts });
+}
+
+/* ---------- wiring (called at the end of mapEvents in map.js) ---------- */
+function mapRouteEvents() {
+  mrtApplyPending();
+  const go = document.getElementById('mprtgo');
+  if (go) go.onclick = mrtStart;
+  if (MRT.cur && MRT.fitNext && MAPV.ready) {
+    MRT.fitNext = false;
+    mrtFit(MRT.cur.pts);
+    mapDraw();
+    if (MRT.picNext) {
+      MRT.picNext = false;
+      setTimeout(() => mapRoutePicture(MRT.cur), 300);
+    }
+  }
+  mrtBar();
+  mrtPanel();
+  const box = document.getElementById('mpbox');
+  if (box)
+    box.addEventListener('keydown', e => {
+      if (!MRT.drawing) return;
+      if (e.key === 'Backspace' || (e.key === 'z' && (e.ctrlKey || e.metaKey))) (e.preventDefault(), mrtUndo());
+      else if (e.key === 'Escape') mrtStop();
+      else if (e.key === 'Enter' && MRT.pts.length > 1) document.getElementById('mrtdone').click();
+    });
+}
+
 /* ---------- boot ---------- */
 (async function () {
   const saved = LS.get('nw_vault', null),
@@ -16138,7 +17931,8 @@ function seQuickHTML(kind, id, path) {
       'feedback',
       'editor',
       'changelog',
-      'tslevel'
+      'tslevel',
+      'map'
     ].includes(text)
   )
     openView(text, false);
