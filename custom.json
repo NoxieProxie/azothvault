@@ -121,6 +121,64 @@
    "updated": "2026-12-07T19:28:06.042Z",
    "by": "Giz",
    "via": "editor"
+  },
+  "site/timers": {
+   "size": 112,
+   "slots": [
+    {
+     "on": true,
+     "name": "Playtest 2",
+     "start": 1796392800000,
+     "end": 1796824800000,
+     "from": 1796083200000,
+     "before": "Until Playtest\nGoes Live",
+     "during": "Until Playtest\nEnds",
+     "line": true,
+     "colour": "#b200ff",
+     "colourLive": "#6fd3a6",
+     "red24": true
+    },
+    {
+     "on": true,
+     "name": "Azoth Servers",
+     "start": 1801440000000,
+     "end": 1802044800000,
+     "from": 1796083200000,
+     "before": "Until Azoth Servers\nGo Live",
+     "during": "Azoth Servers\nAre Live",
+     "line": true,
+     "colour": "#d8b25a",
+     "colourLive": "#6fd3a6",
+     "red24": true
+    },
+    {
+     "on": false,
+     "name": "",
+     "start": null,
+     "end": null,
+     "from": null,
+     "before": "Until {name}\nStarts",
+     "during": "Until {name}\nEnds",
+     "line": true,
+     "colour": "#d8b25a",
+     "colourLive": "#6fd3a6",
+     "red24": true
+    },
+    {
+     "on": false,
+     "name": "",
+     "start": null,
+     "end": null,
+     "from": null,
+     "before": "Until {name}\nStarts",
+     "during": "Until {name}\nEnds",
+     "line": true,
+     "colour": "#d8b25a",
+     "colourLive": "#6fd3a6",
+     "red24": true
+    }
+   ],
+   "updated": "2026-12-11T23:45:27.812Z"
   }
  }
 }
