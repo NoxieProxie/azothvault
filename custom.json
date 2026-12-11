@@ -126,7 +126,7 @@
    "size": 112,
    "slots": [
     {
-     "on": true,
+     "on": false,
      "name": "Playtest 2",
      "start": 1796392800000,
      "end": 1796824800000,
@@ -147,7 +147,7 @@
      "before": "Until Azoth Servers\nGo Live",
      "during": "Azoth Servers\nAre Live",
      "line": true,
-     "colour": "#d8b25a",
+     "colour": "#ff008c",
      "colourLive": "#6fd3a6",
      "red24": true
     },
@@ -178,7 +178,7 @@
      "red24": true
     }
    ],
-   "updated": "2026-12-11T23:45:27.812Z"
+   "updated": "2026-12-11T23:50:47.115Z"
   }
  }
 }
