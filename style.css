@@ -5,7 +5,7 @@
    panel can recolour the site. Rough order: page layout and menu, note pages and tables, item / perk
    pictures, the loadout builder (sockets .skt-O/D/S/A, red .misfit warnings, the .pkpop picker),
    calculators, Admin, then phone layout (@media max-width 900px) at the end.
-   Last edited: 2026/12/12 03:03 - .shnote: the note in Weapon 1's popup pointing to the shield's own slot. Before that, 2026/12/11 22:35 - map icons (.mpic), route tool (.mptools, .mprtbar, .mrtnew, .mrtrow) and route cards in favourites (.favrt). Before that, 2026/12/11 20:24 - MAP PAGE block at the end (Tools > Map, home Map tile). Before that, 2026/12/11 20:14 - timer rings take each timer's own colour (--ev-c) and glow red in the last 24 hours; Admin > Timers colour pickers and three-look preview. Before that, 2026/12/11 20:08 - TIMER RINGS block at the end (up to 4 rings from Admin > Timers, wrapping when big; Admin > Timers layout). Before that, 2026/12/11 18:44 - MAP DATA block at the end (Admin > Map data tables). Before that, 2026/12/11 16:30 - HEADER SETTINGS: event badge size (--hdr-tag-text, --hdr-tag-pad) and on/off, Back button hidden when HEADER.backButton is false. Before that, 2026/12/11 16:19 - HEADER SETTINGS block at the end: bigger header (title 42px, tabs 17px, search 50px) with every size in one --hdr-... list, smaller on laptops and phones; logo and background picture styles. Before that, 2026/12/11 16:11 - CURRENT SEASON TILE block at the end (wide home tile for the newest season). Before that, 2026/12/07 19:19 - #edb: the editors' change form text box fills its column. Before that, 2026/12/07 19:04 - .edbtns: an editor page row's buttons sit side by side on the right. Before that, 2026/12/03 20:49 - ANNOUNCEMENTS PANEL block at the end (Admin: pick which announcements show). Before that, 2026/12/03 18:45 - BIGGER COUNTDOWN RINGS block at the end (112 px rings, sized by --ring). Before that, 2026/12/03 18:13 - announcements: "From ... and ..." line (.annfrom). Before that, 2026/12/03 18:10 - announcements: "Project Azoth Discord" link style (.annjoin). Before that, 2026/12/03 17:40 - announcements: feature card for the newest post, more lines, small paragraph gaps. Before that, 2026/12/03 16:30 - ANNOUNCEMENTS block at the end (home page Discord announcements). Before that, 2026/12/03 13:55 - GEM INFO block at the end (gem stone, effect and description in the loadout builder). Before that, 2026/12/03 13:40 - Build browser rows show main and secondary weapon pictures. Before that, 2026/12/03 12:59 - Build browser step 2 styles (BUILD BROWSER STEP 2 block at the end). Before that, 2026/12/03 12:51 - Build browser step 1 styles (BUILD BROWSER STEP 1 block at the end). Before that, 2026/12/03 12:16 - MMORPG refresh: cut-off corners taken out, everything keeps the normal rounded corners (header, trim, glows unchanged). Before that, 2026/12/03 12:11 - MMORPG refresh block at the very end: taller roomier header with bigger text, cut-corner gold-trimmed panels, lit menu tabs, framed home banner, separate tool tiles, phone countdown rings no longer overlap. Seasonal colours, snow canvas and banner animations unchanged; delete that block to undo. Before that, 2026/12/02 13:57 - the site's effects switch now wins over Windows reduced motion: ticked = snow, leaves and banner animations run; unticked = they stop (the old catch-all rule stopped the banner even when ticked). Before that, 2026/12/02 12:18 - .mh2 / .msub: small sub-folder headings in the menu (Builds > Raid > each raid). Before that, 2026/11/30 17:15 - Site editor popup positioned on its own. Before that, 2026/11/30 17:05 - Drop / Crafted tag on the gear-score buttons. Before that, 30 Nov 2026 - screenshots on ideas and problem reports. Before that, 29 Nov 2026 - site editor toolbar, outlines and popup; quick filter buttons; seasonal home banner, rarity glows, build card colours, section dividers, boss strips, countdown ring, attribute number box, builder tabs and slot cards; tidied layout and added notes.
+   Last edited: 2026/12/12 03:33 - ALERT BANNER block at the end (the strip across the top of the header, its movements, Admin > Alert banner). Before that, 2026/12/12 03:03 - .shnote: the note in Weapon 1's popup pointing to the shield's own slot. Before that, 2026/12/11 22:35 - map icons (.mpic), route tool (.mptools, .mprtbar, .mrtnew, .mrtrow) and route cards in favourites (.favrt). Before that, 2026/12/11 20:24 - MAP PAGE block at the end (Tools > Map, home Map tile). Before that, 2026/12/11 20:14 - timer rings take each timer's own colour (--ev-c) and glow red in the last 24 hours; Admin > Timers colour pickers and three-look preview. Before that, 2026/12/11 20:08 - TIMER RINGS block at the end (up to 4 rings from Admin > Timers, wrapping when big; Admin > Timers layout). Before that, 2026/12/11 18:44 - MAP DATA block at the end (Admin > Map data tables). Before that, 2026/12/11 16:30 - HEADER SETTINGS: event badge size (--hdr-tag-text, --hdr-tag-pad) and on/off, Back button hidden when HEADER.backButton is false. Before that, 2026/12/11 16:19 - HEADER SETTINGS block at the end: bigger header (title 42px, tabs 17px, search 50px) with every size in one --hdr-... list, smaller on laptops and phones; logo and background picture styles. Before that, 2026/12/11 16:11 - CURRENT SEASON TILE block at the end (wide home tile for the newest season). Before that, 2026/12/07 19:19 - #edb: the editors' change form text box fills its column. Before that, 2026/12/07 19:04 - .edbtns: an editor page row's buttons sit side by side on the right. Before that, 2026/12/03 20:49 - ANNOUNCEMENTS PANEL block at the end (Admin: pick which announcements show). Before that, 2026/12/03 18:45 - BIGGER COUNTDOWN RINGS block at the end (112 px rings, sized by --ring). Before that, 2026/12/03 18:13 - announcements: "From ... and ..." line (.annfrom). Before that, 2026/12/03 18:10 - announcements: "Project Azoth Discord" link style (.annjoin). Before that, 2026/12/03 17:40 - announcements: feature card for the newest post, more lines, small paragraph gaps. Before that, 2026/12/03 16:30 - ANNOUNCEMENTS block at the end (home page Discord announcements). Before that, 2026/12/03 13:55 - GEM INFO block at the end (gem stone, effect and description in the loadout builder). Before that, 2026/12/03 13:40 - Build browser rows show main and secondary weapon pictures. Before that, 2026/12/03 12:59 - Build browser step 2 styles (BUILD BROWSER STEP 2 block at the end). Before that, 2026/12/03 12:51 - Build browser step 1 styles (BUILD BROWSER STEP 1 block at the end). Before that, 2026/12/03 12:16 - MMORPG refresh: cut-off corners taken out, everything keeps the normal rounded corners (header, trim, glows unchanged). Before that, 2026/12/03 12:11 - MMORPG refresh block at the very end: taller roomier header with bigger text, cut-corner gold-trimmed panels, lit menu tabs, framed home banner, separate tool tiles, phone countdown rings no longer overlap. Seasonal colours, snow canvas and banner animations unchanged; delete that block to undo. Before that, 2026/12/02 13:57 - the site's effects switch now wins over Windows reduced motion: ticked = snow, leaves and banner animations run; unticked = they stop (the old catch-all rule stopped the banner even when ticked). Before that, 2026/12/02 12:18 - .mh2 / .msub: small sub-folder headings in the menu (Builds > Raid > each raid). Before that, 2026/11/30 17:15 - Site editor popup positioned on its own. Before that, 2026/11/30 17:05 - Drop / Crafted tag on the gear-score buttons. Before that, 30 Nov 2026 - screenshots on ideas and problem reports. Before that, 29 Nov 2026 - site editor toolbar, outlines and popup; quick filter buttons; seasonal home banner, rarity glows, build card colours, section dividers, boss strips, countdown ring, attribute number box, builder tabs and slot cards; tidied layout and added notes.
    ===================================================================================================== */
 
 * {
@@ -8774,4 +8774,248 @@ header::before {
 .sockfor .mini {
   font-size: 12px;
   padding: 2px 8px;
+}
+
+/* =====================================================================================================
+   ALERT BANNER (added 2026/12/12 03:45) - the strip across the top of the header, from Admin > Alert banner (alert.js).
+   Colours come in as --ab-bg / --ab-fg, the time for one pass as --ab-speed. Moving text is paused while pointed at,
+   and stands still (centred) for anyone who switched the site's moving effects off (body.nofx).
+   ===================================================================================================== */
+.alertbar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  background: var(--ab-bg, #e8590c);
+  color: var(--ab-fg, #fff);
+  overflow: hidden;
+  min-height: 34px;
+  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.25);
+}
+header > .alertbar {
+  z-index: 2; /* above the header's background picture (header::before) */
+}
+.ab-view {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  height: 100%;
+  display: flex;
+  align-items: center;
+}
+.ab-track {
+  display: inline-flex;
+  white-space: nowrap;
+  align-items: center;
+  will-change: transform;
+}
+.ab-msg {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 0;
+}
+.ab-msg b {
+  font-weight: 800;
+  letter-spacing: 0.01em;
+}
+.ab-dot {
+  font-style: normal;
+  opacity: 0.7;
+  margin: 0 28px;
+}
+/* still (effects off / less motion): the message once, without its trailing dot */
+body.nofx .alertbar .ab-unit .ab-dot {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  body:not(.fxforce) .alertbar .ab-unit .ab-dot {
+    display: none;
+  }
+}
+.ab-ic {
+  font-size: 1.1em;
+}
+.ab-link {
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ab-small {
+  font-size: 13px;
+}
+.ab-normal {
+  font-size: 15px;
+}
+.ab-large {
+  font-size: 18px;
+  min-height: 42px;
+}
+.ab-x {
+  flex: none;
+  background: none;
+  border: 0;
+  color: inherit;
+  font-size: 22px;
+  line-height: 1;
+  padding: 0 14px;
+  cursor: pointer;
+  opacity: 0.85;
+  align-self: stretch;
+}
+.ab-x:hover,
+.ab-x:focus-visible {
+  opacity: 1;
+  background: rgba(0, 0, 0, 0.15);
+}
+/* movements */
+.ab-ltr .ab-track {
+  animation: ab-ltr var(--ab-dur, var(--ab-speed, 20s)) linear infinite;
+}
+.ab-rtl .ab-track {
+  animation: ab-rtl var(--ab-dur, var(--ab-speed, 20s)) linear infinite;
+}
+.ab-bounce .ab-track {
+  animation: ab-bounce var(--ab-speed, 20s) ease-in-out infinite alternate;
+  padding: 0 14px;
+}
+.ab-still .ab-view,
+.ab-glow .ab-view {
+  justify-content: center;
+}
+.ab-glow {
+  animation: ab-glow 2.6s ease-in-out infinite;
+}
+.alertbar:hover .ab-track {
+  animation-play-state: paused;
+}
+/* seamless loops: the track is the message run twice, so moving it by half its length looks continuous */
+@keyframes ab-ltr {
+  from {
+    transform: translateX(-50%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+@keyframes ab-rtl {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+@keyframes ab-bounce {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(var(--ab-free, 0px));
+  }
+}
+@keyframes ab-glow {
+  50% {
+    box-shadow: inset 0 0 22px rgba(255, 255, 255, 0.35);
+    filter: brightness(1.12);
+  }
+}
+/* moving effects switched off: still and centred, no repeats */
+body.nofx .alertbar .ab-track,
+body.nofx .alertbar {
+  animation: none !important;
+  transform: none !important;
+}
+body.nofx .alertbar .ab-view {
+  justify-content: center;
+}
+body.nofx .alertbar .ab-copy {
+  display: none;
+}
+/* Admin > Alert banner */
+.abadmin {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 900px;
+}
+.abadmin label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+}
+.abadmin label.tmon {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+.abadmin textarea {
+  font: inherit;
+  font-weight: 700;
+}
+.abrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+.ablab {
+  font-size: 13px;
+  min-width: 82px;
+}
+.abswatch {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 2px solid transparent;
+  cursor: pointer;
+}
+.abswatch.on {
+  border-color: #fff;
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.5);
+}
+.abadmin input[type='color'] {
+  width: 40px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: none;
+  cursor: pointer;
+}
+.abgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 10px;
+}
+.abspeed {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.abspeed input {
+  flex: 1;
+}
+.abprev {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+  min-height: 34px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.abprev .dimtx {
+  padding: 8px 12px;
+}
+/* the device asks for less motion (and the site's effects switch isn't ticked): the banner stands still too */
+@media (prefers-reduced-motion: reduce) {
+  body:not(.fxforce) .alertbar .ab-view {
+    justify-content: center;
+  }
+  body:not(.fxforce) .alertbar .ab-copy {
+    display: none;
+  }
 }

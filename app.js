@@ -30,7 +30,7 @@
    being edited, see gear.js), LS (localStorage helper), CFG (site-config.json: worker address etc.).
    ===================================================================================================== */
 
-const BUILD_AT = '2026-12-12 03:24';
+const BUILD_AT = '2026-12-12 03:45';
 let DATA = {},
   META = {},
   NAMES = {},
@@ -4087,7 +4087,7 @@ function resolveBis(txt) {
     11. My loadouts + webhooks . viewMyLo, hookApi, postToMyDiscord
    Data: G = the loadout being edited (saved to localStorage as nw_gear), PERKS = gear_perks.json,
          POOLS = perk_pools.json, ITEMDB = items.json, TREES = trees.json.
-   Last edited: 2026/12/12 03:18 - an item whose gem shares an any-type socket (crafted 730 gear, plain drops) shows 5 lines when
+   Last edited: 2026/12/12 03:33 - Admin > Alert banner tab (alert.js). Before that, 2026/12/12 03:18 - an item whose gem shares an any-type socket (crafted 730 gear, plain drops) shows 5 lines when
      both are empty, not 6: one shared line (the gem, or a charm via "Use it for a charm instead", SOCKFOR), on the card
      and in the popup. Before that, 2026/12/12 03:03 - the shield is its own slot (kind 's') with its own gem, fixed perks and charm sockets
      (G.shgem, shp1-4, shperk/shoff/shc3/shc4, shfp): its own card and popup next to Weapon 1 when it's Sword and Shield,
@@ -8363,7 +8363,7 @@ let SUBS = null,
 /* ---- admin tab bar: grouped, and the owner can rearrange it (saved in this browser) ---- */
 const ADM_DEFAULT = [
   { name: 'Community', tabs: ['subs', 'published', 'comments', 'feedback'] },
-  { name: 'Site content', tabs: ['updates', 'suggest', 'editors', 'siteedit', 'mapdata', 'timers'] },
+  { name: 'Site content', tabs: ['updates', 'suggest', 'editors', 'siteedit', 'mapdata', 'timers', 'alert'] },
   { name: 'Discord', tabs: ['bot', 'live', 'automod', 'advanced', 'roles'] },
   { name: 'Running the site', tabs: ['status', 'helper', 'security'] }
 ];
@@ -8642,6 +8642,7 @@ function viewReview() {
   if (helper && typeof siteEditHTML === 'function') tabs.push(['siteedit', '&#128396; Site editor']);
   if (helper && typeof mapDataHTML === 'function') tabs.push(['mapdata', '&#128506; Map data']);
   if (helper && typeof timersHTML === 'function') tabs.push(['timers', '&#9201; Timers']);
+  if (helper && typeof alertAdminHTML === 'function') tabs.push(['alert', '&#128226; Alert banner']);
   if (helper && typeof secHTML === 'function')
     tabs.push([
       'security',
@@ -8682,6 +8683,7 @@ function viewReview() {
   if (ADMTAB === 'siteedit') body = siteEditHTML();
   if (ADMTAB === 'mapdata') body = mapDataHTML();
   if (ADMTAB === 'timers') body = timersHTML();
+  if (ADMTAB === 'alert') body = alertAdminHTML();
   if (ADMTAB === 'comments') body = talkModHTML();
   if (ADMTAB === 'automod') body = automodView();
   if (ADMTAB === 'advanced') body = advView();
@@ -8753,6 +8755,7 @@ function reviewEvents() {
   if (ADMTAB === 'siteedit' && typeof siteEditEvents === 'function') siteEditEvents();
   if (ADMTAB === 'mapdata' && typeof mapDataEvents === 'function') mapDataEvents();
   if (ADMTAB === 'timers' && typeof timersEvents === 'function') timersEvents();
+  if (ADMTAB === 'alert' && typeof alertAdminEvents === 'function') alertAdminEvents();
   if (ADMTAB === 'comments' && typeof talkModEvents === 'function') talkModEvents();
   if ((ADMTAB === 'updates' || ADMTAB === 'editors') && typeof edAdminEvents === 'function') edAdminEvents();
   if (ADMTAB === 'suggest' && typeof editorEvents === 'function') editorEvents();
@@ -16757,6 +16760,312 @@ async function timersAdminLoad() {
   } catch (error) {}
 }
 loadTimers();
+
+/* =====================================================================================================
+   alert.js - the alert banner across the top of the header, set up in Admin > Alert banner (owner only).
+   - What it says (bold), its colour (presets or any colour), text colour (automatic black or white, or your own),
+     how strong the background is (opacity), an icon, and an optional link ("Read more").
+   - How it moves: left to right, right to left, back and forth, still in the middle, or still with a slow glow. Speed
+     and text size are yours to set. Moving text needs room, so when it's short it's repeated with a dot between.
+   - Optional: visitors may close it (it stays closed for them until you change the message), and a start / end time
+     (it shows only between them).
+   - Visitors who switched the site's moving effects off (Data menu, body.nofx) see it still, in the middle.
+   - Saved with the site's other owner edits (custom.json, key site/alert) through the helper's setdocs action, which only
+     the owner can call; visitors read it from custom.json. The text is escaped (esc) and the link must be https://.
+   Main names: ALERT (saved settings), alertHTML (the banner), alertShow (puts it in the header), alertAdminHTML /
+   alertAdminEvents (the Admin tab).
+   Last edited: 2026/12/12 03:58 - automatic text colour: white while its contrast is 3:1 or better, else near-black
+     (white on gold was hard to read). Before that, 2026/12/12 03:55 - background opacity (alpha, 15% to 100%): the colour fades into the header behind it,
+     and the automatic text colour is worked out on the faded colour. Before that, 2026/12/12 03:50 - scrolling is a seamless loop (the message repeated to fill the strip twice, moved by
+     half), so the strip is never empty. Before that, 2026/12/12 03:45 - new.
+   ===================================================================================================== */
+const ALERT_COLOURS = [
+  ['Orange', '#e8590c'],
+  ['Red', '#c92a2a'],
+  ['Gold', '#d9a84e'],
+  ['Green', '#2b8a3e'],
+  ['Blue', '#1c7ed6'],
+  ['Purple', '#7048e8']
+];
+const ALERT_MOTION = {
+  ltr: 'Moves left to right',
+  rtl: 'Moves right to left',
+  bounce: 'Back and forth',
+  still: 'Still, in the middle',
+  glow: 'Still, with a slow glow'
+};
+const ALERT_ICONS = { '': 'No icon', warn: '⚠️', info: 'ℹ️', news: '📣', event: '🎉', war: '⚔️', fix: '🔧' };
+const ALERT_SIZES = { small: 'Small', normal: 'Normal', large: 'Large' };
+const ALERT_HEADER_BG = '#10161e'; // roughly the header's own colour, under a faded banner
+const alertAlpha = a => Math.max(0.15, Math.min(1, isFinite(+a) && a !== '' && a != null ? +a : 1));
+const ALERT_BLANK = { on: false, text: '', bg: '#e8590c', alpha: 1, fg: '', icon: 'warn', motion: 'ltr', speed: 20, size: 'normal', link: '', linkText: 'Read more', close: true, start: null, end: null };
+let ALERT = null; // the saved banner (null = none saved)
+let ALERT_EDIT = null, ALERT_SAVING = false, ALERT_DIRTY = false, ALERT_ADMIN_LOADED = false;
+
+// "#e8590c" + 0.6 -> "rgba(232,89,12,0.6)"
+function alertRgba(hex, alpha) {
+  const n = parseInt(String(hex).slice(1), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alertAlpha(alpha)})`;
+}
+// Black or white text, whichever reads better on the colour (with opacity: on the colour as it looks over the header).
+function alertAutoText(bg, alpha = 1) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(bg || '');
+  if (!m) return '#ffffff';
+  const k = alertAlpha(alpha), h = parseInt(ALERT_HEADER_BG.slice(1), 16), n0 = parseInt(m[1], 16);
+  const mix = (c, under) => Math.round(c * k + under * (1 - k));
+  const r = mix((n0 >> 16) & 255, (h >> 16) & 255), g = mix((n0 >> 8) & 255, (h >> 8) & 255), b = mix(n0 & 255, h & 255);
+  const lum = c => ((c /= 255) <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+  // white while it reads clearly (contrast 3:1 or more, the guideline for big bold text), else near-black
+  const L = 0.2126 * lum(r) + 0.7152 * lum(g) + 0.0722 * lum(b);
+  return 1.05 / (L + 0.05) >= 3 ? '#ffffff' : '#111111';
+}
+const alertColour = (c, fallback) => (/^#[0-9a-f]{6}$/i.test(String(c || '')) ? c : fallback);
+const alertLink = u => (/^https:\/\/[^\s"'<>]+$/i.test(String(u || '').trim()) ? String(u).trim() : '');
+// A short fingerprint of the message, so a closed banner comes back when you change it.
+function alertKey(a) {
+  let h = 0;
+  for (const ch of (a.text || '') + '|' + (a.updated || '')) h = (h * 31 + ch.charCodeAt(0)) | 0;
+  return 'nw_alert_closed_' + (h >>> 0).toString(36);
+}
+// Should it show now (on, has text, inside its start / end, not closed by this visitor)?
+function alertLive(a, preview) {
+  if (!a || !a.on || !String(a.text || '').trim()) return false;
+  if (preview) return true;
+  const now = Date.now();
+  if (a.start && now < a.start) return false;
+  if (a.end && now >= a.end) return false;
+  try {
+    if (a.close && localStorage.getItem(alertKey(a))) return false;
+  } catch (error) {}
+  return true;
+}
+
+// The banner. preview = the copy shown in Admin (no close button action, always shown).
+function alertHTML(a, preview) {
+  const bg = alertColour(a.bg, '#e8590c'), alpha = alertAlpha(a.alpha), fg = alertColour(a.fg, alertAutoText(bg, alpha));
+  const icon = ALERT_ICONS[a.icon] && a.icon ? `<span class="ab-ic" aria-hidden="true">${ALERT_ICONS[a.icon]}</span>` : '';
+  const link = alertLink(a.link) ? ` <a class="ab-link" href="${esc(alertLink(a.link))}" target="_blank" rel="noopener">${esc(a.linkText || 'Read more')}</a>` : '';
+  const msg = `${icon}<b>${esc(String(a.text).trim())}</b>${link}`;
+  const motion = ALERT_MOTION[a.motion] ? a.motion : 'ltr';
+  const moving = motion === 'ltr' || motion === 'rtl' || motion === 'bounce';
+  // moving text: one copy here; alertFit repeats it to fill the strip twice over, for a seamless loop
+  const track = moving && motion !== 'bounce' ? `<span class="ab-msg ab-unit">${msg}<i class="ab-dot" aria-hidden="true">•</i></span>` : `<span class="ab-msg">${msg}</span>`;
+  const speed = Math.max(5, Math.min(60, +a.speed || 20));
+  return `<div class="alertbar ab-${motion} ab-${ALERT_SIZES[a.size] ? a.size : 'normal'}${preview ? ' ab-preview' : ''}" role="${preview ? 'presentation' : 'status'}" style="--ab-bg:${alpha < 1 ? alertRgba(bg, alpha) : bg};--ab-fg:${fg};--ab-speed:${speed}s">
+    <div class="ab-view"><div class="ab-track">${track}</div></div>
+    ${a.close ? `<button type="button" class="ab-x" ${preview ? 'tabindex="-1"' : 'data-abclose'} aria-label="Close this message" title="Close">&times;</button>` : ''}</div>`;
+}
+// Fit the movement to the strip: back and forth needs to know how far the text can travel; scrolling text is repeated
+// enough to fill the strip, then that run is doubled so moving it by half its length loops with no gap. The speed you
+// pick is the time to cross the strip, so the loop's time grows with the length of the run.
+function alertFit(bar) {
+  if (!bar) return;
+  const view = bar.querySelector('.ab-view'), track = bar.querySelector('.ab-track');
+  if (!view || !track) return;
+  if (bar.classList.contains('ab-bounce')) return bar.style.setProperty('--ab-free', Math.max(0, view.clientWidth - track.scrollWidth) + 'px');
+  if (!bar.classList.contains('ab-ltr') && !bar.classList.contains('ab-rtl')) return;
+  const unit = track.querySelector('.ab-unit');
+  if (!unit) return;
+  [...track.querySelectorAll('.ab-copy')].forEach(c => c.remove());
+  const uw = unit.getBoundingClientRect().width || 1, vw = view.clientWidth || 1;
+  const n = Math.max(1, Math.ceil(vw / uw)); // copies in one run (at least the strip's width)
+  for (let i = 1; i < n * 2; i++) {
+    const c = unit.cloneNode(true);
+    c.classList.add('ab-copy');
+    c.setAttribute('aria-hidden', 'true');
+    c.querySelectorAll('a').forEach(a => a.setAttribute('tabindex', '-1'));
+    track.appendChild(c);
+  }
+  const speed = parseFloat(getComputedStyle(bar).getPropertyValue('--ab-speed')) || 20;
+  bar.style.setProperty('--ab-dur', ((speed * n * uw) / vw).toFixed(2) + 's');
+}
+// Put the banner at the top of the header (or take it away).
+function alertShow() {
+  const header = document.querySelector('header');
+  if (!header) return;
+  const old = document.getElementById('alertbar');
+  if (old) old.remove();
+  if (!alertLive(ALERT)) return;
+  header.insertAdjacentHTML('afterbegin', alertHTML(ALERT).replace('<div class="alertbar', '<div id="alertbar" class="alertbar'));
+  const bar = document.getElementById('alertbar');
+  alertFit(bar);
+  const x = bar.querySelector('[data-abclose]');
+  if (x)
+    x.onclick = () => {
+      try {
+        localStorage.setItem(alertKey(ALERT), '1');
+      } catch (error) {}
+      bar.remove();
+    };
+}
+// Load the saved banner (everyone reads custom.json; the newest copy).
+async function loadAlert() {
+  try {
+    const response = await fetch('custom.json', { cache: 'no-cache' });
+    if (response.ok) ALERT = ((await response.json()).docs || {})['site/alert'] || null;
+  } catch (error) {}
+  alertShow();
+}
+let ALERT_RESIZE = 0;
+window.addEventListener('resize', () => {
+  clearTimeout(ALERT_RESIZE);
+  ALERT_RESIZE = setTimeout(() => alertFit(document.getElementById('alertbar')), 150);
+});
+// a start or end time passing shows or hides it without a reload (only redrawn when that changes, so it doesn't jump)
+setInterval(() => alertLive(ALERT) !== !!document.getElementById('alertbar') && alertShow(), 60000);
+loadAlert();
+
+/* ---------- Admin > Alert banner ---------- */
+const alertLocal = ms => (typeof timerLocal === 'function' ? timerLocal(ms) : '');
+const alertFromLocal = text => (text ? new Date(text).getTime() || null : null);
+function alertCheck(a) {
+  const bad = [];
+  if (a.on && !String(a.text || '').trim()) bad.push('write what it should say');
+  if (a.link && !alertLink(a.link)) bad.push('the link must start with https://');
+  if (a.start && a.end && a.end <= a.start) bad.push('the end must be after the start');
+  return bad;
+}
+function alertAdminHTML() {
+  if (!ALERT_ADMIN_LOADED) {
+    ALERT_ADMIN_LOADED = true;
+    alertAdminLoad();
+  }
+  if (!ALERT_EDIT) ALERT_EDIT = { ...ALERT_BLANK, ...(ALERT || {}) };
+  const a = ALERT_EDIT, bad = alertCheck(a);
+  const opt = (obj, cur) => Object.entries(obj).map(([k, v]) => `<option value="${k}" ${k === cur ? 'selected' : ''}>${esc(v)}</option>`).join('');
+  const state = !a.on ? 'Off' : a.start && Date.now() < a.start ? 'Waiting for its start time' : a.end && Date.now() >= a.end ? 'Finished (past its end time)' : 'Showing on the site';
+  return `<h2>Alert banner <span class="dimtx">a strip across the top of every page</span></h2>
+  <p class="dimtx">For server news, maintenance, events or warnings. The text is always bold. Saving puts it on the live site within a minute or two.</p>
+  <div class="abadmin">
+    <label class="tmon"><input type="checkbox" data-abf="on" ${a.on ? 'checked' : ''}> <b>Show the banner</b> <span class="tmstate ${a.on ? 'tm-live' : 'tm-off'}">${state}</span></label>
+    <label>What it says <textarea class="pk" rows="2" maxlength="300" data-abf="text" placeholder="e.g. Servers are down for maintenance until 14:00">${esc(a.text || '')}</textarea></label>
+    <div class="abrow"><span class="ablab">Colour</span>
+      ${ALERT_COLOURS.map(([n, c]) => `<button type="button" class="abswatch ${a.bg.toLowerCase() === c ? 'on' : ''}" data-abbg="${c}" style="background:${c}" title="${n}" aria-label="${n}"></button>`).join('')}
+      <label class="tmon">Any colour <input type="color" data-abf="bg" value="${alertColour(a.bg, '#e8590c')}"></label>
+    </div>
+    <div class="abrow"><span class="ablab">Opacity</span>
+      <span class="abspeed abalpha"><input type="range" min="15" max="100" step="5" data-abf="alpha" value="${Math.round(alertAlpha(a.alpha) * 100)}"><small id="abalphav">${Math.round(alertAlpha(a.alpha) * 100)}%</small></span>
+      <span class="dimtx small">100% = solid colour; lower lets the header show through</span>
+    </div>
+    <div class="abrow"><span class="ablab">Text colour</span>
+      <label class="tmon"><input type="checkbox" data-abauto ${a.fg ? '' : 'checked'}> Automatic (black or white, whichever reads better)</label>
+      ${a.fg ? `<input type="color" data-abf="fg" value="${alertColour(a.fg, '#ffffff')}">` : ''}
+    </div>
+    <div class="abgrid">
+      <label>Movement <select class="pk" data-abf="motion">${opt(ALERT_MOTION, a.motion)}</select></label>
+      <label>Speed <span class="abspeed"><input type="range" min="5" max="60" step="1" data-abf="speed" value="${Math.max(5, Math.min(60, +a.speed || 20))}"><small id="abspeedv">${+a.speed || 20} s across</small></span></label>
+      <label>Text size <select class="pk" data-abf="size">${opt(ALERT_SIZES, a.size)}</select></label>
+      <label>Icon <select class="pk" data-abf="icon">${opt(ALERT_ICONS, a.icon)}</select></label>
+    </div>
+    <div class="abgrid">
+      <label>Link (optional) <input class="pk" data-abf="link" maxlength="300" placeholder="https://..." value="${esc(a.link || '')}"></label>
+      <label>Link words <input class="pk" data-abf="linkText" maxlength="40" value="${esc(a.linkText || 'Read more')}"></label>
+    </div>
+    <div class="abgrid">
+      <label>Show from (optional) <input type="datetime-local" class="pk" data-abf="start" value="${alertLocal(a.start)}"></label>
+      <label>Until (optional) <input type="datetime-local" class="pk" data-abf="end" value="${alertLocal(a.end)}"></label>
+    </div>
+    <label class="tmon"><input type="checkbox" data-abf="close" ${a.close ? 'checked' : ''}> Visitors can close it (it comes back for them if you change the message)</label>
+    <div class="abprevlab dimtx small">Preview</div>
+    <div class="abprev" id="abprev">${String(a.text || '').trim() ? alertHTML({ ...a, on: true }, true) : '<div class="dimtx small">Write a message to see it here.</div>'}</div>
+    ${bad.length ? `<p class="bad">&#9888; ${esc(bad.join('; '))}</p>` : ''}
+    <div class="lbtns"><button class="mini go" id="absave" ${ALERT_SAVING ? 'disabled' : ''}>${ALERT_SAVING ? 'Saving&hellip;' : ALERT_DIRTY ? 'Save (unsaved changes)' : 'Save'}</button><button class="mini" id="abundo" ${ALERT_DIRTY ? '' : 'disabled'}>Undo my changes</button></div>
+    <p class="dimtx small">Times are in your computer's time. Visitors who switched off moving effects see it still.</p>
+  </div>`;
+}
+function alertAdminEvents() {
+  const main = document.getElementById('main');
+  const redraw = () => {
+    const y = window.scrollY;
+    openView('admin', false);
+    window.scrollTo(0, y);
+  };
+  // the preview follows typing without redrawing the whole tab
+  const preview = () => {
+    const box = document.getElementById('abprev');
+    if (!box) return;
+    box.innerHTML = String(ALERT_EDIT.text || '').trim() ? alertHTML({ ...ALERT_EDIT, on: true }, true) : '<div class="dimtx small">Write a message to see it here.</div>';
+    alertFit(box.querySelector('.alertbar'));
+  };
+  const changed = () => ((ALERT_DIRTY = true), preview());
+  main.querySelectorAll('[data-abf]').forEach(el => {
+    const f = el.dataset.abf;
+    const set = () => {
+      if (el.type === 'checkbox') ALERT_EDIT[f] = el.checked;
+      else if (f === 'start' || f === 'end') ALERT_EDIT[f] = alertFromLocal(el.value);
+      else if (f === 'speed') {
+        ALERT_EDIT.speed = +el.value;
+        const v = document.getElementById('abspeedv');
+        if (v) v.textContent = el.value + ' s across';
+      } else if (f === 'alpha') {
+        ALERT_EDIT.alpha = +el.value / 100;
+        const v = document.getElementById('abalphav');
+        if (v) v.textContent = el.value + '%';
+      } else ALERT_EDIT[f] = el.value;
+      changed();
+    };
+    el.oninput = set;
+    el.onchange = () => (set(), (el.type === 'checkbox' || el.tagName === 'SELECT' || el.type === 'color' || el.type === 'datetime-local') && redraw());
+  });
+  main.querySelectorAll('[data-abbg]').forEach(b => (b.onclick = () => ((ALERT_EDIT.bg = b.dataset.abbg), changed(), redraw())));
+  const auto = main.querySelector('[data-abauto]');
+  if (auto) auto.onchange = () => ((ALERT_EDIT.fg = auto.checked ? '' : alertAutoText(ALERT_EDIT.bg, ALERT_EDIT.alpha)), changed(), redraw());
+  const undo = document.getElementById('abundo');
+  if (undo) undo.onclick = () => ((ALERT_EDIT = null), (ALERT_DIRTY = false), redraw());
+  const save = document.getElementById('absave');
+  if (save)
+    save.onclick = async () => {
+      const bad = alertCheck(ALERT_EDIT);
+      if (bad.length) {
+        redraw();
+        return toast('Not saved: ' + bad.join('; '));
+      }
+      const a = ALERT_EDIT;
+      const clean = {
+        on: !!a.on,
+        text: String(a.text || '').trim().slice(0, 300),
+        bg: alertColour(a.bg, '#e8590c'),
+        alpha: Math.round(alertAlpha(a.alpha) * 100) / 100,
+        fg: a.fg ? alertColour(a.fg, '') : '',
+        icon: ALERT_ICONS[a.icon] !== undefined ? a.icon : '',
+        motion: ALERT_MOTION[a.motion] ? a.motion : 'ltr',
+        speed: Math.max(5, Math.min(60, Math.round(+a.speed) || 20)),
+        size: ALERT_SIZES[a.size] ? a.size : 'normal',
+        link: alertLink(a.link),
+        linkText: String(a.linkText || 'Read more').trim().slice(0, 40),
+        close: !!a.close,
+        start: a.start ? Math.round(+a.start) : null,
+        end: a.end ? Math.round(+a.end) : null,
+        updated: new Date().toISOString()
+      };
+      ALERT_SAVING = true;
+      redraw();
+      try {
+        await ownerApi('setdocs', { ops: [{ path: 'site/alert', data: clean }] });
+        ALERT = clean;
+        ALERT_EDIT = null;
+        ALERT_DIRTY = false;
+        alertShow();
+        toast(clean.on ? 'Banner saved: it shows on the site within a minute or two' : 'Banner saved (switched off)');
+      } catch (error) {
+        toast('Not saved: ' + error.message);
+      }
+      ALERT_SAVING = false;
+      redraw();
+    };
+  alertFit(main.querySelector('#abprev .alertbar'));
+}
+// When the Admin tab opens, start from the owner's newest saved copy (not a cached custom.json).
+async function alertAdminLoad() {
+  try {
+    const saved = ((await ownerApi('getcustom')).docs || {})['site/alert'];
+    if (saved && !ALERT_DIRTY) {
+      ALERT = saved;
+      ALERT_EDIT = null;
+      if (current && current.v === 'admin' && ADMTAB === 'alert') openView('admin', false);
+    }
+  } catch (error) {}
+}
 
 /* =====================================================================================================
    map.js - Tools > Map: the game's own world map with every resource node, chest, creature and place, a search
