@@ -9041,6 +9041,8 @@ body.nofx .alertbar .ab-copy {
 .ishchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
 .ishchip{display:inline-flex;align-items:center;gap:4px;padding:3px 4px 3px 9px;border-radius:14px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);font-size:.9em}
 .ishchip.add{border-color:#3fa66b;background:rgba(63,166,107,.15)}
+.ishchip.unc{border-style:dashed;border-color:#c9a227}
+.ishtabs{margin-bottom:6px}
 .ishx{border:0;background:none;color:inherit;cursor:pointer;font-size:1.1em;line-height:1;padding:0 4px;border-radius:50%}
 .ishx:hover,.ishx:focus-visible{background:rgba(255,80,80,.3)}
 .ishnote{margin:8px 0}
