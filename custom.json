@@ -179,6 +179,23 @@
     }
    ],
    "updated": "2026-12-11T23:50:47.115Z"
+  },
+  "site/alert": {
+   "on": true,
+   "text": "We currently do not have the API for Project Azoth yet but once we do we will update the website!, Enjoy :)",
+   "bg": "#e8590c",
+   "alpha": 0.4,
+   "fg": "",
+   "icon": "news",
+   "motion": "ltr",
+   "speed": 20,
+   "size": "small",
+   "link": "",
+   "linkText": "Read more",
+   "close": true,
+   "start": 1797047880000,
+   "end": 1801454280000,
+   "updated": "2026-12-12T04:03:00.669Z"
   }
  }
 }
