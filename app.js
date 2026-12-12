@@ -30,7 +30,7 @@
    being edited, see gear.js), LS (localStorage helper), CFG (site-config.json: worker address etc.).
    ===================================================================================================== */
 
-const BUILD_AT = '2026-12-11 22:41';
+const BUILD_AT = '2026-12-12 03:15';
 let DATA = {},
   META = {},
   NAMES = {},
@@ -3775,7 +3775,7 @@ function calcEvents() {
    items.js - the Items page (search, filters, Season 10 / Pre-Nighthaven tags) and "Equip", which puts an
    item into the loadout builder with its own sockets and fixed perks. Data: items.json (ITEMDB) and the
    item picture sprite sheets (SPRITES).
-   Last edited: 2026/12/03 13:57 - gems listed on an item show their stone and what they do when you point at them (gemTip); their pictures now show. Before that, 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 29 Nov 2026 - Era tag and filter, gem in an "any" socket on equip; equipping resets the fixed perk choice; quick filter buttons on the Items page; tidied and commented.
+   Last edited: 2026/12/12 03:03 - equipping a shield fills its own slot (gem, fixed perks, charm sockets from the item). Before that, 2026/12/03 13:57 - gems listed on an item show their stone and what they do when you point at them (gemTip); their pictures now show. Before that, 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 29 Nov 2026 - Era tag and filter, gem in an "any" socket on equip; equipping resets the fixed perk choice; quick filter buttons on the Items page; tidied and commented.
    ===================================================================================================== */
 
 /* ---------------- DATA KEYS (the game data uses one-letter keys to keep files small) ----------------
@@ -3919,11 +3919,10 @@ function equipItem(perk, quiet) {
     kind = 'j';
     id = perk.s;
   } else if (perk.s === 'Shield') {
+    // the shield is its own slot: its gem, fixed perks and charm sockets come from the shield item
     G.w1 = 'Sword and Shield';
-    G.shield = perk.n;
-    saveG();
-    if (!quiet) toast('Equipped ' + perk.n);
-    return true;
+    kind = 's';
+    id = 1;
   } else {
     const weaponType = WT2LOAD[perk.t] || perk.t;
     id = G.w1 === weaponType ? 1 : G.w2 === weaponType ? 2 : 1;
@@ -4088,7 +4087,11 @@ function resolveBis(txt) {
     11. My loadouts + webhooks . viewMyLo, hookApi, postToMyDiscord
    Data: G = the loadout being edited (saved to localStorage as nw_gear), PERKS = gear_perks.json,
          POOLS = perk_pools.json, ITEMDB = items.json, TREES = trees.json.
-   Last edited: 2026/12/11 20:24 - the map page opens from a link like the other tool pages. Before that, 2026/12/11 20:08 - Admin > Timers tab (timers.js): up to 4 countdown rings for the home page. Before that, 2026/12/11 18:44 - Admin > Map data tab (mapdata.js): the map's master list and your additions sheet. Before that, 2026/12/07 19:14 - "Suggest this as an update" in the builder (editors): writes the loadout back into the build note's Full loadout, Abilities, Skill trees and Attributes tables and opens the change form (noteWithLoadout, swapNoteTable; G.from remembers the build). Before that, 2026/12/07 18:58 - a build taken off the site no longer shows in the builder's preset list (gear_presets.json copy skipped). Before that, 2026/12/07 18:32 - the builder's Clear button puts attributes back to 5 (it set them to 0, which showed -25 / 500). Before that, 2026/12/07 18:26 - attributes never go below 5 each and the points total never shows below 0 (attrPts / fixAttrPts; old saves with 0s are fixed when loaded). Before that, 2026/12/03 20:49 - Admin > Discord bot > 3. Home page announcements: working or why not, recent posts with Publish / Remove / Undo, an "Only posts I publish" / "Every post except removed" switch, and Check now (annStatusHTML, loadAnnStatus; helper Version 27). Before that, 2026/12/03 16:30 - Admin > Discord bot: pick the announcements channel for the home page (saved with the other bot channels). Before that, 2026/12/03 13:55 - gems: the gem box in a slot shows the stone, effect and what it does (gemLine); slot cards show the stone with hover text; the picker shows each gem's stone and runeglass; gem pictures show (they were filed under the long game names). Before that, 2026/12/02 21:52 - a shield artifact counts as an armour artifact (not a weapon one). Before that, 2026/12/02 13:32 - skill trees: passives also open from an ability or child ability in the row above. Before that, 2026/12/02 13:28 - a primary ability opens from any pick in the row above (a passive counts); its child abilities still only open from their own line. Before that, 2026/12/02 13:09 - floating passives also open from an ability line that reaches their row (or lower). Before that, 2026/12/02 13:05 - two kinds of node: abilities open from ability lines, passives from passives, line nodes need their whole line. Before that, 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 2026/12/01 11:30 - gem names without the extra word, so every item's full gem list shows (jewellery had only Calming and Lucky). Before that, 2026/12/01 11:05 - restored the 30 Nov changes lost in a test-copy send (any-item search, Drop / Crafted tags, skill tree lines, quick filter, popup fixes) and kept your attribute edits (start at 5). Before that, 2026/11/30 16:55 - item search lists every item for the slot (plain drops and crafted gear too, e.g. Gorgon's Rapier); closing the popup no longer runs an item change twice; Drop / Crafted tag on the gear-score buttons; skill tree lines join the nearest earlier node in the chain (treeLineFrom); a quick filter unselects the gear-score buttons; the slot popup and option lists stay open while the Site editor edits them. Before that, 29 Nov 2026 - quick filter buttons in the item popup and Admin > Site editor tab (siteedit.js); skill tree lines from the game data (nodeReq); attributes in steps of 1; jewellery gems without runeglass; any skill charm on armour and jewellery; World drop 2 or 3 fixed perks; word search in the picker; simpler builder (tabs, slot cards, a popup under each card, plain items by gear score, 1-3 fixed perks on plain drops); 5-slot rule, Season 10 vs pre-Nighthaven gear, no duplicate perks, per-item perk lists (perk_pools.json); tidied and commented.
+   Last edited: 2026/12/12 03:03 - the shield is its own slot (kind 's') with its own gem, fixed perks and charm sockets
+     (G.shgem, shp1-4, shperk/shoff/shc3/shc4, shfp): its own card and popup next to Weapon 1 when it's Sword and Shield,
+     shield gems and the shield perk lists from the game data, written to and read from the build note's Shield row,
+     share codes, Clear and the export. Before, the perks shown under the shield were Weapon 1's (the sword's), so the
+     two looked shared. Before that, 2026/12/11 20:24 - the map page opens from a link like the other tool pages. Before that, 2026/12/11 20:08 - Admin > Timers tab (timers.js): up to 4 countdown rings for the home page. Before that, 2026/12/11 18:44 - Admin > Map data tab (mapdata.js): the map's master list and your additions sheet. Before that, 2026/12/07 19:14 - "Suggest this as an update" in the builder (editors): writes the loadout back into the build note's Full loadout, Abilities, Skill trees and Attributes tables and opens the change form (noteWithLoadout, swapNoteTable; G.from remembers the build). Before that, 2026/12/07 18:58 - a build taken off the site no longer shows in the builder's preset list (gear_presets.json copy skipped). Before that, 2026/12/07 18:32 - the builder's Clear button puts attributes back to 5 (it set them to 0, which showed -25 / 500). Before that, 2026/12/07 18:26 - attributes never go below 5 each and the points total never shows below 0 (attrPts / fixAttrPts; old saves with 0s are fixed when loaded). Before that, 2026/12/03 20:49 - Admin > Discord bot > 3. Home page announcements: working or why not, recent posts with Publish / Remove / Undo, an "Only posts I publish" / "Every post except removed" switch, and Check now (annStatusHTML, loadAnnStatus; helper Version 27). Before that, 2026/12/03 16:30 - Admin > Discord bot: pick the announcements channel for the home page (saved with the other bot channels). Before that, 2026/12/03 13:55 - gems: the gem box in a slot shows the stone, effect and what it does (gemLine); slot cards show the stone with hover text; the picker shows each gem's stone and runeglass; gem pictures show (they were filed under the long game names). Before that, 2026/12/02 21:52 - a shield artifact counts as an armour artifact (not a weapon one). Before that, 2026/12/02 13:32 - skill trees: passives also open from an ability or child ability in the row above. Before that, 2026/12/02 13:28 - a primary ability opens from any pick in the row above (a passive counts); its child abilities still only open from their own line. Before that, 2026/12/02 13:09 - floating passives also open from an ability line that reaches their row (or lower). Before that, 2026/12/02 13:05 - two kinds of node: abilities open from ability lines, passives from passives, line nodes need their whole line. Before that, 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 2026/12/01 11:30 - gem names without the extra word, so every item's full gem list shows (jewellery had only Calming and Lucky). Before that, 2026/12/01 11:05 - restored the 30 Nov changes lost in a test-copy send (any-item search, Drop / Crafted tags, skill tree lines, quick filter, popup fixes) and kept your attribute edits (start at 5). Before that, 2026/11/30 16:55 - item search lists every item for the slot (plain drops and crafted gear too, e.g. Gorgon's Rapier); closing the popup no longer runs an item change twice; Drop / Crafted tag on the gear-score buttons; skill tree lines join the nearest earlier node in the chain (treeLineFrom); a quick filter unselects the gear-score buttons; the slot popup and option lists stay open while the Site editor edits them. Before that, 29 Nov 2026 - quick filter buttons in the item popup and Admin > Site editor tab (siteedit.js); skill tree lines from the game data (nodeReq); attributes in steps of 1; jewellery gems without runeglass; any skill charm on armour and jewellery; World drop 2 or 3 fixed perks; word search in the picker; simpler builder (tabs, slot cards, a popup under each card, plain items by gear score, 1-3 fixed perks on plain drops); 5-slot rule, Season 10 vs pre-Nighthaven gear, no duplicate perks, per-item perk lists (perk_pools.json); tidied and commented.
    ===================================================================================================== */
 
 /* ---------------- DATA KEYS (the game data uses one-letter keys to keep files small) ----------------
@@ -4441,6 +4444,17 @@ const G = Object.assign(
     w1item: '',
     w2item: '',
     shield: '',
+    // the shield's own gem, fixed perks and charm sockets (slot kind 's')
+    shgem: '',
+    shp1: '',
+    shp2: '',
+    shp3: '',
+    shp4: '',
+    shperk: '',
+    shoff: '',
+    shc3: '',
+    shc4: '',
+    shfp: '',
     w1p1: '',
     w1p2: '',
     w1p3: '',
@@ -4746,6 +4760,18 @@ const SOCKNAME = { O: 'Offense', D: 'Defense', S: 'Skill', A: 'Any type' };
 const CHARMT = { OffensiveCharm: 'O', DefensiveCharm: 'D', SkillCharm: 'S' };
 // Where a slot's item, gem, perks and charms are stored in G, by slot kind (w / a / j).
 function slotRef(kind, id, g = G) {
+  // the shield (Sword and Shield only): its own gem, perks and charms, stored next to the weapons' in G
+  if (kind === 's')
+    return {
+      o: g,
+      item: 'shield',
+      gem: 'shgem',
+      perks: ['shp1', 'shp2', 'shp3', 'shp4'],
+      charms: ['shperk', 'shoff', 'shc3', 'shc4'],
+      fp: 'shfp',
+      path: key => key,
+      label: 'Shield'
+    };
   if (kind === 'w')
     return {
       o: g,
@@ -4772,10 +4798,8 @@ function slotRef(kind, id, g = G) {
 }
 // Every slot in the loadout: 2 weapons, 5 armour, 3 jewellery.
 function allSlots(g = G) {
-  return [
-    ['w', 1],
-    ['w', 2]
-  ]
+  return [['w', 1]]
+    .concat(g.w1 === 'Sword and Shield' ? [['s', 1]] : [], [['w', 2]])
     .concat(
       ARMOR_SLOTS.map(slot => ['a', slot]),
       JEW_SLOTS.map(slot => ['j', slot])
@@ -4821,7 +4845,7 @@ const GENERIC_RAR = ['Loot', 'Crafting']; // plain drops and crafted items: pick
 // the game's). Crafted 730 gear is added when the game data has no crafted item for that slot.
 function genericOptions(kind, id) {
   if (!ITEMDB) return [];
-  const slot = kind === 'w' ? 'Weapon' : id,
+  const slot = kind === 'w' ? 'Weapon' : kind === 's' ? 'Shield' : id,
     type = kind === 'w' ? (G['w' + id] === 'Sword and Shield' ? 'Sword' : G['w' + id]) : '',
     weaponType = kind === 'a' ? G.armor[id].wt : '';
   const items = ITEMDB.items.filter(
@@ -4937,7 +4961,7 @@ function poolLists(kind, item, id, name) {
   } else {
     const g = !item && name ? genericGear(name) : null; // plain Season 10 gear: the crafted-gear perk list for that weapon type or slot
     if (!g || g.pre || !POOLS.gen) return null;
-    const key = kind === 'w' ? { 'Sword and Shield': 'Sword' }[G['w' + id]] || G['w' + id] : id;
+    const key = kind === 'w' ? { 'Sword and Shield': 'Sword' }[G['w' + id]] || G['w' + id] : kind === 's' ? 'Shield' : id;
     const e = POOLS.gen[key];
     if (!e) return null;
     [poolList, poolIndex] = e;
@@ -5397,7 +5421,7 @@ function loadoutSnap() {
   [1, 2].forEach(n => {
     snap['Weapon ' + n] = pick(G, ['', 'item', 'gem', 'p1', 'p2', 'p3', 'p4', 'perk', 'off', 'c3', 'c4'].map(key => 'w' + n + key));
   });
-  snap.Shield = G.shield || '';
+  snap.Shield = pick(G, ['shield', 'shgem', 'shp1', 'shp2', 'shp3', 'shp4', 'shperk', 'shoff', 'shc3', 'shc4']);
   ARMOR_SLOTS.forEach(slot => (snap[slot] = pick(G.armor[slot], gearKeys)));
   JEW_SLOTS.forEach(slot => (snap[slot] = pick(G.jew[slot], gearKeys)));
   snap.Heartrune = (G.runev || '') + '|' + (G.rune || '');
@@ -5423,10 +5447,8 @@ function loadoutTable(origLines, same) {
       gearRow('Weapon ' + n, G[k + 'item'], G[k], G[k + 'gem'], [G[k + 'p1'], G[k + 'p2'], G[k + 'p3'], G[k + 'p4']], [G[k + 'perk'], G[k + 'off'], G[k + 'c3'], G[k + 'c4']])
     );
   });
-  if (G.shield) {
-    const old = origLines.Shield;
-    rows.push(old && splitRow(old)[1].replace(/\*\*/g, '').trim() === G.shield ? old : ['Shield', G.shield, '–', '–', '–', '–', '–', '–']);
-  }
+  if (G.shield && G.w1 === 'Sword and Shield')
+    keepOr('Shield', gearRow('Shield', G.shield, '–', G.shgem, [G.shp1, G.shp2, G.shp3, G.shp4], [G.shperk, G.shoff, G.shc3, G.shc4]));
   ARMOR_SLOTS.forEach(slot => {
     const a = G.armor[slot];
     keepOr(slot, gearRow(slot, a.item, a.wt, a.gem, [a.p1, a.p2, a.p3, a.p4], [a.ch, a.ch2, a.ch3, a.ch4]));
@@ -5591,6 +5613,15 @@ function applyLoadout(name, loadout) {
     G['w' + entry + 'p4'] = '';
   });
   G.shield = loadout.slots.Shield ? real(loadout.slots.Shield.item) : '';
+  // the shield's own gem, fixed perks and charms from its row
+  ['shgem', 'shp1', 'shp2', 'shp3', 'shp4', 'shperk', 'shoff', 'shc3', 'shc4', 'shfp'].forEach(key => (G[key] = ''));
+  if (loadout.slots.Shield) {
+    const r = loadout.slots.Shield,
+      parts = (r.ch || '').split(/\s*\+\s*/);
+    G.shgem = r.gem || '';
+    ['shp1', 'shp2', 'shp3'].forEach((key, index) => (G[key] = (r.p || [])[index] || ''));
+    ['shperk', 'shoff', 'shc3', 'shc4'].forEach((key, index) => (G[key] = parts[index] || ''));
+  }
   ARMOR_SLOTS.forEach(slot => {
     const r = loadout.slots[slot];
     const armourSlot = G.armor[slot];
@@ -5699,7 +5730,8 @@ function applyLoadout(name, loadout) {
    per-item perk lists) still apply. */
 let GTAB = LS.get('nw_gtab', 'gear'),
   SLOTEDIT = null; // {k: 'w' | 'a' | 'j', id} while the popup is open
-const SLOT_ORDER = () => [['w', 1], ['w', 2]].concat(ARMOR_SLOTS.map(slot => ['a', slot]), JEW_SLOTS.map(slot => ['j', slot]));
+const SLOT_ORDER = () =>
+  [['w', 1]].concat(G.w1 === 'Sword and Shield' ? [['s', 1]] : [], [['w', 2]], ARMOR_SLOTS.map(slot => ['a', slot]), JEW_SLOTS.map(slot => ['j', slot]));
 // The three tabs above the builder.
 function gtabsHTML() {
   const pts = [1, 2].reduce((total, value) => total + ((G.trees && G.trees[value]) || []).length, 0);
@@ -5743,7 +5775,7 @@ function gcard(kind, id, label, lists, sub) {
     if (o[charm]) row(o[charm]);
     else if (socketType && layout.known && !flex) row('', `Empty ${socketType === 'A' ? 'any-type' : SOCKNAME[socketType].toLowerCase()} socket`);
   });
-  const extra = kind === 'w' && id === 1 && G.w1 === 'Sword and Shield' && G.shield ? `<li class="fxr">${itemIcon(itemByName(G.shield), 18)}<span>Shield: ${esc(G.shield)}</span></li>` : '';
+  const extra = ''; // (the shield has its own card now)
   const sel = SLOTEDIT && SLOTEDIT.k === kind && String(SLOTEDIT.id) === String(id);
   return `<button type="button" class="gcard${bad ? ' gbad' : ''}${itemName ? '' : ' gempty'}${sel ? ' gsel' : ''}" data-sloted="${kind}|${esc(String(id))}" aria-label="Edit ${esc(label)}">
     <div class="gch">${item ? itemIcon(item, 44) : '<span class="iic none" style="width:44px;height:44px"></span>'}<div class="gct"><div class="gcl">${esc(label)}${sub ? ` &middot; <span class="dimtx">${esc(sub)}</span>` : ''}</div><div class="gcn">${esc(itemName || 'Empty: click to choose')}</div></div>${cnt ? `<span class="gcc" title="Slots used">${cnt[1]}/${cnt[2]}</span>` : ''}</div>
@@ -5753,10 +5785,10 @@ function gcard(kind, id, label, lists, sub) {
 function slotEditorHTML(forms) {
   if (!SLOTEDIT || GTAB !== 'gear') return '';
   const { k: key, id } = SLOTEDIT,
-    label = key === 'w' ? 'Weapon ' + id : id;
+    label = key === 'w' ? 'Weapon ' + id : key === 's' ? 'Shield' : id;
   return `<div class="gmodal" id="gmodal"><div class="gmbox" role="dialog" aria-label="${esc(label)}">
     <div class="gmhead"><b>${esc(label)}</b><span class="gmnav"><button type="button" class="mini" data-slotnav="-1" title="Previous slot">&lsaquo; Prev</button><button type="button" class="mini" data-slotnav="1" title="Next slot">Next &rsaquo;</button><button type="button" class="mini go" data-slotclose>Done</button></span></div>
-    <div class="gmbody slots">${forms[key](key === 'w' ? +id : id)}</div></div></div>`;
+    <div class="gmbody slots">${forms[key](key === 'w' || key === 's' ? +id : id)}</div></div></div>`;
 }
 // Wire up the tabs, the cards and the popup.
 function gearUiEvents() {
@@ -5768,7 +5800,7 @@ function gearUiEvents() {
   }));
   document.querySelectorAll('[data-sloted]').forEach(button => (button.onclick = () => {
     const [key, id] = button.dataset.sloted.split('|');
-    SLOTEDIT = { k: key, id: key === 'w' ? +id : id };
+    SLOTEDIT = { k: key, id: key === 'w' || key === 's' ? +id : id };
     openView('gear', false);
   }));
   const close = () => {
@@ -5879,6 +5911,7 @@ function viewGear() {
   const load = counts.Heavy >= 3 ? 'Heavy' : counts.Light >= 4 ? 'Light' : 'Medium';
   const gemW = dl('gem_w', perksFor({ gem: 'Weapon' }));
   const gemA = dl('gem_a', perksFor({ gem: 'Armor' }));
+  const gemS = dl('gem_s', perksFor({ gem: 'Shield' })); // shield gems (their own list in the game data)
   const gemJ = dl('gem_j', perksFor({ gem: 'Jewelry' })); // jewellery gems (no runeglass)
   const charm1 = dl('ch1', perksFor({ charmW: G.w1 }));
   const charm2 = dl('ch2', perksFor({ charmW: G.w2 }));
@@ -5938,7 +5971,8 @@ function viewGear() {
       .join('');
   const LW = n => ({ gem: 'gem_w', roll: 'rW', cO: 'cO', cD: 'cD', cS: 'cS' + n, cA: 'cA' + n }),
     LA = { gem: 'gem_a', roll: 'rA', cO: 'cO', cD: 'cD', cS: 'cSx', cA: 'cAx' },
-    LJ = { gem: 'gem_j', roll: 'rJ', cO: 'cO', cD: 'cD', cS: 'cSx', cA: 'cAx' };
+    LJ = { gem: 'gem_j', roll: 'rJ', cO: 'cO', cD: 'cD', cS: 'cSx', cA: 'cAx' },
+    LSH = { gem: 'gem_s', roll: 'rA', cO: 'cO', cD: 'cD', cS: 'cSx', cA: 'cAx' };
   const wType = w =>
     Object.keys(WT2LOAD)
       .filter(key => WT2LOAD[key] === w)
@@ -5952,8 +5986,11 @@ function viewGear() {
   const wrow = n => `<div class="slot"><div class="sh">Weapon ${n}</div>
     <select data-g="w${n}">${wlist.map(entry => `<option ${G['w' + n] === entry ? 'selected' : ''}>${esc(entry)}</option>`).join('')}</select>
     ${itemPicker('w', n, 'w' + n + 'item', G['w' + n + 'item'], 'it_w' + n)}
-    ${n === 1 && G.w1 === 'Sword and Shield' ? itemField('shield', G.shield, 'it_sh') : ''}
-    ${sockHTML('w', n, LW(n))}</div>`;
+    ${sockHTML('w', n, LW(n))}
+    ${n === 1 && G.w1 === 'Sword and Shield' ? `<div class="shnote">These are the sword's perks. The shield has its own gem, perks and charms: <button type="button" class="mini" data-sloted="s|1">Edit the shield${G.shield ? ' (' + esc(G.shield) + ')' : ''} &rsaquo;</button></div>` : ''}</div>`;
+  const srow = () => `<div class="slot"><div class="sh">Shield</div>
+    ${itemPicker('s', 1, 'shield', G.shield, 'it_sh')}
+    ${sockHTML('s', 1, LSH)}</div>`;
   const arow = slot => `<div class="slot"><div class="sh">${slot}</div>
     ${itemPicker('a', slot, 'armor.' + slot + '.item', G.armor[slot].item, 'it_' + slot)}
     <select data-g="armor.${slot}.wt">${['Light', 'Medium', 'Heavy'].map(entry => `<option ${G.armor[slot].wt === entry ? 'selected' : ''}>${entry}</option>`).join('')}</select>
@@ -5991,11 +6028,13 @@ function viewGear() {
   const pDL = poolDLs({
     w: perksFor({ gem: 'Weapon' }),
     a: perksFor({ gem: 'Armor' }),
-    j: perksFor({ gem: 'Jewelry' })
+    j: perksFor({ gem: 'Jewelry' }),
+    s: perksFor({ gem: 'Shield' })
   });
   return (
     gemW +
     gemA +
+    gemS +
     gemJ +
     charm1 +
     charm2 +
@@ -6042,7 +6081,7 @@ function viewGear() {
     <div>
       ${gtabsHTML()}
       ${GTAB === 'gear' ? `<p class="dimtx tiny gearhint">Click a slot to choose its item, gem, perks and charms. Each card lists the item's lines (5 at most) and turns red if something doesn't fit.</p>
-      <h2>&#9876; Weapons</h2><div class="gcards">${gcard('w', 1, 'Weapon 1', LW(1), G.w1)}${gcard('w', 2, 'Weapon 2', LW(2), G.w2)}</div>
+      <h2>&#9876; Weapons</h2><div class="gcards">${gcard('w', 1, 'Weapon 1', LW(1), G.w1 === 'Sword and Shield' ? 'Sword' : G.w1)}${G.w1 === 'Sword and Shield' ? gcard('s', 1, 'Shield', LSH, '') : ''}${gcard('w', 2, 'Weapon 2', LW(2), G.w2)}</div>
       <h2>&#128737; Armour <span class="loadtag">${load} load</span></h2>
       <div class="gcards">${ARMOR_SLOTS.map(slot => gcard('a', slot, slot, LA, G.armor[slot].wt)).join('')}</div>
       <h2>&#128141; Jewellery</h2><div class="gcards">${JEW_SLOTS.map(slot => gcard('j', slot, slot, LJ)).join('')}</div>
@@ -6105,7 +6144,7 @@ function viewGear() {
       <h3>Equipped perks (${chosen.length})</h3>
       ${chosen.length ? chosen.map(entry => `<div class="eq">${icoFor(entry.name) ? `<img class="ico" src="${icoFor(entry.name)}" alt="">` : ''}<b>${esc(entry.name)}</b><i>${esc(entry.where)}</i><div>${esc(entry.p.d.slice(0, 150))}</div></div>`).join('') : '<p class="dimtx">Nothing equipped yet.</p>'}
     </aside>
-    ${slotEditorHTML({ w: wrow, a: arow, j: jrow })}
+    ${slotEditorHTML({ w: wrow, a: arow, j: jrow, s: srow })}
   </div>`
   );
 }
@@ -6489,7 +6528,7 @@ function gearEvents() {
         G.rune = bits.join(' ').replace(/^Devourer$/, 'The Devourer');
       }
       // best-in-slot items from the note's table (fills their real perks)
-      ['w1item', 'w2item', 'shield'].forEach(entry => (G[entry] = ''));
+      ['w1item', 'w2item', 'shield', ...['shgem', 'shp1', 'shp2', 'shp3', 'shp4', 'shperk', 'shoff', 'shc3', 'shc4', 'shfp']].forEach(entry => (G[entry] = ''));
       ARMOR_SLOTS.forEach(slot => (G.armor[slot].item = ''));
       JEW_SLOTS.forEach(slot => (G.jew[slot].item = ''));
       const got = [],
@@ -6577,6 +6616,16 @@ function gearEvents() {
         w1item: '',
         w2item: '',
         shield: '',
+        shgem: '',
+        shp1: '',
+        shp2: '',
+        shp3: '',
+        shp4: '',
+        shperk: '',
+        shoff: '',
+        shc3: '',
+        shc4: '',
+        shfp: '',
         w1p1: '',
         w1p2: '',
         w1p3: '',
@@ -6809,6 +6858,16 @@ function cleanLo(g) {
     'w1item',
     'w2item',
     'shield',
+    'shgem',
+    'shp1',
+    'shp2',
+    'shp3',
+    'shp4',
+    'shperk',
+    'shoff',
+    'shc3',
+    'shc4',
+    'shfp',
     'w1p1',
     'w1p2',
     'w1p3',
@@ -7079,7 +7138,8 @@ async function gearCard(rec) {
     perks: perks(g.w1p1, g.w1p2, g.w1p3, g.w1p4),
     ch: perks(g.w1perk, g.w1off, g.w1c3, g.w1c4).join(', ')
   });
-  if (g.w1 === 'Sword and Shield') rows.push({ slot: 'Shield', item: g.shield });
+  if (g.w1 === 'Sword and Shield')
+    rows.push({ slot: 'Shield', item: g.shield, gem: g.shgem, perks: perks(g.shp1, g.shp2, g.shp3, g.shp4), ch: perks(g.shperk, g.shoff, g.shc3, g.shc4).join(', ') });
   rows.push({
     slot: 'Weapon 2 · ' + g.w2,
     item: g.w2item,
