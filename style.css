@@ -8767,3 +8767,11 @@ header::before {
   align-items: center;
   gap: 8px;
 }
+
+.sockfor {
+  margin: -2px 0 6px 34px;
+}
+.sockfor .mini {
+  font-size: 12px;
+  padding: 2px 8px;
+}

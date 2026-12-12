@@ -30,7 +30,7 @@
    being edited, see gear.js), LS (localStorage helper), CFG (site-config.json: worker address etc.).
    ===================================================================================================== */
 
-const BUILD_AT = '2026-12-12 03:15';
+const BUILD_AT = '2026-12-12 03:24';
 let DATA = {},
   META = {},
   NAMES = {},
@@ -4087,7 +4087,9 @@ function resolveBis(txt) {
     11. My loadouts + webhooks . viewMyLo, hookApi, postToMyDiscord
    Data: G = the loadout being edited (saved to localStorage as nw_gear), PERKS = gear_perks.json,
          POOLS = perk_pools.json, ITEMDB = items.json, TREES = trees.json.
-   Last edited: 2026/12/12 03:03 - the shield is its own slot (kind 's') with its own gem, fixed perks and charm sockets
+   Last edited: 2026/12/12 03:18 - an item whose gem shares an any-type socket (crafted 730 gear, plain drops) shows 5 lines when
+     both are empty, not 6: one shared line (the gem, or a charm via "Use it for a charm instead", SOCKFOR), on the card
+     and in the popup. Before that, 2026/12/12 03:03 - the shield is its own slot (kind 's') with its own gem, fixed perks and charm sockets
      (G.shgem, shp1-4, shperk/shoff/shc3/shc4, shfp): its own card and popup next to Weapon 1 when it's Sword and Shield,
      shield gems and the shield perk lists from the game data, written to and read from the build note's Shield row,
      share codes, Clear and the export. Before, the perks shown under the shield were Weapon 1's (the sword's), so the
@@ -4756,6 +4758,9 @@ function pin2(path, val, listId, placeholder) {
    fixed perks, an infix and a gem slot. Items without known data (or no item picked) get the general crafted layout. ===== */
 const SOCK_MAX = 4,
   ROLL_MAX = 4;
+// Items where the gem shares an any-type socket: when both are empty, the shared line is the gem unless you choose a
+// charm for it ("kind|id" -> true). Not saved: once a charm or gem is in, the line follows what's in it.
+const SOCKFOR = {};
 const SOCKNAME = { O: 'Offense', D: 'Defense', S: 'Skill', A: 'Any type' };
 const CHARMT = { OffensiveCharm: 'O', DefensiveCharm: 'D', SkillCharm: 'S' };
 // Where a slot's item, gem, perks and charms are stored in G, by slot kind (w / a / j).
@@ -5115,22 +5120,27 @@ function sockHTML(kind, id, lists) {
   const shared = layout.gi && !layout.ng && lastA >= 0 && !flex;
   const lastAOn = shared && !!o[slot.charms[lastA]] && !charmsInSockets[lastA];
   let gemHidden = false;
+  const charmPicked = shared && !gemOn && !lastAOn && SOCKFOR[kind + '|' + id]; // both empty, you chose a charm for it
   if (shared && gemOn) {
     parts[lastA] = '';
   } // the gem took the socket
-  else if (shared && lastAOn) gemHidden = true; // a charm took it, so no room for a gem
+  else if (shared && (lastAOn || charmPicked)) gemHidden = true; // a charm took it (or will), so no room for a gem
+  else if (shared) parts[lastA] = ''; // both empty: one line for the two, the gem by default (5 lines, not 6)
   if (layout.ng) {
     h += `<div class="pkrow nosock"><span class="ico none"></span><span class="dimtx tiny">No gem slot on this item</span></div>`;
     if (o[slot.gem]) h += ov(slot.path(slot.gem), o[slot.gem], lists.gem, 'This item has no gem slot');
   } else if (gemHidden)
-    h += `<div class="pkrow nosock"><span class="ico none"></span><span class="dimtx tiny">Gem: no room. The gem shares a socket with charm ${lastA + 1}; clear that charm to add a gem.</span></div>`;
+    h += lastAOn
+      ? `<div class="pkrow nosock"><span class="ico none"></span><span class="dimtx tiny">Gem: no room. The gem shares a socket with charm ${lastA + 1}; clear that charm to add a gem.</span></div>`
+      : `<div class="pkrow nosock"><span class="ico none"></span><span class="dimtx tiny">Charm ${lastA + 1} instead of a gem (they share a socket).</span><button type="button" class="mini" data-sockfor="${kind}|${id}|0">Use it for a gem</button></div>`;
   else {
     h += pin2(
       slot.path(slot.gem),
       o[slot.gem],
       lists.gem,
-      layout.gp ? 'Gem · comes with ' + layout.gp : shared ? 'Gem · takes charm socket ' + (lastA + 1) : 'Gem'
+      layout.gp ? 'Gem · comes with ' + layout.gp : shared ? 'Gem · or a charm, they share socket ' + (lastA + 1) : 'Gem'
     );
+    if (shared && !gemOn && !layout.gp) h += `<div class="sockfor"><button type="button" class="mini" data-sockfor="${kind}|${id}|1">Use it for a charm instead</button></div>`;
     if (o[slot.gem] && typeof gemLine === 'function') h += gemLine(o[slot.gem]); // stone, effect and what it does
     if (gemOn) used++;
   }
@@ -5751,6 +5761,10 @@ function gcard(kind, id, label, lists, sub) {
     item = itemByName(itemName),
     layout = itemLayout(item, itemName, o[slot.fp]),
     flex = !!(layout.generic && layout.generic.flex);
+  // the gem shares the last any-type socket (gi): with a gem in, that socket is the gem's; with both empty, they're one line
+  const lastA = layout.k.lastIndexOf('A');
+  const sharedSock = layout.gi && !layout.ng && !flex && lastA >= 0 ? lastA : -1;
+  const gemSock = sharedSock >= 0 && (o[slot.gem] || (!o[slot.charms[sharedSock]] && !SOCKFOR[kind + '|' + id])) ? sharedSock : -1;
   const html = sockHTML(kind, id, lists),
     cnt = html.match(/(\d+) of (\d+) slots/),
     bad = (html.match(/class="misfitmsg"/g) || []).length;
@@ -5761,15 +5775,14 @@ function gcard(kind, id, label, lists, sub) {
     );
   if (layout.known && layout.inf) row(layout.inf, '', 'fxr');
   if (layout.known) layout.fx.forEach(entry => row(entry, '', 'fxr'));
-  if (!layout.ng) {
-    // gem row: "Opportunist IV · Emerald", hover for what it does
+  if (!layout.ng && !(sharedSock >= 0 && !o[slot.gem] && (o[slot.charms[sharedSock]] || SOCKFOR[kind + '|' + id]))) {
+    // gem row: "Opportunist IV · Emerald", hover for what it does (left out when a charm is using the gem's socket)
     const gem = o[slot.gem] && typeof gemInfo === 'function' ? gemInfo(o[slot.gem]) : null;
     row(o[slot.gem], 'Gem', 'gemr', gem ? gemTip(o[slot.gem]) : '', gem && gem.stone ? ` <small class="gstone">${esc(gem.stone)}${gem.rune ? ' + ' + esc(gem.rune) : ''}</small>` : '');
   }
   slot.perks.forEach((perk, index) => {
     if (o[perk] || (layout.known && !flex && index < layout.r)) row(o[perk], 'Fixed perk');
   });
-  const gemSock = layout.gi && !layout.ng && o[slot.gem] ? layout.k.lastIndexOf('A') : -1; // the any-type socket the gem is using
   slot.charms.forEach((charm, index) => {
     const socketType = index === gemSock ? '' : layout.k[index];
     if (o[charm]) row(o[charm]);
@@ -5855,6 +5868,11 @@ function gearUiEvents() {
       SLOTEDIT.qf = '';
       inp.value = value.slice(cut + 1);
       inp.dispatchEvent(new Event('change', { bubbles: true }));
+    }));
+    popup.querySelectorAll('[data-sockfor]').forEach(button => (button.onclick = () => {
+      const [k, i, charm] = button.dataset.sockfor.split('|');
+      SOCKFOR[k + '|' + i] = charm === '1';
+      openView('gear', false);
     }));
     popup.querySelectorAll('[data-fpset]').forEach(button => (button.onclick = () => {
       const slot = slotRef(SLOTEDIT.k, SLOTEDIT.id);
