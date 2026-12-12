@@ -9058,3 +9058,8 @@ body.nofx .alertbar .ab-copy {
 .ishadv td{padding:2px 6px;vertical-align:middle}
 .ishadv input{width:100%;min-width:120px}
 .ishadv tr.chg td{background:rgba(63,166,107,.14)}
+
+/* Game data > Perks > New perk */
+.ishmark.new{border:1px solid #3fa66b;color:#7ad19c;border-radius:4px;padding:0 4px}
+.ishcls{margin:4px 0 8px}
+.ishclsi{display:inline-flex;gap:4px;align-items:center;margin:2px 12px 2px 0;padding:2px 6px;border-radius:6px;background:rgba(255,255,255,.04)}

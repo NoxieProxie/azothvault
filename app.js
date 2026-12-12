@@ -30,7 +30,7 @@
    being edited, see gear.js), LS (localStorage helper), CFG (site-config.json: worker address etc.).
    ===================================================================================================== */
 
-const BUILD_AT = '2026-12-12 19:18';
+const BUILD_AT = '2026-12-12 19:35';
 let DATA = {},
   META = {},
   NAMES = {},
@@ -18266,14 +18266,15 @@ function mapRouteEvents() {
    Everything shown is escaped (esc); names and perks are checked here and again by the helper.
    Main names: ISH (state), itemSheetHTML / itemSheetEvents (the sheet), itemEditsApply (applies saved changes),
    ishPerks / ishName (an item's current perks and name), ishCSV / ishReadCSV (download / upload).
-   Last edited: 2026/12/12 19:13 - Perks > Advanced: every field behind a perk (perk row, abilities, status effects, affixes from sheets/perks.json), editable, with the description worked out from the numbers (perkAutoText); saved as adv in site/perkedits and applied on the site; Advanced changes column in the perks CSV. Before that, 2026/12/12 18:39 - sub-tabs Items / Perks / World-drop roll: change what a perk says and its numbers (site/perkedits, applied by perkEditsApply), and which perks are in the world-drop roll (site/bucketedits, applied to every item that rolls from it); award items mark their world-drop perks as unconfirmed (?); CSV for both new sheets. Before that, 2026/12/12 18:16 - fixed perks (named, faction, artifact gear showed 0 perks): shown with a lock, editable (fadd/fdel), in the CSV (Fixed perks column) and applied to the builder; filter 'Builder gear with no perks'. Before that, 2026/12/12 17:55 - new.
+   Last edited: 2026/12/12 19:30 - New perks: a New perk form in Perks (name, type, numbers, description formula using those numbers, when it works, exclusive label, which items it fits / never fits, and where it shows up: items you add it to, the world-drop roll or every builder item it fits). Saved in site/newperks; the site adds them to the perk list, perk dropdowns and gem / charm choices (newPerksSync, itemEditsApply, perkEditsApply). Before that, 2026/12/12 19:13 - Perks > Advanced: every field behind a perk (perk row, abilities, status effects, affixes from sheets/perks.json), editable, with the description worked out from the numbers (perkAutoText); saved as adv in site/perkedits and applied on the site; Advanced changes column in the perks CSV. Before that, 2026/12/12 18:39 - sub-tabs Items / Perks / World-drop roll: change what a perk says and its numbers (site/perkedits, applied by perkEditsApply), and which perks are in the world-drop roll (site/bucketedits, applied to every item that rolls from it); award items mark their world-drop perks as unconfirmed (?); CSV for both new sheets. Before that, 2026/12/12 18:16 - fixed perks (named, faction, artifact gear showed 0 perks): shown with a lock, editable (fadd/fdel), in the CSV (Fixed perks column) and applied to the builder; filter 'Builder gear with no perks'. Before that, 2026/12/12 17:55 - new.
    ===================================================================================================== */
 const ISH_PAGE = 50;
 const ISH_DOC = 'site/itemedits'; // item changes
 const ISH_BDOC = 'site/bucketedits'; // world-drop roll changes: { v, global: { add, del } }
 const ISH_PDOC = 'site/perkedits'; // perk changes: { v, perks: { name: { d, f } } }
+const ISH_NDOC = 'site/newperks'; // perks made on the site: { v, perks: { name: { t, d, f, fit, not, trig, label, scope } } }
 const ISH_CHECK = { ok: 'Matches the game', rule: 'Expected substitute', t5: 'Game has a placeholder', near: 'Slightly different', diff: 'Wrong picture?', none_game: 'No game picture', missing: 'No picture' };
-let ISH = { tab: 'items', bedits: null, pendB: undefined, pedits: null, pendP: {}, perks: null, pq: '', ptype: '', pglob: '', pedited: false, ppage: 0, popen: '', pwork: null, pools: null, data: null, err: '', loading: false, where: 'owner', q: '', type: '', b: '', chk: '', edited: false, page: 0, open: '', edits: null, pending: {}, msg: '', busy: false, csvNote: '' };
+let ISH = { nedits: null, pendN: {}, tab: 'items', bedits: null, pendB: undefined, pedits: null, pendP: {}, perks: null, pq: '', ptype: '', pglob: '', pedited: false, ppage: 0, popen: '', pwork: null, pools: null, data: null, err: '', loading: false, where: 'owner', q: '', type: '', b: '', chk: '', edited: false, page: 0, open: '', edits: null, pending: {}, msg: '', busy: false, csvNote: '' };
 
 // The row for column name k (rows are arrays; sheets/items.json says the column order).
 const ishGet = (row, k) => row[ISH.data.ci[k]];
@@ -18283,6 +18284,7 @@ function ishAllPerks() {
   if (!ISH_ALLPERKS && ISH.pools) {
     const s = new Set();
     (ISH.pools.roll || []).forEach(list => list.forEach(n => s.add(n)));
+    Object.entries(ishNewPerks()).forEach(([n, np]) => np.t === 'Generated' && s.add(n)); // new rolled perks
     if (ISH.data) ISH.data.rows.forEach(row => (ishGet(row, 'fx') || []).forEach(n => s.add(n))); // fixed perks of named, faction, artifact gear
     ISH_ALLPERKS = [...s].sort((a, b) => a.localeCompare(b));
   }
@@ -18306,15 +18308,77 @@ function worldDropList(pools, bdoc) {
   const g = (bdoc && bdoc.global) || {},
     base = pools.global || [],
     del = new Set(g.del || []);
-  return [...base.filter(n => !del.has(n)), ...(g.add || []).filter(n => !base.includes(n))].sort((a, b) => a.localeCompare(b));
+  const extra = (pools.extraGlobal || []).filter(n => !base.includes(n) && !(g.add || []).includes(n)); // new perks put in the roll
+  return [...base.filter(n => !del.has(n)), ...(g.add || []).filter(n => !base.includes(n)), ...extra].sort((a, b) => a.localeCompare(b));
 }
-const worldDropChanged = bdoc => !!(bdoc && bdoc.global && ((bdoc.global.add || []).length || (bdoc.global.del || []).length));
+const worldDropChanged = (bdoc, pools) => !!((bdoc && bdoc.global && ((bdoc.global.add || []).length || (bdoc.global.del || []).length)) || (pools && (pools.extraGlobal || []).length));
 // An item's rolled perks with the world-drop roll as changed: its own perks (ng) plus every world-drop perk that fits it (ic)
 function worldDropPerks(pools, ng, ic, bdoc) {
   const out = new Set(pools.roll[ng] || []),
     cls = pools.ics[ic] || [];
   for (const n of worldDropList(pools, bdoc)) if (ishFits((pools.global || []).includes(n) ? pools.gfit[n] : pools.fit[n], cls)) out.add(n);
   return [...out].sort((a, b) => a.localeCompare(b));
+}
+/* ---- perks made on the site (New perk) ---- */
+const ISH_NTYPES = { Generated: 'Rolled perk', Gem: 'Gem', OffensiveCharm: 'Offense charm', DefensiveCharm: 'Defense charm', SkillCharm: 'Skill charm' };
+const ISH_SOCK = { OffensiveCharm: 'O', DefensiveCharm: 'D', SkillCharm: 'S', Gem: 'g' };
+const ISH_CLASSES = [
+  ['Weapons', [['weapon', 'Any weapon'], ['melee', 'Any melee'], ['ranged', 'Any ranged'], ['magic', 'Any magic'], ['sword', 'Sword'], ['rapier', 'Rapier'], ['hatchet', 'Hatchet'], ['spear', 'Spear'], ['2haxe', 'Great Axe'], ['2hhammer', 'War Hammer'], ['flail', 'Flail'], ['greatsword', 'Greatsword'], ['dagger', 'Dagger'], ['bow', 'Bow'], ['musket', 'Musket'], ['blunderbuss', 'Blunderbuss'], ['firestaff', 'Fire Staff'], ['lifestaff', 'Life Staff'], ['icemagic', 'Ice Gauntlet'], ['voidgauntlet', 'Void Gauntlet']]],
+  ['Shields', [['shield', 'Any shield'], ['kiteshield', 'Kite'], ['roundshield', 'Round'], ['towershield', 'Tower']]],
+  ['Armour', [['armor', 'Any armour'], ['equippablehead', 'Head'], ['equippablechest', 'Chest'], ['equippablehands', 'Hands'], ['equippablelegs', 'Legs'], ['equippablefeet', 'Feet'], ['light', 'Light'], ['medium', 'Medium'], ['heavy', 'Heavy']]],
+  ['Jewellery', [['jewelry', 'Any jewellery'], ['equippableamulet', 'Amulet'], ['equippablering', 'Ring'], ['equippabletoken', 'Earring']]]
+];
+const ISH_CLASSNAME = Object.fromEntries(ISH_CLASSES.flatMap(g => g[1]));
+const ISH_TRIGGERS = ['Passive (always on)', 'On hit', 'On critical hit', 'On kill', 'On heal', 'On dodge', 'On block', 'On being hit', 'On ability use', 'On light attack', 'On heavy attack', 'On weapon swap', 'Below 50% health', 'Other'];
+// A new perk's description: its formula with {[ ... ]} worked out from its own numbers (e.g. {[crit]} -> 2)
+const newPerkText = np => String(np.d || '').replace(/\{\[(.*?)\]\}/g, (all, e) => {
+  const v = perkCalc(e, np.f);
+  return v === null ? all : perkFmt(v);
+});
+// A new perk as a row of the site's perk list (PERKS)
+function newPerkEntry(n, np) {
+  const names = t => (np.fit || []).filter(x => t.some(([k]) => k === x)).map(x => ISH_CLASSNAME[x]);
+  return { n, t: np.t, s: names(ISH_CLASSES[2][1].concat(ISH_CLASSES[3][1], ISH_CLASSES[1][1])), w: names(ISH_CLASSES[0][1]), d: newPerkText(np), f: { ...(np.f || {}) }, custom: true, trig: np.trig || '', label: np.label || '' };
+}
+// Put new perks' "where they fit" into a perk-list file's fit table, and list the ones in the world-drop roll (extraGlobal)
+// and the ones on every builder item they fit (newAll). Works on the sheet's copy (ISH.pools) and the site's (POOLS).
+function newPerksSync(pools, map) {
+  for (const n of pools.newFits || []) delete pools.fit[n];
+  for (const n of pools.newLabs || []) if (pools.lab) delete pools.lab[n];
+  pools.newFits = [];
+  pools.newLabs = [];
+  pools.extraGlobal = [];
+  pools.newAll = [];
+  pools.newSock = [];
+  for (const [n, np] of Object.entries(map || {})) {
+    if (!np) continue;
+    // exclusive label: the builder won't put two perks with the same label on one item
+    if (np.label && pools.lab && !pools.lab[n]) {
+      pools.lab[n] = np.label.toLowerCase();
+      pools.newLabs.push(n);
+    }
+    if (np.t === 'Generated') {
+      if (!pools.fit[n]) {
+        pools.fit[n] = [[np.fit || [], np.not || []]];
+        pools.newFits.push(n);
+      }
+      if (np.scope === 'world') pools.extraGlobal.push(n);
+      if (np.scope === 'all') pools.newAll.push(n);
+    } else if (ISH_SOCK[np.t]) pools.newSock.push([n, ISH_SOCK[np.t], [[np.fit || [], np.not || []]]]);
+  }
+}
+// Saved + not-yet-saved new perks (deleted ones left out)
+function ishNewPerks() {
+  const out = { ...((ISH.nedits || {}).perks || {}) };
+  for (const [n, np] of Object.entries(ISH.pendN)) {
+    if (np) out[n] = np;
+    else delete out[n];
+  }
+  return out;
+}
+function ishSyncNew() {
+  newPerksSync(ISH.pools, ishNewPerks());
+  ISH_ALLPERKS = null;
 }
 // The world-drop changes the sheet shows: not-yet-saved ones if there are any, else the saved ones
 const ishBucketDoc = () => (ISH.pendB !== undefined ? ISH.pendB : ISH.bedits);
@@ -18324,8 +18388,11 @@ function ishBasePerks(row) {
   const pl = ishGet(row, 'pl');
   if (!(pl >= 0 && ISH.pools && ISH.pools.roll[pl])) return null;
   const ng = ishGet(row, 'ng');
-  if (ng >= 0 && worldDropChanged(ishBucketDoc())) return worldDropPerks(ISH.pools, ng, ishGet(row, 'ic'), ishBucketDoc());
-  return ISH.pools.roll[pl];
+  let list = ng >= 0 && worldDropChanged(ishBucketDoc(), ISH.pools) ? worldDropPerks(ISH.pools, ng, ishGet(row, 'ic'), ishBucketDoc()) : ISH.pools.roll[pl];
+  // new rolled perks set to "every builder item it fits"
+  const all = (ISH.pools.newAll || []).filter(n => list.length && !list.includes(n) && ishFits(ISH.pools.fit[n], ISH.pools.ics[ishGet(row, 'ic')]));
+  if (all.length) list = [...list, ...all].sort((a, b) => a.localeCompare(b));
+  return list;
 }
 // The perks an item can roll now: the game's list, minus removed, plus added.
 function ishPerks(row) {
@@ -18393,6 +18460,8 @@ async function ishLoad() {
     ISH.edits = docs[ISH_DOC] && docs[ISH_DOC].items ? docs[ISH_DOC] : { v: 1, items: {} };
     ISH.bedits = docs[ISH_BDOC] && docs[ISH_BDOC].global ? docs[ISH_BDOC] : { v: 1, global: { add: [], del: [] } };
     ISH.pedits = docs[ISH_PDOC] && docs[ISH_PDOC].perks ? docs[ISH_PDOC] : { v: 1, perks: {} };
+    ISH.nedits = docs[ISH_NDOC] && docs[ISH_NDOC].perks ? docs[ISH_NDOC] : { v: 1, perks: {} };
+    newPerksSync(ISH.pools, ISH.nedits.perks);
     // perks with Advanced changes show their worked-out description: that needs the perk detail data
     if (Object.values(ISH.pedits.perks).some(e => e && e.adv)) ISH.pdet = await ishPerkDetails().catch(() => null);
     ISH.data = d;
@@ -18491,8 +18560,9 @@ function ishSaveBarHTML() {
   const owner = ISH.where === 'owner';
   const nI = Object.keys(ISH.pending).length,
     nP = Object.keys(ISH.pendP).length,
-    nB = ISH.pendB !== undefined ? 1 : 0;
-  const parts = [nI ? `${nI} item${nI === 1 ? '' : 's'}` : '', nP ? `${nP} perk${nP === 1 ? '' : 's'}` : '', nB ? 'the world-drop roll' : ''].filter(Boolean);
+    nB = ISH.pendB !== undefined ? 1 : 0,
+    nN = Object.keys(ISH.pendN).length;
+  const parts = [nI ? `${nI} item${nI === 1 ? '' : 's'}` : '', nP ? `${nP} perk${nP === 1 ? '' : 's'}` : '', nN ? `${nN} new perk${nN === 1 ? '' : 's'}` : '', nB ? 'the world-drop roll' : ''].filter(Boolean);
   return (parts.length
     ? `<div class="edsavebar on"><span>Not ${owner ? 'saved' : 'sent'} yet: ${parts.join(', ')}</span>
       ${owner ? '' : '<input id="ishsum" class="pk" maxlength="300" placeholder="What you changed and why (the owner sees this)">'}
@@ -18580,6 +18650,8 @@ function itemSheetEvents() {
   on('ishdrop', () => {
     ISH.pending = {};
     ISH.pendP = {};
+    ISH.pendN = {};
+    ishSyncNew();
     ISH.pendB = undefined;
     ISH.msg = 'Changes discarded.';
     ishRedraw();
@@ -18727,8 +18799,9 @@ function itemSheetEvents() {
 async function ishSave() {
   const changes = ISH.pending,
     perks = ISH.pendP,
+    news = ISH.pendN,
     bucket = ISH.pendB;
-  if (!Object.keys(changes).length && !Object.keys(perks).length && bucket === undefined) return;
+  if (!Object.keys(changes).length && !Object.keys(perks).length && !Object.keys(news).length && bucket === undefined) return;
   const sum = (document.getElementById('ishsum') || {}).value || ''; // read before the page redraws
   ISH.busy = true;
   ishRedraw();
@@ -18755,14 +18828,23 @@ async function ishSave() {
         ops.push({ path: ISH_PDOC, data: fresh });
         ISH.pedits = fresh;
       }
+      if (Object.keys(news).length) {
+        const fresh = docs[ISH_NDOC] && docs[ISH_NDOC].perks ? docs[ISH_NDOC] : { v: 1, perks: {} };
+        for (const [n, np] of Object.entries(news)) {
+          if (np) fresh.perks[n] = { ...np, ...stamp };
+          else delete fresh.perks[n];
+        }
+        ops.push({ path: ISH_NDOC, data: fresh });
+        ISH.nedits = fresh;
+      }
       if (bucket !== undefined) {
         const fresh = { v: 1, global: { add: (bucket.global || {}).add || [], del: (bucket.global || {}).del || [] }, ...stamp };
         ops.push({ path: ISH_BDOC, data: fresh });
         ISH.bedits = fresh;
       }
       await ownerApi('setdocs', { ops });
-      await perkEditsApply(ISH.pedits);
-      await itemEditsApply(ISH.edits, ISH.bedits);
+      await perkEditsApply(ISH.pedits, ISH.nedits);
+      await itemEditsApply(ISH.edits, ISH.bedits, ISH.nedits);
       ISH.msg = 'Saved. The site shows the changes after it rebuilds (a minute or two).';
     } else {
       await edApi({
@@ -18770,6 +18852,7 @@ async function ishSave() {
         changes: Object.keys(changes).length ? changes : undefined,
         perks: Object.keys(perks).length ? perks : undefined,
         buckets: bucket !== undefined ? { global: bucket.global } : undefined,
+        newperks: Object.keys(news).length ? news : undefined,
         summary: sum
       });
       ISH.msg = "Sent for approval. You'll see it under Your updates.";
@@ -18777,7 +18860,9 @@ async function ishSave() {
     }
     ISH.pending = {};
     ISH.pendP = {};
+    ISH.pendN = {};
     ISH.pendB = undefined;
+    ishSyncNew();
   } catch (e) {
     ISH.msg = "Not saved: " + (e.message || e);
   }
@@ -18930,16 +19015,21 @@ function ishSiteDocs() {
       .catch(() => ({}));
   return ISH_SITEDOCS;
 }
-async function itemEditsApply(doc, bdoc) {
+async function itemEditsApply(doc, bdoc, ndoc) {
   if (!ITEMDB || !POOLS) return;
-  if (!doc || bdoc === undefined) {
+  if (!doc || bdoc === undefined || ndoc === undefined) {
     const docs = await ishSiteDocs();
     if (!doc) doc = docs[ISH_DOC] || null;
     if (bdoc === undefined) bdoc = docs[ISH_BDOC] || null;
+    if (ndoc === undefined) ndoc = docs[ISH_NDOC] || null;
   }
+  if (POOLS.fit) newPerksSync(POOLS, (ndoc && ndoc.perks) || {});
   const edits = (doc && doc.items) || {};
-  const wd = worldDropChanged(bdoc) && POOLS.global,
-    wdMemo = {};
+  const wd = worldDropChanged(bdoc, POOLS) && POOLS.global,
+    wdMemo = {},
+    allMemo = {},
+    sockMemo = {};
+  if (POOLS.sock0 === undefined) POOLS.sock0 = POOLS.sock.length; // the game's charm / gem lists end here
   for (const e of ITEMDB.items) {
     // remember the game data the first time, so edits can be taken back
     if (e.n0 === undefined) {
@@ -18973,6 +19063,39 @@ async function itemEditsApply(doc, bdoc) {
       }
       baseIdx = e.pl = wdMemo[k];
     }
+    // new rolled perks on every builder item they fit (items that roll random perks)
+    if ((POOLS.newAll || []).length && e.ic != null && baseIdx != null && (POOLS.roll[baseIdx] || []).length) {
+      const k = baseIdx + '|' + e.ic;
+      if (allMemo[k] === undefined) {
+        const add = POOLS.newAll.filter(n => !POOLS.roll[baseIdx].includes(n) && ishFits(POOLS.fit[n], POOLS.ics[e.ic]));
+        if (add.length) {
+          POOLS.roll.push([...POOLS.roll[baseIdx], ...add].sort((a, b) => a.localeCompare(b)));
+          allMemo[k] = POOLS.roll.length - 1;
+        } else allMemo[k] = baseIdx;
+      }
+      baseIdx = e.pl = allMemo[k];
+    }
+    // new gems and charms: added to the charm / gem lists of the items they fit
+    if (e.pc0 === undefined) e.pc0 = e.pc;
+    e.pc = e.pc0;
+    if ((POOLS.newSock || []).length && e.pc0 != null && e.ic != null && POOLS.sock[e.pc0]) {
+      const k = e.pc0 + '|' + e.ic;
+      if (sockMemo[k] === undefined) {
+        const base = POOLS.sock[e.pc0],
+          copy = { ...base };
+        let changed = false;
+        for (const [n, key, alts] of POOLS.newSock)
+          if (ishFits(alts, POOLS.ics[e.ic]) && !(copy[key] || []).includes(n)) {
+            copy[key] = [...(copy[key] || []), n];
+            changed = true;
+          }
+        if (changed) {
+          POOLS.sock.push(copy);
+          sockMemo[k] = POOLS.sock.length - 1;
+        } else sockMemo[k] = e.pc0;
+      }
+      e.pc = sockMemo[k];
+    }
     if (ed && (ed.add || ed.del) && baseIdx != null && POOLS.roll[baseIdx]) {
       const base = POOLS.roll[baseIdx],
         del = new Set(ed.del || []);
@@ -18985,13 +19108,18 @@ async function itemEditsApply(doc, bdoc) {
 
 // Perk changes from Admin > Game data > Perks (description d, values f) on the site's perk list (PERKS: tooltips,
 // the builder and the damage calculator's numbers). Called after gear_perks.json loads, and after the owner saves.
-async function perkEditsApply(doc) {
+async function perkEditsApply(doc, ndoc) {
   if (typeof PERKS === 'undefined' || !Array.isArray(PERKS)) return;
   if (!doc) doc = (await ishSiteDocs())[ISH_PDOC] || null;
+  if (ndoc === undefined) ndoc = (await ishSiteDocs())[ISH_NDOC] || null;
+  // perks made on the site: take the old copies out, put the current ones in
+  PERKS = PERKS.filter(p => !p.custom);
+  for (const [n, np] of Object.entries((ndoc && ndoc.perks) || {})) if (np && !PERKS.some(p => p.n === n)) PERKS.push(newPerkEntry(n, np));
   const edits = (doc && doc.perks) || {};
   // advanced number changes need the perk detail data (loaded only when some perk has them)
   const det = Object.values(edits).some(e => e && e.adv) ? await ishPerkDetails().catch(() => null) : null;
   for (const p of PERKS) {
+    if (p.custom) continue;
     if (p.d0 === undefined) {
       p.d0 = p.d;
       p.f0 = p.f ? { ...p.f } : p.f;
@@ -19021,8 +19149,11 @@ function ishPerkDetails() {
 }
 const ISH_NUM = /^-?\d+(?:\.\d+)?$/;
 // Work out a {[ ... ]} expression: numbers, + - * / ( ) and {perkMultiplier} (taken as 1: full strength). null if it can't.
-function perkCalc(expr) {
-  const src = String(expr).replace(/\{perkmultiplier\}/gi, '1');
+function perkCalc(expr, vars) {
+  // a new perk's formula can use its own numbers by name, e.g. {[crit]} or {[dmg * 100]}
+  const src = String(expr)
+    .replace(/\{perkmultiplier\}/gi, '1')
+    .replace(/[A-Za-z_]\w*/g, m => (vars && typeof vars[m] === 'number' ? '(' + vars[m] + ')' : m));
   if (!/^[\d\s.+\-*/()]+$/.test(src)) return null;
   const t = src.match(/\d+(?:\.\d+)?|[+\-*/()]/g) || [];
   let i = 0;
@@ -19126,6 +19257,7 @@ function ishAdvRead() {
 const ISH_PPAGE = 50;
 const ishPerkEdit = n => (Object.prototype.hasOwnProperty.call(ISH.pendP, n) ? ISH.pendP[n] : ((ISH.pedits || {}).perks || {})[n] || null);
 const ishPerkD = p => {
+  if (p.custom) return p.d;
   const e = ishPerkEdit(p.n);
   if (e && e.d !== undefined) return e.d;
   const auto = e && e.adv && ISH.pdet ? perkAutoText(ISH.pdet, p.n, e.adv) : null;
@@ -19147,9 +19279,15 @@ function ishParseF(text) {
   return Object.keys(out).length > 20 ? null : out;
 }
 const ishInWorld = n => worldDropList(ISH.pools, ishBucketDoc()).includes(n);
+// The game's perks plus the perks made on the site (marked custom)
+function ishPerkList() {
+  const news = ishNewPerks();
+  return [...Object.entries(news).map(([n, np]) => newPerkEntry(n, np)), ...(ISH.perks || []).filter(p => !news[p.n])];
+}
 function ishPerkRows() {
   const q = ISH.pq.trim().toLowerCase();
-  return (ISH.perks || []).filter(p => {
+  return ishPerkList().filter(p => {
+    if (ISH.ptype === 'new') return p.custom && (!q || p.n.toLowerCase().includes(q));
     if (ISH.ptype && p.t !== ISH.ptype) return false;
     if (ISH.pglob === 'in' && !ishInWorld(p.n)) return false;
     if (ISH.pglob === 'out' && ishInWorld(p.n)) return false;
@@ -19169,16 +19307,18 @@ function ishPerksHTML() {
   return `<p class="dimtx">Every perk, gem and charm the site knows (${(ISH.perks || []).length}). Change what a perk says or its numbers (the values the damage calculator uses), and whether it's in the world-drop roll. Kept apart from the game data, so rebuilds keep your changes.</p>
   <div class="presetbar ishbar">
     <input id="ishpq" class="isearch" placeholder="Find a perk (name or what it does)" value="${esc(ISH.pq)}" autocomplete="off">
-    <select id="ishptype" class="pk" aria-label="Perk type">${opt('', 'All types', ISH.ptype)}${types.map(t => opt(t, t, ISH.ptype)).join('')}</select>
+    <select id="ishptype" class="pk" aria-label="Perk type">${opt('', 'All types', ISH.ptype)}${opt('new', 'Made on the site', ISH.ptype)}${types.map(t => opt(t, t, ISH.ptype)).join('')}</select>
     <select id="ishpglob" class="pk" aria-label="World-drop roll">${opt('', 'Any', ISH.pglob)}${opt('in', 'In the world-drop roll', ISH.pglob)}${opt('out', 'Not in it', ISH.pglob)}</select>
     <label class="amon"><input type="checkbox" id="ishped" ${ISH.pedited ? 'checked' : ''}> Changed only (${nSaved} saved)</label>
   </div>
   <div class="presetbar">
+    <button class="mini go" id="ishpnew">&#65291; New perk</button>
     <button class="mini" id="ishpcsv">&#8681; Download CSV (${rows.length} shown)</button>
     <label class="mini ishup">&#8679; Upload CSV<input type="file" id="ishpup" accept=".csv,text/csv" hidden></label>
     <span class="dimtx tiny">Read back: Description, Values (name = number; ...), In world-drop roll (yes / no) and Advanced changes (table|row|field = value ;; ...). Matched by Perk.</span>
   </div>
   ${ISH.csvNote ? `<div class="slot lcard ishnote">${ISH.csvNote}</div>` : ''}
+  ${ISH.popen === '\u0000new' ? `<div class="slot lcard">${ishNewFormHTML('')}</div>` : ''}
   <div class="tw ishtw"><table class="ishtab"><thead><tr><th>Perk</th><th>Type</th><th>Where</th><th>What it does</th><th>Values</th><th>World-drop</th></tr></thead><tbody>
   ${shown.map(p => ishPerkRowHTML(p)).join('') || '<tr><td colspan="6" class="empty">No perks match.</td></tr>'}
   </tbody></table></div>
@@ -19190,10 +19330,10 @@ function ishPerkRowHTML(p) {
   const e = ishPerkEdit(p.n),
     where = [...(p.s || []), ...(p.w || [])].join(', ');
   const tr = `<tr class="ishrow ${ISH.popen === p.n ? 'on' : ''}" data-ishpn="${esc(p.n)}" tabindex="0">
-    <td><b>${esc(p.n)}</b>${e ? ' <span class="ishmark" title="Changed">&#9998;</span>' : ''}${Object.prototype.hasOwnProperty.call(ISH.pendP, p.n) ? ' <span class="ishmark pend">not saved</span>' : ''}</td>
+    <td><b>${esc(p.n)}</b>${p.custom ? ' <span class="ishmark new">new</span>' : ''}${e ? ' <span class="ishmark" title="Changed">&#9998;</span>' : ''}${Object.prototype.hasOwnProperty.call(ISH.pendP, p.n) ? ' <span class="ishmark pend">not saved</span>' : ''}</td>
     <td class="tiny">${esc(p.t)}</td><td class="tiny">${esc(where)}</td><td class="tiny">${esc(ishPerkD(p))}</td><td class="tiny">${ishFText(ishPerkF(p)) ? `<code>${esc(ishFText(ishPerkF(p)))}</code>` : ''}</td>
     <td>${ishInWorld(p.n) ? '&#10004;' : ''}</td></tr>`;
-  return tr + (ISH.popen === p.n ? `<tr class="ishedit"><td colspan="6">${ishPerkEditorHTML(p)}</td></tr>` : '');
+  return tr + (ISH.popen === p.n ? `<tr class="ishedit"><td colspan="6">${p.custom ? ishNewFormHTML(p.n) : ishPerkEditorHTML(p)}</td></tr>` : '');
 }
 function ishPerkEditorHTML(p) {
   const w = ISH.pwork && ISH.pwork.n === p.n ? ISH.pwork : null;
@@ -19283,6 +19423,11 @@ function ishPerksEvents(main, on) {
       if (ev.key === 'Enter') open();
     };
   });
+  on('ishpnew', () => {
+    ISH.popen = '\u0000new';
+    ishRedraw();
+  });
+  if (main.querySelector('[data-ishnfor]')) ishNewFormEvents(main, on);
   const box = main.querySelector('[data-ishpfor]');
   if (box) {
     const p = ISH.perks.find(x => x.n === box.dataset.ishpfor);
@@ -19507,6 +19652,85 @@ function ishGlobalEvents(main, on) {
       ISH.csvNote = `<b>CSV read:</b> ${n} change${n === 1 ? '' : 's'} to the world-drop roll (not saved yet).` + (unknown.length ? `<br>${unknown.length} names aren't perks that can roll and were skipped: ${unknown.slice(0, 6).map(esc).join(', ')}` : '');
       ishRedraw();
     };
+}
+
+/* ---- New perk form ---- */
+function ishNewFormHTML(name) {
+  const np = name ? ishNewPerks()[name] || {} : { t: 'Generated', d: '', f: {}, fit: [], not: [], trig: ISH_TRIGGERS[0], label: '', scope: 'none' };
+  const typeOpts = Object.entries(ISH_NTYPES).map(([k, l]) => `<option value="${k}" ${np.t === k ? 'selected' : ''}>${l}</option>`).join('');
+  const classRows = ISH_CLASSES.map(
+    ([g, list]) => `<div class="ishcls"><div class="sh">${g}</div>${list
+      .map(([k, l]) => `<span class="ishclsi"><label class="amon"><input type="checkbox" data-nfit="${k}" ${(np.fit || []).includes(k) ? 'checked' : ''}> ${l}</label><label class="amon tiny dimtx" title="Never on this"><input type="checkbox" data-nnot="${k}" ${(np.not || []).includes(k) ? 'checked' : ''}> not</label></span>`)
+      .join('')}</div>`
+  ).join('');
+  const sc = (v, l) => `<label class="amon"><input type="radio" name="ishnsc" value="${v}" ${np.scope === v ? 'checked' : ''}> ${l}</label>`;
+  return `<div class="ished ishnew" data-ishnfor="${esc(name)}">
+    <div class="sh">${name ? 'Perk made on the site' : 'New perk'}</div>
+    <div class="two"><label class="lof"><span>Name</span><input id="ishnn" class="pk" maxlength="60" value="${esc(name)}" ${name ? 'disabled' : ''} placeholder="e.g. Vengeful Strikes"></label>
+    <label class="lof"><span>Type</span><select id="ishnt" class="pk">${typeOpts}</select></label></div>
+    <label class="lof"><span>Numbers (name = number; separated by ;). The damage calculator uses them, and the description can show them</span><input id="ishnf" class="pk" maxlength="400" value="${esc(ishFText(np.f))}" placeholder="e.g. dmg = 10; chance = 25; cd = 5"></label>
+    <label class="lof"><span>Description. Write a number's name in {[ ]} to show it, sums work too: {[dmg]} or {[dmg * 2]}</span><textarea id="ishnd" class="pk" rows="3" maxlength="600" placeholder="e.g. Deal {[dmg]}% more damage for 3s after a dodge ({[cd]}s cooldown).">${esc(np.d || '')}</textarea></label>
+    <div class="ishprev"><b>Shows as:</b> <span id="ishnprev">${esc(newPerkText(np) || '')}</span></div>
+    <div class="two"><label class="lof"><span>When it works (for the description and filters)</span><select id="ishntr" class="pk">${ISH_TRIGGERS.map(t => `<option ${np.trig === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
+    <label class="lof"><span>Exclusive label (optional: two perks with the same label can't sit on one item)</span><input id="ishnl" class="pk" maxlength="40" value="${esc(np.label || '')}"></label></div>
+    <div class="sh">Which items it can go on</div>${classRows}
+    <div class="sh">Where it shows up</div>
+    <div class="frow">${sc('none', 'Only on items I add it to (Items tab)')}${sc('world', 'In the world-drop roll')}${sc('all', 'On every builder item it fits')}</div>
+    <p class="dimtx tiny">Gems and charms go into the gem / charm choices of every item they fit. A rolled perk goes where you choose above. Changes only affect the site, not the game.</p>
+    <div class="lbtns"><button class="mini go" id="ishnkeep">${name ? 'Keep these changes' : 'Make this perk'}</button>${name ? '<button class="mini" id="ishndel">Delete this perk</button>' : ''}<button class="mini" id="ishnclose">Close</button></div>
+  </div>`;
+}
+function ishNewFormEvents(main, on) {
+  const box = main.querySelector('[data-ishnfor]'),
+    name = box.dataset.ishnfor;
+  const read = () => {
+    const f = ishParseF(document.getElementById('ishnf').value);
+    return {
+      t: document.getElementById('ishnt').value,
+      d: document.getElementById('ishnd').value.replace(/[<>]/g, '').trim().slice(0, 600),
+      f: f || {},
+      fBad: !f,
+      fit: [...box.querySelectorAll('[data-nfit]:checked')].map(i => i.dataset.nfit),
+      not: [...box.querySelectorAll('[data-nnot]:checked')].map(i => i.dataset.nnot),
+      trig: document.getElementById('ishntr').value,
+      label: document.getElementById('ishnl').value.replace(/[<>]/g, '').trim().slice(0, 40),
+      scope: (box.querySelector('[name="ishnsc"]:checked') || {}).value || 'none'
+    };
+  };
+  const prev = document.getElementById('ishnprev');
+  ['ishnd', 'ishnf'].forEach(id => {
+    document.getElementById(id).oninput = () => {
+      const np = read();
+      prev.textContent = np.fBad ? 'Numbers must look like: dmg = 10; cd = 5' : newPerkText(np);
+    };
+  });
+  const close = () => {
+    ISH.popen = '';
+    ishRedraw();
+  };
+  on('ishnclose', close);
+  on('ishndel', () => {
+    if (((ISH.nedits || {}).perks || {})[name]) ISH.pendN[name] = null;
+    else delete ISH.pendN[name];
+    ishSyncNew();
+    close();
+  });
+  on('ishnkeep', () => {
+    const np = read();
+    const n = name || document.getElementById('ishnn').value.replace(/\s+/g, ' ').trim();
+    if (!/^[\p{L}\p{N} '’\-:.,()&!/]{2,60}$/u.test(n)) return toast('Give it a name: 2 to 60 letters, numbers, spaces and simple punctuation.');
+    if (!name && (ishPerkList().some(p => p.n.toLowerCase() === n.toLowerCase()))) return toast('There is already a perk called ' + n + '.');
+    if (np.fBad) return toast('Numbers must look like: dmg = 10; cd = 5 (up to 20 of them).');
+    if (!np.d) return toast('Write what the perk does.');
+    if (!np.fit.length) return toast('Tick at least one kind of item it can go on.');
+    delete np.fBad;
+    ISH.pendN[n] = np;
+    ishSyncNew();
+    ISH.popen = '';
+    ISH.ptype = 'new';
+    ISH.msg = (name ? 'Changed ' : 'Made ') + n + '. Save to put it on the site.';
+    ishRedraw();
+  });
 }
 
 /* ---------- boot ---------- */
