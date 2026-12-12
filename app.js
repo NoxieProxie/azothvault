@@ -1,7 +1,7 @@
 /* ============ Azoth Vault browser v2 ============
    Azoth Vault (https://azothvault.com) · © 2026 NoxieProxie. All rights reserved.
    Copying or re-hosting this code, design or the written guides is not allowed without permission. azv-2ue53jgfm6
-   Last edited: 2026/12/11 20:24 - Tools > Map (map.js): menu entry, a wide Map tile on the home page, and the 'map' page in openView. Before that, 2026/12/11 20:08 - home banner rings and the lines under the title come from Admin > Timers (timers.js: timerRingsHTML, timerLines); the two rings written into the code (closeRing, closeRing1, PLAYTEST2_..., SERVER_OPEN_AT) are gone. Before that, 2026/12/11 17:35 - Load my vault folder skips folders that hold a .private file (kept off the site). Before that, 2026/12/11 16:30 - HEADER: seasonTag / seasonTagText (the event badge next to the name) and backButton (off: the browser's Back does the same). Before that, 2026/12/11 16:19 - HEADER settings (logo, title on/off, background picture and strength, subtitle = current season) and applyHeader; sizes are the --hdr-... values in style2.css. Before that, 2026/12/11 16:11 - fewer top tabs: Raids & Bosses (two folders), Crafting & Housing (Crafting + References/Housing + recipe, tradeskill and trophy tools), Gear Grind under References > Basics, Saved Loadouts (your loadouts + favourites), a Current season tab for the newest Season folder (curSeason) and a matching home tile; Tools keeps the 4 game-wide tools; Ideas & problems only under Data (NAV_RULES, navPageTabs). Before that, 2026/12/04 16:10 - Playtest ring: after the start it counts down to PLAYTEST2_END_AT ("Until Playtest Ends"), then shows "Over"; the line under the home title says when it ends. Before that, 2026/12/03 18:45 - countdown rings drawn on a 72 x 72 canvas so the circle is centred (it sat 1.5 px off and could touch the edge). Before that, 2026/12/03 18:41 - page titles written with their sort number ("# 1 Raids") show without it; search previews trim half-cut [[links]]. Before that, 2026/12/03 18:40 - page names show without their sort number ("1 Builds" -> "Builds") in note links, search results and Carry on reading (the menu, breadcrumbs and favourites already did). Before that, 2026/12/03 18:30 - announcements links are server invites (discord.gg), so people not in the servers can join. Before that, 2026/12/03 18:13 - announcements heading reads "From Project Azoth and NW Buddies", each a link to that server's announcements channel (ANNC_LINKS). Before that, 2026/12/03 18:10 - announcements: a "Project Azoth Discord" link next to the heading (ANNC_LINK). Before that, 2026/12/03 17:40 - announcements: newest post is a wide feature card, longer posts show more lines, tidier spacing, card top strip no longer picks up the site header styling. Before that, 2026/12/03 16:30 - home page: Announcements box with the latest posts from the Discord channel picked on Admin > Discord bot (loadAnnouncements, anncHTML; text escaped, only safe Discord formatting turned back on). Before that, 2026/12/03 14:17 - picture lookup ignores capital letters as a last try ("Path of" / "Path Of"). Before that, 2026/12/03 14:17 - a skill-charm variant without its own picture ("Leeching Path of Destiny") uses its ability's picture. Before that, 2026/12/03 14:15 - note tables: a name with a note in brackets ("Shirking Heals II (PvP)") gets its picture, and a name used twice in a row (perk and charm) gets it both times. Before that, 2026/12/03 14:14 - perk pictures: names with an apostrophe find their picture in notes (&#39; decoded), renamed Season 10 perks (Flame Harnessing II ...) use the game name's picture, Empowering / Fortifying Toast use the Toast picture. Before that, 2026/12/03 14:09 - tier II gems ("Opportunist II", "Physical Ward II" ...) show their picture: icoFor looks gems up by their full name before dropping "II". Before that, 2026/12/03 13:55 - gems: gemInfo / gemTip / gemLine / gemAugment (stone, cut, runeglass, effect and what it does for any gem name); every gem, runeglass included, gets its picture and hover text in notes; icoFor finds gem pictures by their short name. Before that, 2026/12/03 13:40 - Build browser step 2: rows show the main weapon and, if there is one, the secondary weapon (main first, in the order the note lists them); the preview labels each weapon's abilities Main / Secondary with its picture. Before that, 2026/12/03 12:59 - Build browser step 2: a filter bar (role chips, Mode / Weapon / Raid drop-downs), a list of builds and a preview of the picked one on the right (buildInfo, buildPreview); "Load in builder" and "See the gear" buttons. Before that, 2026/12/03 12:51 - Build browser in two steps: step 1 (viewBuildPick) has a search box, role tiles and activity tiles with build counts; picking one opens the list (step 2) with that filter on. buildMatches() is the shared filter test. Before that, 2026/12/02 21:56 - notes with Windows line endings (CRLF) are read properly (their tags were lost, hiding 16 builds); Mutations M3 mode. Before that, 2026/12/02 12:18 - menu: sub-folders get their own small heading (Builds > Raid > Isle of Night / Hive of Gorgons / Sandworm), guide first, then tanks, healers and damage. Before that, 2026/12/02 11:53 - Raids mode (builder and Build browser) and a Raid filter row (Isle of Night, Hive of Gorgons, Sandworm); raid build guides kept out of the build cards. Before that, 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 2026/11/30 17:00 - closeGModal: closing the slot popup no longer runs an item change twice. Before that, 29 Nov 2026 - Seasonal home banner (detailed scenes, own pictures, countdown ring, welcome fade), boss strips, build card role colours and weapon pictures; loads perk_pools.json; tidied and commented.
+   Last edited: 2026/12/12 17:52 - item changes from Admin > Game data (itemEditsApply) are applied after items.json loads. Before that, 2026/12/11 20:24 - Tools > Map (map.js): menu entry, a wide Map tile on the home page, and the 'map' page in openView. Before that, 2026/12/11 20:08 - home banner rings and the lines under the title come from Admin > Timers (timers.js: timerRingsHTML, timerLines); the two rings written into the code (closeRing, closeRing1, PLAYTEST2_..., SERVER_OPEN_AT) are gone. Before that, 2026/12/11 17:35 - Load my vault folder skips folders that hold a .private file (kept off the site). Before that, 2026/12/11 16:30 - HEADER: seasonTag / seasonTagText (the event badge next to the name) and backButton (off: the browser's Back does the same). Before that, 2026/12/11 16:19 - HEADER settings (logo, title on/off, background picture and strength, subtitle = current season) and applyHeader; sizes are the --hdr-... values in style2.css. Before that, 2026/12/11 16:11 - fewer top tabs: Raids & Bosses (two folders), Crafting & Housing (Crafting + References/Housing + recipe, tradeskill and trophy tools), Gear Grind under References > Basics, Saved Loadouts (your loadouts + favourites), a Current season tab for the newest Season folder (curSeason) and a matching home tile; Tools keeps the 4 game-wide tools; Ideas & problems only under Data (NAV_RULES, navPageTabs). Before that, 2026/12/04 16:10 - Playtest ring: after the start it counts down to PLAYTEST2_END_AT ("Until Playtest Ends"), then shows "Over"; the line under the home title says when it ends. Before that, 2026/12/03 18:45 - countdown rings drawn on a 72 x 72 canvas so the circle is centred (it sat 1.5 px off and could touch the edge). Before that, 2026/12/03 18:41 - page titles written with their sort number ("# 1 Raids") show without it; search previews trim half-cut [[links]]. Before that, 2026/12/03 18:40 - page names show without their sort number ("1 Builds" -> "Builds") in note links, search results and Carry on reading (the menu, breadcrumbs and favourites already did). Before that, 2026/12/03 18:30 - announcements links are server invites (discord.gg), so people not in the servers can join. Before that, 2026/12/03 18:13 - announcements heading reads "From Project Azoth and NW Buddies", each a link to that server's announcements channel (ANNC_LINKS). Before that, 2026/12/03 18:10 - announcements: a "Project Azoth Discord" link next to the heading (ANNC_LINK). Before that, 2026/12/03 17:40 - announcements: newest post is a wide feature card, longer posts show more lines, tidier spacing, card top strip no longer picks up the site header styling. Before that, 2026/12/03 16:30 - home page: Announcements box with the latest posts from the Discord channel picked on Admin > Discord bot (loadAnnouncements, anncHTML; text escaped, only safe Discord formatting turned back on). Before that, 2026/12/03 14:17 - picture lookup ignores capital letters as a last try ("Path of" / "Path Of"). Before that, 2026/12/03 14:17 - a skill-charm variant without its own picture ("Leeching Path of Destiny") uses its ability's picture. Before that, 2026/12/03 14:15 - note tables: a name with a note in brackets ("Shirking Heals II (PvP)") gets its picture, and a name used twice in a row (perk and charm) gets it both times. Before that, 2026/12/03 14:14 - perk pictures: names with an apostrophe find their picture in notes (&#39; decoded), renamed Season 10 perks (Flame Harnessing II ...) use the game name's picture, Empowering / Fortifying Toast use the Toast picture. Before that, 2026/12/03 14:09 - tier II gems ("Opportunist II", "Physical Ward II" ...) show their picture: icoFor looks gems up by their full name before dropping "II". Before that, 2026/12/03 13:55 - gems: gemInfo / gemTip / gemLine / gemAugment (stone, cut, runeglass, effect and what it does for any gem name); every gem, runeglass included, gets its picture and hover text in notes; icoFor finds gem pictures by their short name. Before that, 2026/12/03 13:40 - Build browser step 2: rows show the main weapon and, if there is one, the secondary weapon (main first, in the order the note lists them); the preview labels each weapon's abilities Main / Secondary with its picture. Before that, 2026/12/03 12:59 - Build browser step 2: a filter bar (role chips, Mode / Weapon / Raid drop-downs), a list of builds and a preview of the picked one on the right (buildInfo, buildPreview); "Load in builder" and "See the gear" buttons. Before that, 2026/12/03 12:51 - Build browser in two steps: step 1 (viewBuildPick) has a search box, role tiles and activity tiles with build counts; picking one opens the list (step 2) with that filter on. buildMatches() is the shared filter test. Before that, 2026/12/02 21:56 - notes with Windows line endings (CRLF) are read properly (their tags were lost, hiding 16 builds); Mutations M3 mode. Before that, 2026/12/02 12:18 - menu: sub-folders get their own small heading (Builds > Raid > Isle of Night / Hive of Gorgons / Sandworm), guide first, then tanks, healers and damage. Before that, 2026/12/02 11:53 - Raids mode (builder and Build browser) and a Raid filter row (Isle of Night, Hive of Gorgons, Sandworm); raid build guides kept out of the build cards. Before that, 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 2026/11/30 17:00 - closeGModal: closing the slot popup no longer runs an item change twice. Before that, 29 Nov 2026 - Seasonal home banner (detailed scenes, own pictures, countdown ring, welcome fade), boss strips, build card role colours and weapon pictures; loads perk_pools.json; tidied and commented.
    ================================================== */
 
 /* ---------------- DATA KEYS (the game data uses one-letter keys to keep files small) ----------------
@@ -30,7 +30,7 @@
    being edited, see gear.js), LS (localStorage helper), CFG (site-config.json: worker address etc.).
    ===================================================================================================== */
 
-const BUILD_AT = '2026-12-12 03:45';
+const BUILD_AT = '2026-12-12 18:00';
 let DATA = {},
   META = {},
   NAMES = {},
@@ -4087,7 +4087,10 @@ function resolveBis(txt) {
     11. My loadouts + webhooks . viewMyLo, hookApi, postToMyDiscord
    Data: G = the loadout being edited (saved to localStorage as nw_gear), PERKS = gear_perks.json,
          POOLS = perk_pools.json, ITEMDB = items.json, TREES = trees.json.
-   Last edited: 2026/12/12 03:33 - Admin > Alert banner tab (alert.js). Before that, 2026/12/12 03:18 - an item whose gem shares an any-type socket (crafted 730 gear, plain drops) shows 5 lines when
+   Last edited: 2026/12/12 17:52 - Admin > Game data tab (itemsheet.js): every item in the game as an editable sheet. Before that, 2026/12/12 17:09 - PvP drop button gets its own red PvP tag.
+//   Before that, 2026/12/12 17:05 - "PvP drop" plain-gear choice on every slot (PvP Rewards Track / PvP drops: 2 fixed perks from the
+     game's PvP perk list, 2 charm sockets, a gem takes one; POOLS.genpvp), and PvP-only perks say "PvP only" in the perk
+     lists (POOLS.pvp). Before that, 2026/12/12 03:33 - Admin > Alert banner tab (alert.js). Before that, 2026/12/12 03:18 - an item whose gem shares an any-type socket (crafted 730 gear, plain drops) shows 5 lines when
      both are empty, not 6: one shared line (the gem, or a charm via "Use it for a charm instead", SOCKFOR), on the card
      and in the popup. Before that, 2026/12/12 03:03 - the shield is its own slot (kind 's') with its own gem, fixed perks and charm sockets
      (G.shgem, shp1-4, shperk/shoff/shc3/shc4, shfp): its own card and popup next to Weapon 1 when it's Sword and Shield,
@@ -4728,7 +4731,8 @@ function dl(id, list) {
     .slice(0, 900)
     .map(entry => {
       const gem = entry.t === 'Gem' && typeof gemInfo === 'function' ? gemInfo(entry.n) : null;
-      return `<option value="${esc(entry.n)}">${gem && gem.stone ? esc(gem.stone) + ' · ' : ''}${esc(entry.d.slice(0, 170))}</option>`;
+      const pvp = typeof POOLS !== 'undefined' && POOLS && POOLS.pvp && POOLS.pvp.includes(entry.n); // PvP-only perks say so
+      return `<option value="${esc(entry.n)}">${pvp ? 'PvP only · ' : ''}${gem && gem.stone ? esc(gem.stone) + ' · ' : ''}${esc(entry.d.slice(0, 170))}</option>`;
     })
     .join('')}</datalist>`;
 }
@@ -4814,6 +4818,14 @@ function allSlots(g = G) {
 /* plain (non-named) gear: the three kinds from the Season 10 gearing guides */
 const GENERIC_GEAR = [
   {
+    n: 'PvP drop',
+    k: 'AA',
+    rp: 2,
+    gi: 1,
+    pvp: 1, // fixed perks from the PvP perk list (PerkBucket_PostCharmPVP), e.g. Sturdy Fortification II on shields
+    d: 'PvP Rewards Track and PvP drops: an infix, 2 fixed perks from the PvP perk list and 2 sockets of any type. A gem takes one of those sockets'
+  },
+  {
     n: 'Crafted gear (730 GS)',
     k: 'AAA',
     rp: 2,
@@ -4865,13 +4877,17 @@ function genericOptions(kind, id) {
     d: `${value.inf ? 'infix ' + value.inf + ', ' : ''}${value.rp} fixed perk${value.rp === 1 ? '' : 's'}, ${(value.k || '').length} socket${(value.k || '').length === 1 ? '' : 's'}${value.gi ? ' (the gem takes one)' : ''}`
   }));
   if (!out.some(entry => entry.g === 730)) out.push({ n: 'Crafted gear (730 GS)', g: 730, src: 'Crafted', d: '2 fixed perks, 3 sockets (the gem takes one)' });
-  return out.sort((first, second) => second.g - first.g);
+  out.sort((first, second) => second.g - first.g);
+  // PvP Rewards Track / PvP drops: their fixed perks roll from the PvP perk list (only where the game data has one for the slot)
+  const pvpKey = kind === 'w' ? { 'Sword and Shield': 'Sword' }[G['w' + id]] || G['w' + id] : kind === 's' ? 'Shield' : id;
+  if (POOLS && POOLS.genpvp && POOLS.genpvp[pvpKey]) out.push({ n: 'PvP drop', g: 'PvP', src: 'PvP', d: '2 fixed perks from the PvP list, 2 sockets (the gem takes one)' });
+  return out;
 }
 // The item part of a slot's popup: plain item by gear score, or search for a named item.
 function itemPicker(kind, id, path, val, listId) {
   const opts = genericOptions(kind, id);
   return `<div class="ipick"><div class="ipl">Plain item by gear score</div><div class="gsbtns">${opts
-    .map(option => `<button type="button" class="gsbtn ${val === option.n && !(SLOTEDIT && SLOTEDIT.qf) ? 'on' : ''}" data-gsitem="${esc(path)}|${esc(option.n)}" title="${esc(option.n)} (${option.src === 'Crafted' ? 'crafted' : 'dropped'}): ${esc(option.d)}"><span class="gstop"><b>${option.g}</b><em class="gssrc ${option.src === 'Crafted' ? 'craft' : 'drop'}">${option.src}</em></span><span>${esc(option.d)}</span></button>`)
+    .map(option => `<button type="button" class="gsbtn ${val === option.n && !(SLOTEDIT && SLOTEDIT.qf) ? 'on' : ''}" data-gsitem="${esc(path)}|${esc(option.n)}" title="${esc(option.n)} (${option.src === 'Crafted' ? 'crafted' : 'dropped'}): ${esc(option.d)}"><span class="gstop"><b>${option.g}</b><em class="gssrc ${option.src === 'Crafted' ? 'craft' : option.src === 'PvP' ? 'pvp' : 'drop'}">${option.src}</em></span><span>${esc(option.d)}</span></button>`)
     .join('')}</div>
     ${typeof seQuickHTML === 'function' ? seQuickHTML(kind, id, path) : ''}
     ${(() => {
@@ -4967,7 +4983,7 @@ function poolLists(kind, item, id, name) {
     const g = !item && name ? genericGear(name) : null; // plain Season 10 gear: the crafted-gear perk list for that weapon type or slot
     if (!g || g.pre || !POOLS.gen) return null;
     const key = kind === 'w' ? { 'Sword and Shield': 'Sword' }[G['w' + id]] || G['w' + id] : kind === 's' ? 'Shield' : id;
-    const e = POOLS.gen[key];
+    const e = (g.pvp ? POOLS.genpvp || {} : POOLS.gen)[key];
     if (!e) return null;
     [poolList, poolIndex] = e;
   }
@@ -8363,7 +8379,7 @@ let SUBS = null,
 /* ---- admin tab bar: grouped, and the owner can rearrange it (saved in this browser) ---- */
 const ADM_DEFAULT = [
   { name: 'Community', tabs: ['subs', 'published', 'comments', 'feedback'] },
-  { name: 'Site content', tabs: ['updates', 'suggest', 'editors', 'siteedit', 'mapdata', 'timers', 'alert'] },
+  { name: 'Site content', tabs: ['updates', 'suggest', 'editors', 'siteedit', 'itemsheet', 'mapdata', 'timers', 'alert'] },
   { name: 'Discord', tabs: ['bot', 'live', 'automod', 'advanced', 'roles'] },
   { name: 'Running the site', tabs: ['status', 'helper', 'security'] }
 ];
@@ -8640,6 +8656,7 @@ function viewReview() {
     );
   if (helper && typeof talkModHTML === 'function') tabs.push(['comments', '&#128488; Comments']);
   if (helper && typeof siteEditHTML === 'function') tabs.push(['siteedit', '&#128396; Site editor']);
+  if (helper && typeof itemSheetHTML === 'function') tabs.push(['itemsheet', '&#128450; Game data']);
   if (helper && typeof mapDataHTML === 'function') tabs.push(['mapdata', '&#128506; Map data']);
   if (helper && typeof timersHTML === 'function') tabs.push(['timers', '&#9201; Timers']);
   if (helper && typeof alertAdminHTML === 'function') tabs.push(['alert', '&#128226; Alert banner']);
@@ -8681,6 +8698,7 @@ function viewReview() {
   if (ADMTAB === 'status') body = statusView();
   if (ADMTAB === 'security') body = secHTML();
   if (ADMTAB === 'siteedit') body = siteEditHTML();
+  if (ADMTAB === 'itemsheet') body = itemSheetHTML('owner');
   if (ADMTAB === 'mapdata') body = mapDataHTML();
   if (ADMTAB === 'timers') body = timersHTML();
   if (ADMTAB === 'alert') body = alertAdminHTML();
@@ -8753,6 +8771,7 @@ function reviewEvents() {
   if (ADMTAB === 'feedback' && typeof fbAdminEvents === 'function') fbAdminEvents();
   if (ADMTAB === 'security' && typeof secEvents === 'function') secEvents();
   if (ADMTAB === 'siteedit' && typeof siteEditEvents === 'function') siteEditEvents();
+  if (ADMTAB === 'itemsheet' && typeof itemSheetEvents === 'function') itemSheetEvents();
   if (ADMTAB === 'mapdata' && typeof mapDataEvents === 'function') mapDataEvents();
   if (ADMTAB === 'timers' && typeof timersEvents === 'function') timersEvents();
   if (ADMTAB === 'alert' && typeof alertAdminEvents === 'function') alertAdminEvents();
@@ -13525,7 +13544,7 @@ function viewChangelog() {
    editor.js - the in-site note editor for trusted editors. Edits are sent to the helper worker as
    proposals, checked (edCheck), shown as a diff (edDiff) and approved or rejected by the owner in Admin.
    Editor roles and which folders each role may edit are managed in edRolesHTML.
-   Last edited: 2026/12/07 19:22 - pages editors send can be up to 200,000 characters (was 60,000). Before that, 2026/12/07 19:18 - the safety check allows the site's own invisible guide watermark (GUIDE_WM), so the 102 guides that carry it can be edited. Before that, 2026/12/07 19:12 - Rename (new name waits for the owner; old name keeps working; Undo the rename), Suggest a change on pages editors added too, and the edit form can open with text from the loadout builder (EDV.prefill, edCanSuggestBuild). Before that, 2026/12/07 19:04 - Suggest a change and Ask to remove sit together on the right of each page row (.edbtns). Before that, 2026/12/07 18:55 - editors can ask to remove a page in their area (Ask to remove, with a reason); it waits on Admin like other updates, Approve and remove hides it, Restore the page puts it back (edPageRow, edKindLabel; needs helper Version 29). Before that, 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 29 Nov 2026 - tidied layout and added notes.
+   Last edited: 2026/12/12 17:52 - editors with the Game data area get the item sheet (EDV.mode 'data'); Game data/ is offered as a role area; 'data' updates show their changes and approve as 'Approve and save'. Before that, 2026/12/07 19:22 - pages editors send can be up to 200,000 characters (was 60,000). Before that, 2026/12/07 19:18 - the safety check allows the site's own invisible guide watermark (GUIDE_WM), so the 102 guides that carry it can be edited. Before that, 2026/12/07 19:12 - Rename (new name waits for the owner; old name keeps working; Undo the rename), Suggest a change on pages editors added too, and the edit form can open with text from the loadout builder (EDV.prefill, edCanSuggestBuild). Before that, 2026/12/07 19:04 - Suggest a change and Ask to remove sit together on the right of each page row (.edbtns). Before that, 2026/12/07 18:55 - editors can ask to remove a page in their area (Ask to remove, with a reason); it waits on Admin like other updates, Approve and remove hides it, Restore the page puts it back (edPageRow, edKindLabel; needs helper Version 29). Before that, 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 29 Nov 2026 - tidied layout and added notes.
    ===================================================================================================== */
 
 const ED_AREAS_ALL = {
@@ -13812,6 +13831,9 @@ function viewEditor(embedded) {
     return `<h1>Admin</h1><p class="lede">You don't have an editor role yet. Ask the site owner to add you, and send them your Discord ID: <code>${esc(u.id)}</code></p>`;
   const roleTags = ED.roles.map(role => `<span class="edrole ${esc(role)}">${esc(edRoleName(role))}</span>`).join(' ');
   if (EDV.mode === 'edit' || EDV.mode === 'new') return edEditorHTML(u);
+  if (EDV.mode === 'data' && edCanData())
+    return edHead('Item names and the perks each item can roll. What you change waits for the owner.') +
+      '<div class="lbtns"><button class="mini" id="edback">&lsaquo; Back to your pages</button></div>' + itemSheetHTML('editor');
   if (EDV.mine === null) {
     edApi({ op: 'mine' })
       .then(result => {
@@ -13855,6 +13877,7 @@ function viewEditor(embedded) {
             .join('')}</div>`
         : '<p class="dimtx">Nothing sent yet.</p>'
   }
+  ${!embedded && edCanData() && typeof itemSheetHTML === 'function' ? `<h2>Game data</h2><p class="dimtx">Every item in the game: names and, for gear, the perks it can roll. Your changes wait for the owner.</p><div class="lbtns"><button class="mini go" id="edgd">Open the game data sheet</button></div>` : ''}
   <h2>Pages you can update</h2>
   <input id="edq" class="isearch" placeholder="Find a page" value="${esc(EDV.q)}" autocomplete="off">
   ${
@@ -13867,7 +13890,7 @@ function viewEditor(embedded) {
   }`;
 }
 // "New page: ", "Remove page: ", "Rename: " or nothing, in front of an update's name.
-const edKindLabel = kind => (kind === 'new' ? 'New page: ' : kind === 'remove' ? 'Remove page: ' : kind === 'rename' ? 'Rename: ' : '');
+const edKindLabel = kind => (kind === 'new' ? 'New page: ' : kind === 'remove' ? 'Remove page: ' : kind === 'rename' ? 'Rename: ' : kind === 'data' ? 'Game data: ' : '');
 // An update's name for lists: a rename shows "Old name → New name".
 const edPropName = entry => entry.name + (entry.kind === 'rename' && entry.title ? ' → ' + entry.title : '');
 // One page in "Pages you can update": Suggest a change, Rename and Ask to remove (each waits for the owner).
@@ -13922,7 +13945,19 @@ function editorEvents() {
     const innerElement = document.getElementById(id);
     if (innerElement) innerElement.onclick = f;
   };
+  if (EDV.mode === 'data') {
+    on('edback', () => {
+      EDV.mode = 'home';
+      edGo(false);
+    });
+    if (typeof itemSheetEvents === 'function') itemSheetEvents();
+    return;
+  }
   if (EDV.mode === 'home') {
+    on('edgd', () => {
+      EDV.mode = 'data';
+      edGo(false);
+    });
     on('ednew', () => {
       EDV = { ...EDV, mode: 'new', folder: edFolders()[0] || '', title: '', body: '' };
       edGo(false);
@@ -14175,6 +14210,8 @@ async function edLoadProps() {
   }
   if (current && current.v === 'admin') openView('admin', false);
 }
+// Can this person edit Admin > Game data? (the owner, or a role with the "Game data/" area)
+const edCanData = () => (typeof edIsOwner === 'function' && edIsOwner()) || Object.values(ED.areas || {}).some(list => (list || []).includes('Game data/'));
 // How many proposals are waiting for review.
 const edWaiting = () => (EDP ? EDP.filter(entry => entry.status === 'pending').length : 0);
 // Owner: the list of proposals to review.
@@ -14192,7 +14229,7 @@ function edAdminHTML() {
   ${
     list
       .map(entry => {
-        const D = entry.kind === 'edit' && entry.orig ? edDiffHTML(entry.orig, entry.body) : null;
+        const D = entry.kind === 'edit' && entry.orig ? edDiffHTML(entry.orig, entry.body) : entry.kind === 'data' ? { html: `<pre class="ishdiff">${esc(entry.body)}</pre>`, adds: (entry.body.match(/^\+/gm) || []).length, dels: (entry.body.match(/^-/gm) || []).length } : null;
         return `<div class="slot lcard edprop">
       <div class="edph"><span class="edrole ${esc(entry.role)}">${esc(edRoleName(entry.role))}</span><b>${esc(edKindLabel(entry.kind))}${esc(edPropName(entry))}</b>
         <span class="dimtx tiny">${esc(entry.path)}</span></div>
@@ -14204,7 +14241,7 @@ function edAdminHTML() {
       ${entry.note ? `<div class="ednote">Your note: ${esc(entry.note)}</div>` : ''}
       <div class="lbtns">${
         entry.status === 'pending'
-          ? `<button class="mini go" data-edok="${esc(entry.id)}">${entry.kind === 'remove' ? 'Approve and remove' : entry.kind === 'rename' ? 'Approve the new name' : 'Approve and publish'}</button>${entry.kind === 'remove' || entry.kind === 'rename' ? '' : `<button class="mini" data-edpv="${esc(entry.id)}">Preview</button>`}
+          ? `<button class="mini go" data-edok="${esc(entry.id)}">${entry.kind === 'remove' ? 'Approve and remove' : entry.kind === 'rename' ? 'Approve the new name' : entry.kind === 'data' ? 'Approve and save' : 'Approve and publish'}</button>${entry.kind === 'remove' || entry.kind === 'rename' || entry.kind === 'data' ? '' : `<button class="mini" data-edpv="${esc(entry.id)}">Preview</button>`}
         <input class="pk edrej" data-edrn="${esc(entry.id)}" maxlength="300" placeholder="Reason if you say no (they'll see it)"><button class="mini" data-edno="${esc(entry.id)}">Not approved</button>`
           : `<span class="edst ${entry.status === 'approved' ? 'ok' : 'no'}">${entry.status === 'approved' ? (entry.kind === 'remove' ? 'Removed from the site' : entry.kind === 'rename' ? 'Renamed' : 'Approved') : entry.status === 'restored' ? (entry.kind === 'rename' ? 'Rename undone' : 'Put back') : 'Not approved'}</span>${(entry.kind === 'remove' || entry.kind === 'rename') && entry.status === 'approved' ? `<button class="mini" data-edrst="${esc(entry.id)}">&#8634; ${entry.kind === 'rename' ? 'Undo the rename' : 'Restore the page'}</button>` : ''}<button class="mini" data-eddel="${esc(entry.id)}">Remove from list</button>`
       }</div></div>`;
@@ -14224,7 +14261,8 @@ function edFolderTree() {
     if (parts.length > 2) set.add(parts[0] + '/' + parts[1] + '/');
   });
   const tops = [...set].filter(entry => entry.split('/').length === 2).sort();
-  return tops.map(top => ({ path: top, subs: [...set].filter(entry => entry !== top && entry.startsWith(top)).sort() }));
+  // "Game data/" isn't a folder of pages: it lets a role edit Admin > Game data (the item sheet)
+  return [{ path: 'Game data/', subs: [] }, ...tops.map(top => ({ path: top, subs: [...set].filter(entry => entry !== top && entry.startsWith(top)).sort() }))];
 }
 // Owner: manage editor roles and who has them.
 function edRolesHTML() {
@@ -18213,6 +18251,560 @@ function mapRouteEvents() {
     });
 }
 
+/* =====================================================================================================
+   itemsheet.js - Admin > Game data: every item in the game as one editable sheet (about 45,500 rows).
+   - The rows come from the game data (sheets/items.json, made by build-items-sheet.py after each rebuild).
+   - What can be changed: an item's name, a note, and for weapons, shields, armour and jewellery that are in the
+     loadout builder, the list of perks it can roll (remove with x, add from the dropdown).
+   - Changes are stored apart from the game data (custom.json, key site/itemedits), so a rebuild after a game update
+     keeps them. On the site they're applied on top of the game data (itemEditsApply): the builder's perk lists and
+     item names use them.
+   - The owner saves straight away (helper action setdocs, owner only). Editors whose role includes the area
+     "Game data/" send their changes for approval (helper /editor op datasubmit); they wait under Waiting updates.
+   - CSV: download what's shown (or everything), edit it in Excel / Google Sheets / LibreOffice, upload it back: only
+     the Name and Allowed perks columns are read, and every change is listed before anything is saved.
+   Everything shown is escaped (esc); names and perks are checked here and again by the helper.
+   Main names: ISH (state), itemSheetHTML / itemSheetEvents (the sheet), itemEditsApply (applies saved changes),
+   ishPerks / ishName (an item's current perks and name), ishCSV / ishReadCSV (download / upload).
+   Last edited: 2026/12/12 17:55 - new.
+   ===================================================================================================== */
+const ISH_PAGE = 50;
+const ISH_DOC = 'site/itemedits';
+const ISH_CHECK = { ok: 'Matches the game', rule: 'Expected substitute', t5: 'Game has a placeholder', near: 'Slightly different', diff: 'Wrong picture?', none_game: 'No game picture', missing: 'No picture' };
+let ISH = { pools: null, data: null, err: '', loading: false, where: 'owner', q: '', type: '', b: '', chk: '', edited: false, page: 0, open: '', edits: null, pending: {}, msg: '', busy: false, csvNote: '' };
+
+// The row for column name k (rows are arrays; sheets/items.json says the column order).
+const ishGet = (row, k) => row[ISH.data.ci[k]];
+// Every perk any item can roll, for the "Add a perk" dropdown.
+let ISH_ALLPERKS = null;
+function ishAllPerks() {
+  if (!ISH_ALLPERKS && ISH.pools) {
+    const s = new Set();
+    (ISH.pools.roll || []).forEach(list => list.forEach(n => s.add(n)));
+    ISH_ALLPERKS = [...s].sort((a, b) => a.localeCompare(b));
+  }
+  return ISH_ALLPERKS || [];
+}
+// Saved + not-yet-saved change for an item (null = none).
+function ishEdit(id) {
+  // the row being edited shows its working copy (ISH.work.edit) until "Keep these changes"
+  if (ISH.work && ISH.work.id === id && 'edit' in ISH.work) return ISH.work.edit;
+  if (Object.prototype.hasOwnProperty.call(ISH.pending, id)) return ISH.pending[id];
+  return ((ISH.edits || {}).items || {})[id] || null;
+}
+// The game's own perk list for a row (null = not a builder item).
+function ishBasePerks(row) {
+  const pl = ishGet(row, 'pl');
+  return pl >= 0 && ISH.pools && ISH.pools.roll[pl] ? ISH.pools.roll[pl] : null;
+}
+// The perks an item can roll now: the game's list, minus removed, plus added.
+function ishPerks(row) {
+  const base = ishBasePerks(row);
+  if (!base) return null;
+  const e = ishEdit(ishGet(row, 'id'));
+  if (!e) return base.slice();
+  const del = new Set(e.del || []);
+  return [...base.filter(n => !del.has(n)), ...(e.add || []).filter(n => !base.includes(n))].sort((a, b) => a.localeCompare(b));
+}
+const ishName = row => {
+  const e = ishEdit(ishGet(row, 'id'));
+  return (e && e.n) || ishGet(row, 'n');
+};
+// Make a change from a wanted name / perk list; null when it equals the game data.
+function ishMakeEdit(row, name, perks, note) {
+  const e = {};
+  name = String(name || '').replace(/[<>]/g, '').trim().slice(0, 80);
+  if (name && name !== ishGet(row, 'n')) e.n = name;
+  const base = ishBasePerks(row);
+  if (base && perks) {
+    const add = perks.filter(n => !base.includes(n)),
+      del = base.filter(n => !perks.includes(n));
+    if (add.length) e.add = add;
+    if (del.length) e.del = del;
+  }
+  note = String(note || '').replace(/[<>]/g, '').trim().slice(0, 300);
+  if (note) e.note = note;
+  return Object.keys(e).length ? e : null;
+}
+
+// Load the rows, the perk lists and the saved changes.
+async function ishLoad() {
+  if (ISH.loading) return;
+  ISH.loading = true;
+  ISH.err = '';
+  try {
+    const d = await (await fetch('sheets/items.json', { cache: 'no-cache' })).json();
+    d.ci = Object.fromEntries(d.cols.map((c, i) => [c, i]));
+    // its own fresh copy of the perk lists: the sheet's perk list numbers must match this exact file
+    ISH.pools = await (await fetch('perk_pools.json', { cache: 'no-cache' })).json();
+    ISH.edits = await ishLoadEdits();
+    ISH.data = d;
+  } catch (e) {
+    ISH.err = e.message || 'Could not load the item sheet';
+  }
+  ISH.loading = false;
+  ishRedraw();
+}
+// The owner reads the newest copy through the helper; editors read the published custom.json.
+async function ishLoadEdits() {
+  let doc = null;
+  if (ISH.where === 'owner') doc = ((await ownerApi('getcustom')).docs || {})[ISH_DOC];
+  else doc = ((await (await fetch('custom.json', { cache: 'no-cache' })).json()).docs || {})[ISH_DOC];
+  return doc && doc.items ? doc : { v: 1, items: {} };
+}
+function ishRedraw() {
+  if (ISH.where === 'editor') {
+    if (typeof edGo === 'function' && current && current.v === 'editor') edGo(false);
+  } else if (current && current.v === 'admin' && ADMTAB === 'itemsheet') openView('admin', false);
+}
+
+function ishRows() {
+  const d = ISH.data,
+    q = ISH.q.trim().toLowerCase();
+  return d.rows.filter(row => {
+    if (ISH.type && ishGet(row, 'type') !== ISH.type) return false;
+    if (ISH.b === 'b' && !ishGet(row, 'b')) return false;
+    if (ISH.b === 'o' && ishGet(row, 'b')) return false;
+    if (ISH.chk === 'check' && !/diff|missing|mixed/.test(ishGet(row, 'chk'))) return false;
+    if (ISH.edited && !ishEdit(ishGet(row, 'id'))) return false;
+    if (q && !(ishName(row).toLowerCase().includes(q) || ishGet(row, 'id').toLowerCase().includes(q) || String(ishGet(row, 'kind')).toLowerCase().includes(q))) return false;
+    return true;
+  });
+}
+// An item's picture from the items sheet ("i123") or the recipe sheet ("c45").
+function ishPic(row, size = 32) {
+  const p = ishGet(row, 'pic');
+  if (p && p[0] === 'i' && typeof itemIcon === 'function') return itemIcon({ x: +p.slice(1), n: ishName(row) }, size);
+  const g = ISH.data.craft;
+  if (p && p[0] === 'c' && g) {
+    const x = +p.slice(1),
+      sheet = Math.floor(x / g.per),
+      k = x % g.per,
+      sc = size / g.tile;
+    return `<span class="iic" style="width:${size}px;height:${size}px;background-image:url(craft_${sheet}.webp?v=${esc(String(g.ver || ''))});background-size:${g.cols * g.tile * sc}px auto;background-position:-${(k % g.cols) * g.tile * sc}px -${Math.floor(k / g.cols) * g.tile * sc}px"></span>`;
+  }
+  return `<span class="iic none" style="width:${size}px;height:${size}px"></span>`;
+}
+
+function itemSheetHTML(where) {
+  ISH.where = where || 'owner';
+  if (!ISH.data) {
+    if (!ISH.loading && !ISH.err) ishLoad();
+    return ISH.err
+      ? `<p class="bad">Couldn't load the item sheet: ${esc(ISH.err)}</p><button class="mini" id="ishretry">&#8635; Try again</button>`
+      : '<p class="dimtx">Loading every item in the game&hellip;</p>';
+  }
+  const d = ISH.data,
+    rows = ishRows(),
+    pages = Math.max(1, Math.ceil(rows.length / ISH_PAGE));
+  ISH.page = Math.min(ISH.page, pages - 1);
+  const shown = rows.slice(ISH.page * ISH_PAGE, (ISH.page + 1) * ISH_PAGE);
+  const types = [...new Set(d.rows.map(row => ishGet(row, 'type')).filter(Boolean))].sort();
+  const nPend = Object.keys(ISH.pending).length,
+    nSaved = Object.keys((ISH.edits || {}).items || {}).length;
+  const owner = ISH.where === 'owner';
+  const opt = (v, l, cur) => `<option value="${esc(v)}" ${cur === v ? 'selected' : ''}>${esc(l)}</option>`;
+  return `<p class="dimtx">Every item in the game (${d.rows.length.toLocaleString()}), from the game data of ${esc(d.made)}. Click an item to change its name or, for gear in the loadout builder, the perks it can roll. Changes are kept apart from the game data, so rebuilds after a game update keep them. ${owner ? 'Your changes go live when you save.' : 'Your changes wait for the owner to approve them.'}</p>
+  <div class="presetbar ishbar">
+    <input id="ishq" class="isearch" placeholder="Find an item (name, ID or type)" value="${esc(ISH.q)}" autocomplete="off">
+    <select id="ishtype" class="pk" aria-label="Item type">${opt('', 'All item types', ISH.type)}${types.map(t => opt(t, t, ISH.type)).join('')}</select>
+    <select id="ishb" class="pk" aria-label="Loadout builder">${opt('', 'All items', ISH.b)}${opt('b', 'In the loadout builder', ISH.b)}${opt('o', 'Not in the builder', ISH.b)}</select>
+    <select id="ishchk" class="pk" aria-label="Picture check">${opt('', 'Any picture', ISH.chk)}${opt('check', 'Pictures to check', ISH.chk)}</select>
+    <label class="amon"><input type="checkbox" id="ished" ${ISH.edited ? 'checked' : ''}> Changed only (${nSaved} saved)</label>
+  </div>
+  <div class="presetbar">
+    <button class="mini" id="ishcsv">&#8681; Download CSV (${rows.length.toLocaleString()} shown)</button>
+    <button class="mini" id="ishcsvall">&#8681; Download CSV (all)</button>
+    <label class="mini ishup">&#8679; Upload CSV<input type="file" id="ishup" accept=".csv,text/csv" hidden></label>
+    <span class="dimtx tiny">Only the Name and Allowed perks columns are read back (perks separated by ; ). Matched by Item ID.</span>
+  </div>
+  ${ISH.csvNote ? `<div class="slot lcard ishnote">${ISH.csvNote}</div>` : ''}
+  ${
+    nPend
+      ? `<div class="edsavebar on"><span>${nPend} change${nPend === 1 ? '' : 's'} not ${owner ? 'saved' : 'sent'} yet: ${Object.keys(ISH.pending).slice(0, 4).map(esc).join(', ')}${nPend > 4 ? '&hellip;' : ''}</span>
+      ${owner ? '' : '<input id="ishsum" class="pk" maxlength="300" placeholder="What you changed and why (the owner sees this)">'}
+      <button class="mini go" id="ishsave" ${ISH.busy ? 'disabled' : ''}>${owner ? 'Save changes' : 'Send for approval'}</button><button class="mini" id="ishdrop">Discard</button></div>`
+      : ''
+  }
+  ${ISH.msg ? `<p class="dimtx">${esc(ISH.msg)}</p>` : ''}
+  <div class="tw ishtw"><table class="ishtab"><thead><tr><th></th><th>Name</th><th>Item ID</th><th>Type</th><th>Slot / kind</th><th>Tier</th><th>Gear score</th><th>Perks</th><th>Picture</th><th>From</th></tr></thead><tbody>
+  ${shown.map(row => ishRowHTML(row)).join('') || '<tr><td colspan="10" class="empty">No items match.</td></tr>'}
+  </tbody></table></div>
+  <div class="presetbar"><button class="mini" id="ishprev" ${ISH.page ? '' : 'disabled'}>&lsaquo; Previous</button>
+    <span class="dimtx">Page ${ISH.page + 1} of ${pages} &middot; ${rows.length.toLocaleString()} items</span>
+    <button class="mini" id="ishnext" ${ISH.page < pages - 1 ? '' : 'disabled'}>Next &rsaquo;</button></div>`;
+}
+
+function ishRowHTML(row) {
+  const id = ishGet(row, 'id'),
+    e = ishEdit(id),
+    perks = ishPerks(row),
+    chk = String(ishGet(row, 'chk') || '');
+  const chkKey = chk.split('+')[0];
+  const bad = /diff|missing/.test(chk) || chk.includes('mixed');
+  const tr = `<tr class="ishrow ${ISH.open === id ? 'on' : ''}" data-ishid="${esc(id)}" tabindex="0">
+    <td>${ishPic(row, 28)}</td><td><b>${esc(ishName(row))}</b>${e ? ' <span class="ishmark" title="Changed">&#9998;</span>' : ''}${Object.prototype.hasOwnProperty.call(ISH.pending, id) ? ' <span class="ishmark pend">not saved</span>' : ''}</td>
+    <td class="tiny"><code>${esc(id)}</code></td><td>${esc(ishGet(row, 'type'))}</td><td>${esc(ishGet(row, 'kind'))}</td>
+    <td>${esc(ishGet(row, 'tier'))}</td><td>${esc(ishGet(row, 'gs'))}</td>
+    <td>${perks ? perks.length : '<span class="dimtx">&ndash;</span>'}</td>
+    <td class="tiny ${bad ? 'bad' : 'dimtx'}">${esc(ISH_CHECK[chkKey] || '')}${chk.includes('mixed') ? ' &middot; shared with another kind' : ''}</td>
+    <td class="tiny dimtx">${esc(ISH.data.srcs[ishGet(row, 'src')] || '')}</td></tr>`;
+  return tr + (ISH.open === id ? `<tr class="ishedit"><td colspan="10">${ishEditorHTML(row)}</td></tr>` : '');
+}
+
+// The editor under an opened row: name, note, perk chips with x, and an "Add a perk" dropdown.
+function ishEditorHTML(row) {
+  const id = ishGet(row, 'id'),
+    e = ishEdit(id) || {},
+    perks = ishPerks(row),
+    base = ishBasePerks(row) || [];
+  const pvp = new Set((ISH.pools && ISH.pools.pvp) || []);
+  const chip = n =>
+    `<span class="ishchip ${base.includes(n) ? '' : 'add'}">${pvp.has(n) ? '<em class="gssrc pvp">PvP</em> ' : ''}${esc(n)}<button class="ishx" data-ishdel="${esc(n)}" aria-label="Remove ${esc(n)}" title="Remove">&times;</button></span>`;
+  const left = perks ? ishAllPerks().filter(n => !perks.includes(n)) : [];
+  const removed = base.filter(n => perks && !perks.includes(n));
+  return `<div class="ished" data-ishfor="${esc(id)}">
+    <div class="two"><label class="lof"><span>Name (game: ${esc(ishGet(row, 'n'))})</span><input id="ishn" class="pk" maxlength="80" value="${esc(e.n || ishGet(row, 'n'))}"></label>
+    <label class="lof"><span>Note (why it changed)</span><input id="ishnote" class="pk" maxlength="300" value="${esc(e.note || '')}"></label></div>
+    ${
+      perks
+        ? `<div class="sh">Perks it can roll (${perks.length})</div>
+    <div class="ishchips" id="ishchips">${perks.map(chip).join('') || '<span class="dimtx">None</span>'}</div>
+    <div class="frow"><select id="ishadd" class="pk" aria-label="Add a perk"><option value="">Add a perk&hellip;</option>${left.map(n => `<option value="${esc(n)}">${pvp.has(n) ? 'PvP only · ' : ''}${esc(n)}</option>`).join('')}</select>
+    <button class="mini" id="ishaddgo">Add</button></div>
+    ${removed.length ? `<p class="dimtx tiny">Removed from the game's list: ${removed.map(esc).join(', ')}</p>` : ''}
+    <p class="dimtx tiny">Green perks were added here; the rest come from the game data.</p>`
+        : `<p class="dimtx tiny">${ishGet(row, 'b') ? 'This item has no perk list.' : "Not in the loadout builder, so there's no perk list to edit (name and note only)."}</p>`
+    }
+    <div class="lbtns"><button class="mini go" id="ishkeep">Keep these changes</button><button class="mini" id="ishreset">Back to the game data</button><button class="mini" id="ishclose">Close</button></div>
+  </div>`;
+}
+
+function itemSheetEvents() {
+  const main = document.getElementById('main');
+  if (!main) return;
+  const on = (id, f) => {
+    const el = document.getElementById(id);
+    if (el) el.onclick = f;
+  };
+  on('ishretry', () => {
+    ISH.err = '';
+    ishLoad();
+  });
+  if (!ISH.data) return;
+  const q = document.getElementById('ishq');
+  if (q) {
+    let t;
+    q.oninput = () => {
+      clearTimeout(t);
+      t = setTimeout(() => {
+        ISH.q = q.value;
+        ISH.page = 0;
+        ishRedraw();
+        const again = document.getElementById('ishq');
+        if (again) {
+          again.focus();
+          again.setSelectionRange(again.value.length, again.value.length);
+        }
+      }, 250);
+    };
+  }
+  [['ishtype', 'type'], ['ishb', 'b'], ['ishchk', 'chk']].forEach(([id, k]) => {
+    const el = document.getElementById(id);
+    if (el)
+      el.onchange = () => {
+        ISH[k] = el.value;
+        ISH.page = 0;
+        ishRedraw();
+      };
+  });
+  const ed = document.getElementById('ished');
+  if (ed)
+    ed.onchange = () => {
+      ISH.edited = ed.checked;
+      ISH.page = 0;
+      ishRedraw();
+    };
+  on('ishprev', () => {
+    ISH.page--;
+    ishRedraw();
+  });
+  on('ishnext', () => {
+    ISH.page++;
+    ishRedraw();
+  });
+  main.querySelectorAll('[data-ishid]').forEach(tr => {
+    const open = () => {
+      ISH.open = ISH.open === tr.dataset.ishid ? '' : tr.dataset.ishid;
+      ishRedraw();
+    };
+    tr.onclick = open;
+    tr.onkeydown = ev => {
+      if (ev.key === 'Enter') open();
+    };
+  });
+  // the opened row's editor: perks are changed in a working copy (ISH.work) until "Keep these changes"
+  const box = main.querySelector('[data-ishfor]');
+  if (box) {
+    const id = box.dataset.ishfor,
+      row = ISH.data.rows.find(r => ishGet(r, 'id') === id);
+    if (!ISH.work || ISH.work.id !== id) ISH.work = { id, perks: ishPerks(row) };
+    const keepTyped = () => {
+      ISH.work.n = document.getElementById('ishn').value;
+      ISH.work.note = document.getElementById('ishnote').value;
+    };
+    const show = () => {
+      keepTyped();
+      ISH.work.edit = ishMakeEdit(row, ISH.work.n, ISH.work.perks, ISH.work.note);
+      ishRedraw();
+    };
+    if (ISH.work.n !== undefined) {
+      document.getElementById('ishn').value = ISH.work.n;
+      document.getElementById('ishnote').value = ISH.work.note;
+    }
+    box.querySelectorAll('[data-ishdel]').forEach(b => {
+      b.onclick = ev => {
+        ev.stopPropagation();
+        ISH.work.perks = ISH.work.perks.filter(n => n !== b.dataset.ishdel);
+        show();
+      };
+    });
+    on('ishaddgo', () => {
+      const v = document.getElementById('ishadd').value;
+      if (!v || !ishAllPerks().includes(v)) return;
+      if (ISH.work.perks.length >= 80) return toast('That is a lot of perks: 80 is the most one item can list.');
+      ISH.work.perks = [...ISH.work.perks, v].sort((a, b) => a.localeCompare(b));
+      show();
+    });
+    on('ishkeep', () => {
+      keepTyped();
+      const edit = ishMakeEdit(row, ISH.work.n, ISH.work.perks, ISH.work.note);
+      ISH.work = null;
+      const saved = ((ISH.edits || {}).items || {})[id] || null;
+      if (JSON.stringify(edit) === JSON.stringify(saved)) delete ISH.pending[id];
+      else ISH.pending[id] = edit; // null = back to the game data
+      ISH.work = null;
+      ISH.open = '';
+      ishRedraw();
+    });
+    on('ishreset', () => {
+      const saved = ((ISH.edits || {}).items || {})[id];
+      if (saved) ISH.pending[id] = null;
+      else delete ISH.pending[id];
+      ISH.work = null;
+      ISH.open = '';
+      ishRedraw();
+    });
+    on('ishclose', () => {
+      ISH.work = null;
+      ISH.open = '';
+      ishRedraw();
+    });
+  }
+  on('ishdrop', () => {
+    ISH.pending = {};
+    ISH.msg = 'Changes discarded.';
+    ishRedraw();
+  });
+  on('ishsave', ishSave);
+  on('ishcsv', () => ishCSV(ishRows(), 'azoth-vault-items-shown.csv'));
+  on('ishcsvall', () => ishCSV(ISH.data.rows, 'azoth-vault-items-all.csv'));
+  const up = document.getElementById('ishup');
+  if (up)
+    up.onchange = async () => {
+      const f = up.files && up.files[0];
+      if (!f) return;
+      if (f.size > 30e6) return toast('That file is too big (over 30 MB).');
+      ishReadCSV(await f.text());
+      ishRedraw();
+    };
+}
+
+// Save (owner) or send for approval (editor).
+async function ishSave() {
+  const changes = ISH.pending;
+  if (!Object.keys(changes).length) return;
+  const sum = (document.getElementById('ishsum') || {}).value || ''; // read before the page redraws
+  ISH.busy = true;
+  ishRedraw();
+  try {
+    if (ISH.where === 'owner') {
+      const fresh = await ishLoadEdits(); // start from the newest saved copy
+      for (const [id, e] of Object.entries(changes)) {
+        if (e) fresh.items[id] = { ...e, at: new Date().toISOString(), by: (typeof dUser === 'function' && dUser() && dUser().name) || 'owner' };
+        else delete fresh.items[id];
+      }
+      fresh.v = 1;
+      await ownerApi('setdocs', { ops: [{ path: ISH_DOC, data: fresh }] });
+      ISH.edits = fresh;
+      itemEditsApply(fresh);
+      ISH.msg = `Saved ${Object.keys(changes).length} change${Object.keys(changes).length === 1 ? '' : 's'}. The site shows them after it rebuilds (a minute or two).`;
+    } else {
+      await edApi({ op: 'datasubmit', changes, summary: sum });
+      ISH.msg = `Sent ${Object.keys(changes).length} change${Object.keys(changes).length === 1 ? '' : 's'} for approval. You'll see them under Your updates.`;
+      if (typeof EDV === 'object') EDV.mine = null;
+    }
+    ISH.pending = {};
+  } catch (e) {
+    ISH.msg = "Not saved: " + (e.message || e);
+  }
+  ISH.busy = false;
+  ishRedraw();
+}
+
+/* ---- CSV ---- */
+const ISH_CSV_HEAD = ['Item ID', 'Name', 'Item type', 'Slot or kind', 'Tier', 'Gear score', 'From', 'In loadout builder', 'Allowed perks', 'Picture check', 'Changed', 'Note'];
+function ishCSV(rows, file) {
+  const cell = v => {
+    const s = String(v == null ? '' : v);
+    return /[",\n\r;]/.test(s) || /^[=+\-@]/.test(s) ? '"' + (/^[=+\-@]/.test(s) ? "'" : '') + s.replace(/"/g, '""') + '"' : s;
+  };
+  const lines = [ISH_CSV_HEAD.join(',')];
+  for (const row of rows) {
+    const id = ishGet(row, 'id'),
+      e = ishEdit(id),
+      perks = ishPerks(row);
+    lines.push(
+      [id, ishName(row), ishGet(row, 'type'), ishGet(row, 'kind'), ishGet(row, 'tier'), ishGet(row, 'gs'), ISH.data.srcs[ishGet(row, 'src')] || '',
+        ishGet(row, 'b') ? 'yes' : 'no', perks ? perks.join('; ') : '', ISH_CHECK[String(ishGet(row, 'chk') || '').split('+')[0]] || '', e ? 'yes' : '', (e && e.note) || '']
+        .map(cell)
+        .join(',')
+    );
+  }
+  const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = file;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => {
+    URL.revokeObjectURL(a.href);
+    a.remove();
+  }, 1000);
+}
+// Parse CSV text (quotes, commas and line breaks inside quotes).
+function ishParseCSV(text) {
+  const rows = [];
+  let row = [],
+    cell = '',
+    q = false;
+  text = text.replace(/^﻿/, '');
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) {
+      if (c === '"' && text[i + 1] === '"') {
+        cell += '"';
+        i++;
+      } else if (c === '"') q = false;
+      else cell += c;
+    } else if (c === '"') q = true;
+    else if (c === ',') {
+      row.push(cell);
+      cell = '';
+    } else if (c === '\n' || c === '\r') {
+      if (c === '\r' && text[i + 1] === '\n') i++;
+      row.push(cell);
+      rows.push(row);
+      row = [];
+      cell = '';
+    } else cell += c;
+  }
+  if (cell || row.length) {
+    row.push(cell);
+    rows.push(row);
+  }
+  return rows.filter(r => r.some(c => c.trim()));
+}
+// Read an uploaded CSV: Name and Allowed perks become changes (not saved until you press Save / Send).
+function ishReadCSV(text) {
+  const rows = ishParseCSV(text);
+  const head = (rows.shift() || []).map(h => h.trim().toLowerCase());
+  const col = name => head.indexOf(name.toLowerCase());
+  const ci = col('Item ID'),
+    cn = col('Name'),
+    cp = col('Allowed perks'),
+    cnote = col('Note');
+  if (ci < 0) {
+    ISH.csvNote = "<b>Nothing read:</b> the file needs an <code>Item ID</code> column (download a CSV here to get the right columns).";
+    return;
+  }
+  const byId = new Map(ISH.data.rows.map(r => [ishGet(r, 'id').toLowerCase(), r]));
+  const all = new Set(ishAllPerks());
+  let changed = 0,
+    same = 0;
+  const unknown = [],
+    badPerks = new Set(),
+    names = [];
+  for (const r of rows.slice(0, 60000)) {
+    const id = String(r[ci] || '').trim();
+    const row = byId.get(id.toLowerCase());
+    if (!row) {
+      if (id) unknown.push(id);
+      continue;
+    }
+    const realId = ishGet(row, 'id');
+    const name = cn >= 0 ? String(r[cn] || '').replace(/^'/, '').trim() : ishName(row);
+    let perks = ishPerks(row);
+    if (cp >= 0 && perks) {
+      const want = String(r[cp] || '')
+        .split(';')
+        .map(s => s.trim())
+        .filter(Boolean);
+      const ok = want.filter(n => all.has(n));
+      want.filter(n => !all.has(n)).forEach(n => badPerks.add(n));
+      // an empty cell leaves the perks as they are (so a CSV with the column cleared can't wipe every perk)
+      if (ok.length) perks = [...new Set(ok)].sort((a, b) => a.localeCompare(b));
+    }
+    const note = cnote >= 0 ? String(r[cnote] || '').trim() : (ishEdit(realId) || {}).note || '';
+    const edit = ishMakeEdit(row, name, perks, note);
+    const cur = ishEdit(realId);
+    if (JSON.stringify(edit) === JSON.stringify(cur)) {
+      same++;
+      continue;
+    }
+    ISH.pending[realId] = edit;
+    changed++;
+    if (names.length < 8) names.push(ishName(row));
+  }
+  ISH.csvNote =
+    `<b>CSV read:</b> ${changed} change${changed === 1 ? '' : 's'} added below (not saved yet${changed ? ': ' + names.map(esc).join(', ') + (changed > names.length ? '&hellip;' : '') : ''}), ${same} rows unchanged.` +
+    (unknown.length ? `<br>${unknown.length} Item IDs aren't in the game data and were skipped: ${unknown.slice(0, 6).map(esc).join(', ')}${unknown.length > 6 ? '&hellip;' : ''}` : '') +
+    (badPerks.size ? `<br><span class="bad">${badPerks.size} perk names weren't recognised and were left out:</span> ${[...badPerks].slice(0, 8).map(esc).join(', ')}${badPerks.size > 8 ? '&hellip;' : ''} (check the spelling against the dropdown).` : '');
+  ISH.edited = changed > 0;
+  ISH.page = 0;
+}
+
+/* ---- apply saved changes on the site (builder perk lists and item names) ---- */
+// Called after items.json and perk_pools.json load (app2.js), and again after the owner saves.
+async function itemEditsApply(doc) {
+  if (!ITEMDB || !POOLS) return;
+  if (!doc) {
+    try {
+      doc = ((await (await fetch('custom.json', { cache: 'no-cache' })).json()).docs || {})[ISH_DOC];
+    } catch (e) {
+      doc = null;
+    }
+  }
+  const edits = (doc && doc.items) || {};
+  for (const e of ITEMDB.items) {
+    // remember the game data the first time, so edits can be taken back
+    if (e.n0 === undefined) {
+      e.n0 = e.n;
+      e.pl0 = e.pl;
+    }
+    const ed = edits[e.i];
+    e.n = (ed && ed.n) || e.n0;
+    e.pl = e.pl0;
+    if (ed && (ed.add || ed.del) && e.pl0 != null && POOLS.roll[e.pl0]) {
+      const base = POOLS.roll[e.pl0],
+        del = new Set(ed.del || []);
+      const list = [...base.filter(n => !del.has(n)), ...(ed.add || []).filter(n => !base.includes(n))].sort((a, b) => a.localeCompare(b));
+      POOLS.roll.push(list);
+      e.pl = POOLS.roll.length - 1;
+    }
+  }
+}
+
 /* ---------- boot ---------- */
 (async function () {
   const saved = LS.get('nw_vault', null),
@@ -18259,6 +18851,8 @@ function mapRouteEvents() {
     ITEMDB = await (await fetch('items.json')).json();
     for (let key = 0; key < ITEMDB.sheets; key++)
       SPRITES.push('items_' + key + '.webp?v=' + (ITEMDB.ver || ITEMDB.tile));
+    // changes saved in Admin > Game data (names, allowed perks) go on top of the game data
+    if (typeof itemEditsApply === 'function') await itemEditsApply();
   } catch (error) {
     ITEMDB = null;
   }
