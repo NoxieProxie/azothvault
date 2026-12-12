@@ -9063,3 +9063,9 @@ body.nofx .alertbar .ab-copy {
 .ishmark.new{border:1px solid #3fa66b;color:#7ad19c;border-radius:4px;padding:0 4px}
 .ishcls{margin:4px 0 8px}
 .ishclsi{display:inline-flex;gap:4px;align-items:center;margin:2px 12px 2px 0;padding:2px 6px;border-radius:6px;background:rgba(255,255,255,.04)}
+
+/* header "Ideas & bugs" button (feedback.js fbHeadButton) */
+.fbhead{display:inline-flex;align-items:center;gap:4px;margin-right:6px;padding:4px 11px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.06);color:inherit;font-size:12.5px;font-weight:600;white-space:nowrap;cursor:pointer}
+.fbhead:hover{background:rgba(255,255,255,.12)}
+.fbhead:focus-visible{outline:2px solid var(--accent,#d9a441);outline-offset:2px}
+@media (max-width:640px){.fbhead .fbhl{display:none}.fbhead{padding:4px 8px}}

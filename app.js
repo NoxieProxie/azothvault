@@ -30,7 +30,7 @@
    being edited, see gear.js), LS (localStorage helper), CFG (site-config.json: worker address etc.).
    ===================================================================================================== */
 
-const BUILD_AT = '2026-12-12 19:35';
+const BUILD_AT = '2026-12-12 19:46';
 let DATA = {},
   META = {},
   NAMES = {},
@@ -13083,7 +13083,7 @@ function favsEvents() {
    Screenshots: up to 3 per message, pasted (Ctrl+V), dragged in or chosen from a folder. Each one is redrawn in the browser
    (fbShrink) to at most 1600px and about 600 KB, which also removes hidden photo data such as location. Only the owner
    can see them (Admin > Ideas and problems > Show screenshots); the helper keeps them for 90 days.
-   Last edited: 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 30 Nov 2026 - screenshots on ideas and problem reports (paste, drag or choose files).
+   Last edited: 2026/12/12 19:41 - an 'Ideas & bugs' button in the header next to Log in (fbHeadButton) opens the form from any page. Before that, 2026/12/01 12:00 - short local names (p, s, t, v, k ...) renamed to plain words, plus a data-keys guide; same program otherwise (test copy only). Before that, 30 Nov 2026 - screenshots on ideas and problem reports (paste, drag or choose files).
    ===================================================================================================== */
 
 let FB = { kind: 'idea', page: '', sent: false, imgs: [] }; // imgs: screenshots waiting to be sent (data: URLs)
@@ -13137,6 +13137,23 @@ document.addEventListener(
   },
   true
 );
+
+// A "Feedback" button in the header, next to Log in, on every page (opens the Ideas and problems form).
+function fbHeadButton() {
+  const acct = document.getElementById('acct');
+  if (!acct || document.getElementById('fbhead')) return;
+  const b = document.createElement('button');
+  b.id = 'fbhead';
+  b.className = 'fbhead';
+  b.type = 'button';
+  b.dataset.fbopen = 'idea';
+  b.title = 'Send an idea or report a problem';
+  b.setAttribute('aria-label', 'Send an idea or report a problem');
+  b.innerHTML = '<span aria-hidden="true">&#128161;</span><span class="fbhl"> Ideas &amp; bugs</span>';
+  acct.parentNode.insertBefore(b, acct);
+}
+fbHeadButton();
+document.addEventListener('DOMContentLoaded', fbHeadButton);
 
 // Draw the Ideas and problems page.
 function viewFeedback() {
