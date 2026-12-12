@@ -188,14 +188,14 @@
    "fg": "",
    "icon": "news",
    "motion": "ltr",
-   "speed": 15,
+   "speed": 20,
    "size": "small",
    "link": "",
    "linkText": "Read more",
    "close": true,
    "start": 1797047880000,
    "end": 1801454280000,
-   "updated": "2026-12-12T03:59:09.959Z"
+   "updated": "2026-12-12T04:03:00.669Z"
   }
  }
 }
