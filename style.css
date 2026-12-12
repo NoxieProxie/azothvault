@@ -9047,3 +9047,14 @@ body.nofx .alertbar .ab-copy {
 .ishx:hover,.ishx:focus-visible{background:rgba(255,80,80,.3)}
 .ishnote{margin:8px 0}
 .ishdiff{white-space:pre-wrap;max-height:320px;overflow:auto;font-size:.85em}
+
+/* Game data > Perks > Advanced (every number behind a perk) */
+.ishadvbox{margin:10px 0}
+.ishadvbox>summary{cursor:pointer}
+.ishprev{margin:8px 0;padding:8px 10px;border-radius:6px;background:rgba(255,255,255,.05)}
+.ishpart{margin:6px 0}
+.ishpart>summary{cursor:pointer}
+.ishadv{width:100%;font-size:.88em}
+.ishadv td{padding:2px 6px;vertical-align:middle}
+.ishadv input{width:100%;min-width:120px}
+.ishadv tr.chg td{background:rgba(63,166,107,.14)}

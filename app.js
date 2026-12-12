@@ -30,7 +30,7 @@
    being edited, see gear.js), LS (localStorage helper), CFG (site-config.json: worker address etc.).
    ===================================================================================================== */
 
-const BUILD_AT = '2026-12-12 18:58';
+const BUILD_AT = '2026-12-12 19:18';
 let DATA = {},
   META = {},
   NAMES = {},
@@ -18266,7 +18266,7 @@ function mapRouteEvents() {
    Everything shown is escaped (esc); names and perks are checked here and again by the helper.
    Main names: ISH (state), itemSheetHTML / itemSheetEvents (the sheet), itemEditsApply (applies saved changes),
    ishPerks / ishName (an item's current perks and name), ishCSV / ishReadCSV (download / upload).
-   Last edited: 2026/12/12 18:39 - sub-tabs Items / Perks / World-drop roll: change what a perk says and its numbers (site/perkedits, applied by perkEditsApply), and which perks are in the world-drop roll (site/bucketedits, applied to every item that rolls from it); award items mark their world-drop perks as unconfirmed (?); CSV for both new sheets. Before that, 2026/12/12 18:16 - fixed perks (named, faction, artifact gear showed 0 perks): shown with a lock, editable (fadd/fdel), in the CSV (Fixed perks column) and applied to the builder; filter 'Builder gear with no perks'. Before that, 2026/12/12 17:55 - new.
+   Last edited: 2026/12/12 19:13 - Perks > Advanced: every field behind a perk (perk row, abilities, status effects, affixes from sheets/perks.json), editable, with the description worked out from the numbers (perkAutoText); saved as adv in site/perkedits and applied on the site; Advanced changes column in the perks CSV. Before that, 2026/12/12 18:39 - sub-tabs Items / Perks / World-drop roll: change what a perk says and its numbers (site/perkedits, applied by perkEditsApply), and which perks are in the world-drop roll (site/bucketedits, applied to every item that rolls from it); award items mark their world-drop perks as unconfirmed (?); CSV for both new sheets. Before that, 2026/12/12 18:16 - fixed perks (named, faction, artifact gear showed 0 perks): shown with a lock, editable (fadd/fdel), in the CSV (Fixed perks column) and applied to the builder; filter 'Builder gear with no perks'. Before that, 2026/12/12 17:55 - new.
    ===================================================================================================== */
 const ISH_PAGE = 50;
 const ISH_DOC = 'site/itemedits'; // item changes
@@ -18393,6 +18393,8 @@ async function ishLoad() {
     ISH.edits = docs[ISH_DOC] && docs[ISH_DOC].items ? docs[ISH_DOC] : { v: 1, items: {} };
     ISH.bedits = docs[ISH_BDOC] && docs[ISH_BDOC].global ? docs[ISH_BDOC] : { v: 1, global: { add: [], del: [] } };
     ISH.pedits = docs[ISH_PDOC] && docs[ISH_PDOC].perks ? docs[ISH_PDOC] : { v: 1, perks: {} };
+    // perks with Advanced changes show their worked-out description: that needs the perk detail data
+    if (Object.values(ISH.pedits.perks).some(e => e && e.adv)) ISH.pdet = await ishPerkDetails().catch(() => null);
     ISH.data = d;
   } catch (e) {
     ISH.err = e.message || 'Could not load the item sheet';
@@ -18987,15 +18989,137 @@ async function perkEditsApply(doc) {
   if (typeof PERKS === 'undefined' || !Array.isArray(PERKS)) return;
   if (!doc) doc = (await ishSiteDocs())[ISH_PDOC] || null;
   const edits = (doc && doc.perks) || {};
+  // advanced number changes need the perk detail data (loaded only when some perk has them)
+  const det = Object.values(edits).some(e => e && e.adv) ? await ishPerkDetails().catch(() => null) : null;
   for (const p of PERKS) {
     if (p.d0 === undefined) {
       p.d0 = p.d;
       p.f0 = p.f ? { ...p.f } : p.f;
     }
     const e = edits[p.n];
-    p.d = e && e.d !== undefined ? e.d : p.d0;
+    const auto = e && e.adv && det ? perkAutoText(det, p.n, e.adv) : null;
+    p.d = e && e.d !== undefined ? e.d : auto || p.d0;
     p.f = e && e.f !== undefined ? { ...e.f } : p.f0 ? { ...p.f0 } : p.f0;
   }
+}
+
+/* ---- Advanced: every number behind a perk (sheets/perks.json, made by build-perk-details.py) ---- */
+let ISH_PDET = null;
+// Perk detail data by name: [{ id, n, src, parts: [[kind, rowId, table, fields]] }] (one entry per perk ID)
+function ishPerkDetails() {
+  if (!ISH_PDET)
+    ISH_PDET = fetch('sheets/perks.json', { cache: 'no-cache' })
+      .then(r => r.json())
+      .then(d => {
+        const by = {};
+        for (const p of d.perks) (by[p.n] = by[p.n] || []).push(p);
+        // the main ID first (not a deprecated copy)
+        for (const k in by) by[k].sort((a, b) => (/Deprecated/.test(a.src) ? 1 : 0) - (/Deprecated/.test(b.src) ? 1 : 0));
+        return { made: d.made, by };
+      });
+  return ISH_PDET;
+}
+const ISH_NUM = /^-?\d+(?:\.\d+)?$/;
+// Work out a {[ ... ]} expression: numbers, + - * / ( ) and {perkMultiplier} (taken as 1: full strength). null if it can't.
+function perkCalc(expr) {
+  const src = String(expr).replace(/\{perkmultiplier\}/gi, '1');
+  if (!/^[\d\s.+\-*/()]+$/.test(src)) return null;
+  const t = src.match(/\d+(?:\.\d+)?|[+\-*/()]/g) || [];
+  let i = 0;
+  const num = () => {
+    const x = t[i++];
+    if (x === '(') {
+      const v = add();
+      i++;
+      return v;
+    }
+    if (x === '-') return -num();
+    if (x === '+') return num();
+    return parseFloat(x);
+  };
+  const mul = () => {
+    let v = num();
+    while (t[i] === '*' || t[i] === '/') v = t[i++] === '*' ? v * num() : v / num();
+    return v;
+  };
+  const add = () => {
+    let v = mul();
+    while (t[i] === '+' || t[i] === '-') v = t[i++] === '+' ? v + mul() : v - mul();
+    return v;
+  };
+  try {
+    const v = add();
+    return i === t.length && isFinite(v) ? v : null;
+  } catch (e) {
+    return null;
+  }
+}
+const perkFmt = v => String(Math.round(v * 100) / 100);
+// The description a perk would show with changed numbers: the formula (or your edited formula), with each changed
+// field's old number swapped for the new one inside {[ ]}, then worked out. null when there's no formula.
+function perkAutoText(det, name, adv) {
+  const entry = ((det && det.by[name]) || [])[0];
+  if (!entry) return null;
+  const perkRow = entry.parts[0];
+  let formula = (adv || {})['perk|' + perkRow[1] + '|Description'] || perkRow[3].Description || '';
+  if (!formula) return null;
+  const swaps = [];
+  for (const [k, v] of Object.entries(adv || {})) {
+    const [kind, row, field] = k.split('|');
+    const part = entry.parts.find(x => x[0] === kind && x[1] === row);
+    const old = part && part[3][field];
+    if (old !== undefined && ISH_NUM.test(old) && ISH_NUM.test(String(v)) && +old !== +v) swaps.push([+old, String(v)]);
+  }
+  return formula.replace(/\{\[(.*?)\]\}/g, (all, expr) => {
+    let e = expr;
+    for (const [old, now] of swaps) e = e.replace(/-?\d+(?:\.\d+)?/g, m => (Math.abs(+m - old) < 1e-9 ? now : m));
+    const v = perkCalc(e);
+    return v === null ? all : perkFmt(v);
+  });
+}
+const ISH_PART = { perk: 'Perk row', ability: 'Ability (what triggers it and what it does)', effect: 'Status effect', affix: 'Affix (flat stats)' };
+const ISH_READONLY = new Set(['PerkID', 'DisplayName', 'IconPath']);
+// The Advanced panel: every field of every row behind the perk, game value next to yours.
+function ishAdvHTML(p) {
+  if (!ISH.pdet) {
+    ishPerkDetails().then(d => {
+      ISH.pdet = d;
+      ishRedraw();
+    });
+    return '<p class="dimtx">Loading the perk details&hellip;</p>';
+  }
+  const entries = ISH.pdet.by[p.n] || [];
+  if (!entries.length) return '<p class="dimtx">No game rows found for this perk.</p>';
+  const adv = (ISH.pwork && ISH.pwork.n === p.n && ISH.pwork.adv) || (ishPerkEdit(p.n) || {}).adv || {};
+  return `<p class="dimtx tiny">Every number the game uses for this perk. Change a number and the description below works itself out (with the perk at full strength). Fields are the game's own names. Only the site changes: the game itself isn't touched.</p>
+    <div class="ishprev"><b>Description with these numbers:</b> <span id="ishadvprev">${esc(perkAutoText(ISH.pdet, p.n, adv) || '(no formula)')}</span></div>
+    ${entries
+      .map(
+        (en, ei) => `${entries.length > 1 ? `<div class="sh">Perk ID ${esc(en.id)} <span class="dimtx tiny">(${esc(en.src)})${ei ? ' &middot; the description uses the first ID' : ''}</span></div>` : ''}
+    ${en.parts
+      .map(
+        ([kind, row, table, fields]) => `<details class="ishpart" ${kind === 'perk' || kind === 'ability' ? 'open' : ''}><summary><b>${esc(ISH_PART[kind] || kind)}</b> <code>${esc(row)}</code> <span class="dimtx tiny">${esc(table)}</span></summary>
+      <table class="ishadv"><thead><tr><th>Field</th><th>Game value</th><th>Your value</th></tr></thead><tbody>
+      ${Object.entries(fields)
+        .map(([f, v]) => {
+          const k = kind + '|' + row + '|' + f,
+            mine = adv[k];
+          return `<tr class="${mine !== undefined ? 'chg' : ''}"><td><code>${esc(f)}</code></td><td class="tiny">${esc(v)}</td><td>${ISH_READONLY.has(f) ? '<span class="dimtx tiny">fixed</span>' : f === 'Description' ? `<textarea class="pk ishadvin" rows="3" data-advk="${esc(k)}" data-advg="${esc(v)}" maxlength="600" aria-label="Description formula">${esc(mine !== undefined ? mine : v)}</textarea>` : `<input class="pk ishadvin" data-advk="${esc(k)}" data-advg="${esc(v)}" maxlength="300" value="${esc(mine !== undefined ? mine : v)}" aria-label="${esc(f)}">`}</td></tr>`;
+        })
+        .join('')}</tbody></table></details>`
+      )
+      .join('')}`
+      )
+      .join('')}`;
+}
+// What's typed in the Advanced panel that differs from the game.
+function ishAdvRead() {
+  const out = {};
+  document.querySelectorAll('.ishadvin').forEach(i => {
+    const v = i.value.replace(/[<>]/g, '').trim();
+    if (v !== i.dataset.advg) out[i.dataset.advk] = v;
+  });
+  return out;
 }
 
 /* ---- Perks sheet: what each perk does and its numbers ---- */
@@ -19003,7 +19127,9 @@ const ISH_PPAGE = 50;
 const ishPerkEdit = n => (Object.prototype.hasOwnProperty.call(ISH.pendP, n) ? ISH.pendP[n] : ((ISH.pedits || {}).perks || {})[n] || null);
 const ishPerkD = p => {
   const e = ishPerkEdit(p.n);
-  return e && e.d !== undefined ? e.d : p.d;
+  if (e && e.d !== undefined) return e.d;
+  const auto = e && e.adv && ISH.pdet ? perkAutoText(ISH.pdet, p.n, e.adv) : null;
+  return auto || p.d;
 };
 const ishPerkF = p => {
   const e = ishPerkEdit(p.n);
@@ -19050,7 +19176,7 @@ function ishPerksHTML() {
   <div class="presetbar">
     <button class="mini" id="ishpcsv">&#8681; Download CSV (${rows.length} shown)</button>
     <label class="mini ishup">&#8679; Upload CSV<input type="file" id="ishpup" accept=".csv,text/csv" hidden></label>
-    <span class="dimtx tiny">Read back: Description, Values (name = number; ...) and In world-drop roll (yes / no). Matched by Perk.</span>
+    <span class="dimtx tiny">Read back: Description, Values (name = number; ...), In world-drop roll (yes / no) and Advanced changes (table|row|field = value ;; ...). Matched by Perk.</span>
   </div>
   ${ISH.csvNote ? `<div class="slot lcard ishnote">${ISH.csvNote}</div>` : ''}
   <div class="tw ishtw"><table class="ishtab"><thead><tr><th>Perk</th><th>Type</th><th>Where</th><th>What it does</th><th>Values</th><th>World-drop</th></tr></thead><tbody>
@@ -19076,15 +19202,18 @@ function ishPerkEditorHTML(p) {
     <label class="lof"><span>What it does (game: ${esc(p.d)})</span><textarea id="ishpd" class="pk" rows="3" maxlength="600">${esc(w ? w.d : ishPerkD(p))}</textarea></label>
     <label class="lof"><span>Values the calculator uses (name = number; separated by ;) &middot; game: <code>${esc(ishFText(p.f) || 'none')}</code></span><input id="ishpf" class="pk" maxlength="400" value="${esc(w ? w.f : ishFText(ishPerkF(p)))}"></label>
     ${canWorld ? `<label class="amon"><input type="checkbox" id="ishpw" ${(w ? w.world : ishInWorld(p.n)) ? 'checked' : ''}> In the world-drop roll (world drops and award items can roll it, where it fits the item)</label>` : ''}
+    <details class="ishadvbox" id="ishadvbox" ${ISH.advOpen ? 'open' : ''}><summary><b>Advanced:</b> every number behind this perk (chances, cooldowns, triggers, durations, stacks, stats)</summary>${ISH.advOpen ? ishAdvHTML(p) : ''}</details>
     <div class="lbtns"><button class="mini go" id="ishpkeep">Keep these changes</button><button class="mini" id="ishpreset">Back to the game data</button><button class="mini" id="ishpclose">Close</button></div>
   </div>`;
 }
 // A perk change from wanted text and values; null when both equal the game data.
-function ishMakePerkEdit(p, d, f) {
+function ishMakePerkEdit(p, d, f, adv, autoD) {
   const e = {};
   d = String(d || '').replace(/[<>]/g, '').trim().slice(0, 600);
-  if (d && d !== p.d) e.d = d;
+  // the description box: only a real change counts (not the game text, not the text worked out from the numbers)
+  if (d && d !== p.d && d !== autoD) e.d = d;
   if (f && JSON.stringify(f) !== JSON.stringify(p.f || {})) e.f = f;
+  if (adv && Object.keys(adv).length) e.adv = adv;
   return Object.keys(e).length ? e : null;
 }
 // Put a perk into / take it out of the world-drop roll (as a not-yet-saved change)
@@ -19162,12 +19291,32 @@ function ishPerksEvents(main, on) {
       ISH.popen = '';
       ishRedraw();
     };
+    // Advanced panel: open / close it (keeping what's typed), and a live description as numbers change
+    const advBox = document.getElementById('ishadvbox');
+    if (advBox)
+      advBox.ontoggle = () => {
+        if (advBox.open === !!ISH.advOpen) return;
+        ISH.pwork = { n: p.n, d: document.getElementById('ishpd').value, f: document.getElementById('ishpf').value, world: (document.getElementById('ishpw') || {}).checked, adv: ISH.advOpen ? ishAdvRead() : (ishPerkEdit(p.n) || {}).adv };
+        ISH.advOpen = advBox.open;
+        ishRedraw();
+      };
+    const prev = document.getElementById('ishadvprev');
+    if (prev)
+      main.querySelectorAll('.ishadvin').forEach(i => {
+        i.oninput = () => {
+          prev.textContent = perkAutoText(ISH.pdet, p.n, ishAdvRead()) || '(no formula)';
+          i.closest('tr').classList.toggle('chg', i.value.trim() !== i.dataset.advg);
+        };
+      });
     on('ishpkeep', () => {
       const f = ishParseF(document.getElementById('ishpf').value);
       if (!f) return toast('Values must look like: crit = 1.5; dmg = 10 (up to 20 of them)');
-      const edit = ishMakePerkEdit(p, document.getElementById('ishpd').value, f);
+      const adv = ISH.advOpen && ISH.pdet ? ishAdvRead() : (ISH.pwork && ISH.pwork.n === p.n ? ISH.pwork.adv : (ishPerkEdit(p.n) || {}).adv);
+      if (adv && Object.keys(adv).length > 300) return toast('300 changed fields is the most one perk can have.');
+      const autoOld = (ishPerkEdit(p.n) || {}).adv && ISH.pdet ? perkAutoText(ISH.pdet, p.n, ishPerkEdit(p.n).adv) : null;
+      const edit = ishMakePerkEdit(p, document.getElementById('ishpd').value, f, adv, autoOld);
       const saved = ((ISH.pedits || {}).perks || {})[p.n] || null;
-      const plain = x => (x ? JSON.stringify({ d: x.d, f: x.f }) : 'null');
+      const plain = x => (x ? JSON.stringify({ d: x.d, f: x.f, adv: x.adv }) : 'null');
       if (plain(edit) === plain(saved)) delete ISH.pendP[p.n];
       else ISH.pendP[p.n] = edit;
       const w = document.getElementById('ishpw');
@@ -19210,9 +19359,10 @@ const ishCell = v => {
   return /[",\n\r;]/.test(s) || /^[=+\-@]/.test(s) ? '"' + (/^[=+\-@]/.test(s) ? "'" : '') + s.replace(/"/g, '""') + '"' : s;
 };
 function ishPerkCSV(rows, file) {
-  const lines = [['Perk', 'Type', 'Where', 'Description', 'Values', 'In world-drop roll', 'Changed'].join(',')];
+  const lines = [['Perk', 'Type', 'Where', 'Description', 'Values', 'In world-drop roll', 'Changed', 'Advanced changes'].join(',')];
   for (const p of rows)
-    lines.push([p.n, p.t, [...(p.s || []), ...(p.w || [])].join(' / '), ishPerkD(p), ishFText(ishPerkF(p)), ishInWorld(p.n) ? 'yes' : 'no', ishPerkEdit(p.n) ? 'yes' : ''].map(ishCell).join(','));
+    lines.push([p.n, p.t, [...(p.s || []), ...(p.w || [])].join(' / '), ishPerkD(p), ishFText(ishPerkF(p)), ishInWorld(p.n) ? 'yes' : 'no', ishPerkEdit(p.n) ? 'yes' : '',
+      Object.entries((ishPerkEdit(p.n) || {}).adv || {}).map(([k, v]) => `${k} = ${v}`).join(' ;; ')].map(ishCell).join(','));
   ishDownload(lines, file);
 }
 function ishReadPerkCSV(text) {
@@ -19222,7 +19372,8 @@ function ishReadPerkCSV(text) {
   const cn = col('Perk'),
     cd = col('Description'),
     cf = col('Values'),
-    cw = col('In world-drop roll');
+    cw = col('In world-drop roll'),
+    ca = col('Advanced changes');
   if (cn < 0) {
     ISH.csvNote = '<b>Nothing read:</b> the file needs a <code>Perk</code> column (download a CSV here to get the right columns).';
     return;
@@ -19245,9 +19396,19 @@ function ishReadPerkCSV(text) {
       if (parsed) f = parsed;
       else badVals.push(p.n);
     }
-    const edit = ishMakePerkEdit(p, d, f),
+    // Advanced changes: "ability|Row|Field = value ;; ..." (an empty cell keeps what's there)
+    let adv = (ishPerkEdit(p.n) || {}).adv;
+    if (ca >= 0 && String(r[ca] || '').trim()) {
+      adv = {};
+      for (const part of String(r[ca]).split(';;').map(x => x.trim()).filter(Boolean)) {
+        const m = part.match(/^((?:perk|ability|effect|affix)\|[A-Za-z0-9_.\-]{1,120}\|[A-Za-z0-9_]{1,80})\s*=\s*(.*)$/);
+        if (m) adv[m[1]] = m[2].replace(/[<>]/g, '').trim().slice(0, 600);
+        else badVals.push(p.n);
+      }
+    }
+    const edit = ishMakePerkEdit(p, d, f, adv, ishPerkD(p)),
       cur = ishPerkEdit(p.n);
-    const plain = x => (x ? JSON.stringify({ d: x.d, f: x.f }) : 'null');
+    const plain = x => (x ? JSON.stringify({ d: x.d, f: x.f, adv: x.adv }) : 'null');
     if (plain(edit) !== plain(cur)) {
       ISH.pendP[p.n] = edit;
       changed++;
